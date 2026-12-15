@@ -9,6 +9,29 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.0.6] - 2026-12-15
+
+### Ekran-uzaylı Yumak yedeği ve tek tip kelebekler
+
+- **Yumak artık iki katmanda çiziliyor:** Dünya katmanındaki topa ek olarak
+  HUD katmanında, kameraya göre her karede güncellenen ekran-uzaylı bir Yumak
+  kopyası eklendi. HUD çipleri her cihazda göründüğü için bu kopya, dünya
+  katmanındaki top hangi nedenle olursa olsun gizlenirse bile Yumak'ın
+  görünmesini garanti eder. Kopya; aynı skin yüzü, kontrast disk/halkaları,
+  altın konum halkası ve sade yedek daireyi içerir; HUD çiplerinin altında,
+  kontrollerin ve kartların altında kalır.
+- **Tek tip kelebek:** Bölümlerdeki yün sargılı kelebekler ve sargıdan
+  kurtulan kelebekler tek `makeButterflyNode` çizimini kullanıyor. Tüm oyun içi
+  kelebekler aynı boyutta; özgür kelebekte boyut veya tasarım değişmiyor,
+  yalnızca yün sargısı kalkıyor. Küçük ve farklı çizilmiş dekoratif arka plan
+  kelebekleri kaldırıldı.
+- **Ana ekran simetrisi:** Sol “Kendi yolunu ör.” paneli ile sağ sütun artık
+  eşit genişlikte ve aynı yükseklikte. Sağ tarafta **Yolculuk / Mırmır’ın
+  Dünyaları** kartı büyütülüp yatay düzene alındı; solda başlık, atkı
+  ilerlemesi ve taç sayacı, sağda animasyonlu Mırmır/Yumak sahnesi var.
+  Altında tam genişlikte **Günün Dikişi** kartı duruyor. Yükseklikler 568×320
+  dahil tüm ekranlara göre hesaplanıyor.
+
 ## [1.0.5] - 2026-12-15
 
 ### HUD, ana ekran simetrisi ve ustalık turları

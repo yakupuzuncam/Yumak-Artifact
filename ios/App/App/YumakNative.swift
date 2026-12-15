@@ -4526,16 +4526,18 @@ struct YumakRootView: View {
         let bottomInset = max(safe.bottom, safe.top)
         let topBarHeight: CGFloat = compact ? 46 : 50
         let rowGap: CGFloat = compact ? 6 : 10
-        let columnGap = max(compact ? 12 : 16, size.width * 0.028)
+        let columnGap = max(compact ? 10 : 14, size.width * 0.026)
+        let innerWidth = max(1, size.width - 2 * horizontalPadding)
+        let columnWidth = max(1, (innerWidth - columnGap) / 2)
         let contentHeight = max(
             220,
             size.height - 2 * verticalPadding - safe.top - bottomInset - topBarHeight - rowGap
         )
-        let artSize = min(
-            compact ? 168 : 216,
-            (contentHeight * 0.69).rounded(.down)
-        )
-        let dailyHeight = max(72, contentHeight - artSize - (compact ? 6 : 8))
+        let stackGap: CGFloat = compact ? 6 : 8
+        let dailyHeight = compact
+            ? min(84, max(74, contentHeight * 0.32))
+            : max(88, contentHeight * 0.30)
+        let journeyHeight = max(120, contentHeight - stackGap - dailyHeight)
 
         return ZStack {
             YumakModernBackdrop()
@@ -4550,16 +4552,20 @@ struct YumakRootView: View {
                 .frame(height: topBarHeight)
                 .zIndex(1)
 
+                // Two equal columns: editorial panel on the left and an
+                // enlarged, symmetric journey + daily stack on the right.
                 HStack(alignment: .top, spacing: columnGap) {
                     homeHeroPanel(
                         compact: compact,
                         scarfDone: scarfDone
                     )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(width: columnWidth, height: contentHeight)
 
-                    VStack(spacing: compact ? 6 : 8) {
+                    VStack(spacing: stackGap) {
                         YumakHomeHero(
-                            size: artSize,
+                            width: columnWidth,
+                            height: journeyHeight,
+                            compact: compact,
                             skin: selectedSkin,
                             rows: progress.rows,
                             totalRows: progress.totalRows,
@@ -4570,11 +4576,11 @@ struct YumakRootView: View {
                         )
 
                         modernDailyCard(compact: compact, height: dailyHeight)
-                            .frame(width: artSize, height: dailyHeight)
+                            .frame(width: columnWidth, height: dailyHeight)
                     }
-                    .frame(width: artSize)
+                    .frame(width: columnWidth, height: contentHeight, alignment: .top)
                 }
-                .frame(height: contentHeight)
+                .frame(width: innerWidth, height: contentHeight)
             }
             .padding(.horizontal, horizontalPadding)
             .padding(.top, verticalPadding + safe.top)
@@ -4836,9 +4842,9 @@ struct YumakRootView: View {
                     .font(.system(size: compact ? 11 : 12, weight: .black))
                 Text(progress.rows == 0 ? "Başla" : "Oyna")
             }
-            .font(.system(size: compact ? 14 : 15, weight: .heavy, design: .rounded))
+            .font(.system(size: compact ? 13 : 15, weight: .heavy, design: .rounded))
             .foregroundColor(YumakPalette.ink)
-            .padding(.horizontal, compact ? 16 : 21)
+            .padding(.horizontal, compact ? 12 : 21)
             .frame(minHeight: compact ? 44 : 48)
             .background(
                 Capsule().fill(
@@ -4884,20 +4890,21 @@ struct YumakRootView: View {
         } label: {
             HStack(spacing: compact ? 6 : 7) {
                 Image(systemName: "crown.fill")
-                    .font(.system(size: compact ? 11 : 12, weight: .bold))
+                    .font(.system(size: compact ? 10 : 12, weight: .bold))
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Ustalık Turu")
-                        .font(.system(size: compact ? 11.5 : 12.5, weight: .heavy, design: .rounded))
+                        .font(.system(size: compact ? 10.5 : 12.5, weight: .heavy, design: .rounded))
                         .lineLimit(1)
-                    Text("Tek kişilik • taç kazan")
-                        .font(.system(size: compact ? 7.6 : 8.2, weight: .semibold, design: .rounded))
+                        .minimumScaleFactor(0.8)
+                    Text(compact ? "Tek kişilik • taç" : "Tek kişilik • taç kazan")
+                        .font(.system(size: compact ? 7.2 : 8.2, weight: .semibold, design: .rounded))
                         .opacity(0.82)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
             }
             .foregroundColor(YumakPalette.lavender)
-            .padding(.horizontal, compact ? 10 : 13)
+            .padding(.horizontal, compact ? 8 : 13)
             .frame(minHeight: compact ? 44 : 48)
             .background(Capsule().fill(YumakPalette.lavender.opacity(0.12)))
             .overlay(Capsule().stroke(YumakPalette.lavender.opacity(0.46), lineWidth: 1))
@@ -8165,7 +8172,9 @@ private struct YumakVictoryArt: View {
 }
 
 private struct YumakHomeHero: View {
-    let size: CGFloat
+    let width: CGFloat
+    let height: CGFloat
+    let compact: Bool
     let skin: YumakSkin
     let rows: Int
     let totalRows: Int
@@ -8178,25 +8187,11 @@ private struct YumakHomeHero: View {
     @State private var reveal = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private func heroStat(_ symbol: String, _ value: String, tint: Color, s: CGFloat) -> some View {
-        HStack(spacing: s * 0.014) {
-            Image(systemName: symbol)
-                .font(.system(size: max(8, s * 0.042), weight: .bold))
-                .foregroundColor(tint)
-            Text(value)
-                .font(.system(size: max(8, s * 0.042), weight: .heavy, design: .rounded))
-                .foregroundColor(YumakPalette.paper.opacity(0.92))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
-        .padding(.horizontal, s * 0.028)
-        .padding(.vertical, s * 0.016)
-        .background(Capsule().fill(YumakPalette.paper.opacity(0.08)))
-        .overlay(Capsule().stroke(YumakPalette.paper.opacity(0.12), lineWidth: 0.8))
-    }
-
     var body: some View {
-        let s = size
+        let w = max(1, width)
+        let h = max(1, height)
+        let artSide = max(1, min(h - 2, w * 0.50))
+        let leftWidth = max(1, w - artSide)
         let chapters = YumakChapter.allCases
         let chapterTints = chapters.map { Color(uiColor: $0.accent) }
         let fraction: CGFloat = totalRows > 0
@@ -8206,9 +8201,11 @@ private struct YumakHomeHero: View {
         let mint = YumakPalette.mint
         let paper = YumakPalette.paper
         let ink = YumakPalette.ink
+        let lavender = YumakPalette.lavender
+        let corner: CGFloat = compact ? 18 : 22
 
-        ZStack {
-            RoundedRectangle(cornerRadius: s * 0.12, style: .continuous)
+        return ZStack {
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [
@@ -8222,393 +8219,163 @@ private struct YumakHomeHero: View {
                 )
 
             Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [gold.opacity(0.20), .clear],
-                        center: .center,
-                        startRadius: 0,
-                        endRadius: s * 0.30
-                    )
-                )
-                .frame(width: s * 0.62)
-                .blur(radius: s * 0.05)
-                .offset(x: s * 0.28, y: -s * 0.22)
-                .opacity(float ? 0.92 : 0.52)
+                .fill(gold.opacity(0.18))
+                .frame(width: h * 0.95)
+                .blur(radius: h * 0.15)
+                .offset(x: w * 0.27, y: -h * 0.27)
+                .opacity(float ? 0.95 : 0.58)
                 .allowsHitTesting(false)
 
             Circle()
-                .fill(mint.opacity(0.30))
-                .frame(width: s * 0.70)
-                .blur(radius: s * 0.10)
-                .offset(x: -s * 0.26, y: -s * 0.21)
+                .fill(mint.opacity(0.25))
+                .frame(width: h * 0.82)
+                .blur(radius: h * 0.15)
+                .offset(x: -w * 0.34, y: -h * 0.24)
+                .allowsHitTesting(false)
 
             Circle()
-                .fill(gold.opacity(0.17))
-                .frame(width: s * 0.54)
-                .blur(radius: s * 0.11)
-                .offset(x: s * 0.27, y: -s * 0.08)
+                .fill(lavender.opacity(0.22))
+                .frame(width: h * 0.85)
+                .blur(radius: h * 0.17)
+                .offset(x: w * 0.34, y: h * 0.29)
+                .allowsHitTesting(false)
 
-            Circle()
-                .fill(YumakPalette.lavender.opacity(0.21))
-                .frame(width: s * 0.60)
-                .blur(radius: s * 0.12)
-                .offset(x: s * 0.25, y: s * 0.29)
+            RoundedRectangle(cornerRadius: max(8, corner - 4), style: .continuous)
+                .strokeBorder(paper.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [3, 6]))
+                .padding(6)
 
-            RoundedRectangle(cornerRadius: s * 0.105, style: .continuous)
-                .strokeBorder(
-                    paper.opacity(0.12),
-                    style: StrokeStyle(lineWidth: 1, dash: [3, 6])
-                )
-                .padding(s * 0.028)
-
-            Circle()
-                .stroke(gold.opacity(0.18), lineWidth: max(1, s * 0.006))
-                .frame(width: s * 0.62)
-                .scaleEffect(float ? 1.04 : 0.97)
-                .position(x: s * 0.60, y: s * 0.47)
-
-            ForEach(0..<6, id: \.self) { index in
-                let angle = Double(index) * 60.0 * Double.pi / 180.0
-                Circle()
-                    .fill(index % 2 == 0 ? gold : YumakPalette.lavender)
-                    .frame(width: s * (index % 3 == 0 ? 0.017 : 0.011))
-                    .shadow(
-                        color: (index % 2 == 0 ? gold : YumakPalette.lavender).opacity(0.45),
-                        radius: s * 0.012
-                    )
-                    .position(
-                        x: s * 0.60 + CGFloat(cos(angle)) * s * 0.30,
-                        y: s * 0.47 + CGFloat(sin(angle)) * s * 0.25
-                    )
-                    .scaleEffect(float ? 1.18 : 0.82)
-                    .opacity(float ? 0.88 : 0.30)
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                YumakJourneyArtwork(size: artSide, skin: skin, float: float)
+                    .frame(width: artSide, height: h)
             }
+            .frame(width: w, height: h)
+            .allowsHitTesting(false)
 
-            Canvas { context, canvasSize in
-                for index in 0..<5 {
-                    let y = canvasSize.height * (0.16 + CGFloat(index) * 0.15)
-                    var path = Path()
-                    path.move(to: CGPoint(x: -20, y: y))
-                    path.addCurve(
-                        to: CGPoint(x: canvasSize.width + 20, y: y - canvasSize.height * 0.09),
-                        control1: CGPoint(x: canvasSize.width * 0.28, y: y - 28),
-                        control2: CGPoint(x: canvasSize.width * 0.72, y: y + 26)
-                    )
-                    context.stroke(
-                        path,
-                        with: .color(paper.opacity(0.045)),
-                        style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [2, 9])
-                    )
-                }
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: compact ? 4 : 6) {
+                    Text("YOLCULUK")
+                        .font(.system(size: compact ? 7.4 : 8.6, weight: .heavy, design: .rounded))
+                        .tracking(compact ? 1.0 : 1.25)
+                        .foregroundColor(gold)
+                        .lineLimit(1)
 
-                for index in 0..<12 {
-                    let x = canvasSize.width * (0.08 + CGFloat((index * 37) % 84) / 100)
-                    let y = canvasSize.height * (0.18 + CGFloat((index * 53) % 58) / 100)
-                    let radius: CGFloat = index % 4 == 0 ? 1.6 : 1.0
-                    let rect = CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
-                    context.fill(
-                        Path(ellipseIn: rect),
-                        with: .color(paper.opacity(index % 3 == 0 ? 0.30 : 0.13))
-                    )
-                }
-            }
+                    Text("M?rm?r'?n D?nyalar?")
+                        .font(.system(
+                            size: compact ? 13.5 : (h < 185 ? 15.0 : 17.5),
+                            weight: .bold,
+                            design: .serif
+                        ))
+                        .foregroundColor(paper.opacity(0.96))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.70)
+                        .fixedSize(horizontal: false, vertical: true)
 
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [gold.opacity(0.25), gold.opacity(0.05), .clear],
-                        center: .center,
-                        startRadius: 0,
-                        endRadius: s * 0.36
-                    )
-                )
-                .frame(width: s * 0.72, height: s * 0.72)
-                .position(x: s * 0.59, y: s * 0.47)
-
-            Circle()
-                .stroke(
-                    gold.opacity(0.84),
-                    style: StrokeStyle(lineWidth: max(1.6, s * 0.010), lineCap: .round)
-                )
-                .frame(width: s * 0.52, height: s * 0.52)
-                .scaleEffect(float ? 1.025 : 0.975)
-                .position(x: s * 0.60, y: s * 0.47)
-
-            Circle()
-                .stroke(
-                    paper.opacity(0.11),
-                    style: StrokeStyle(lineWidth: 1, dash: [3, 7])
-                )
-                .frame(width: s * 0.58, height: s * 0.58)
-                .rotationEffect(.degrees(float ? 6 : -6))
-                .position(x: s * 0.60, y: s * 0.47)
-
-            Circle()
-                .trim(from: 0.06, to: 0.32)
-                .stroke(
-                    mint.opacity(0.72),
-                    style: StrokeStyle(lineWidth: max(1, s * 0.008), lineCap: .round)
-                )
-                .frame(width: s * 0.64, height: s * 0.64)
-                .rotationEffect(.degrees(-24.0 + (float ? 10.0 : -6.0)))
-                .position(x: s * 0.60, y: s * 0.47)
-
-            Circle()
-                .trim(from: 0.62, to: 0.74)
-                .stroke(
-                    gold.opacity(0.62),
-                    style: StrokeStyle(lineWidth: max(1, s * 0.007), lineCap: .round)
-                )
-                .frame(width: s * 0.64, height: s * 0.64)
-                .rotationEffect(.degrees(38.0 + (float ? -8.0 : 8.0)))
-                .position(x: s * 0.60, y: s * 0.47)
-
-            Path { path in
-                path.move(to: CGPoint(x: s * 0.41, y: s * 0.57))
-                path.addCurve(
-                    to: CGPoint(x: s * 0.78, y: s * 0.47),
-                    control1: CGPoint(x: s * 0.53, y: s * 0.62),
-                    control2: CGPoint(x: s * 0.67, y: s * 0.52)
-                )
-            }
-            .stroke(
-                gold.opacity(0.58),
-                style: StrokeStyle(lineWidth: max(1, s * 0.005), lineCap: .round, dash: [3, 7])
-            )
-
-            YumakHeroRibbon()
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            YumakPalette.lavender.opacity(0.94),
-                            mint.opacity(0.82),
-                            gold.opacity(0.92)
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    style: StrokeStyle(lineWidth: s * 0.072, lineCap: .round)
-                )
-                .frame(width: s * 0.72, height: s * 0.25)
-                .rotationEffect(.degrees(float ? -5 : 5))
-                .position(x: s * 0.53, y: s * 0.60)
-                .shadow(color: gold.opacity(0.18), radius: s * 0.020, y: s * 0.010)
-
-            YumakHeroRibbon()
-                .stroke(
-                    paper.opacity(0.34),
-                    style: StrokeStyle(lineWidth: max(1, s * 0.004), lineCap: .round, dash: [2, 6])
-                )
-                .frame(width: s * 0.72, height: s * 0.25)
-                .rotationEffect(.degrees(float ? -5 : 5))
-                .position(x: s * 0.53, y: s * 0.60)
-
-            YumakStorySpool(color: YumakPalette.rose, size: s * 0.062)
-                .rotationEffect(.degrees(float ? 7 : -5))
-                .offset(y: float ? s * 0.008 : -s * 0.008)
-                .position(x: s * 0.135, y: s * 0.315)
-
-            YumakStorySpool(color: YumakPalette.lavender, size: s * 0.052)
-                .rotationEffect(.degrees(float ? -6 : 4))
-                .offset(y: float ? -s * 0.007 : s * 0.007)
-                .position(x: s * 0.845, y: s * 0.285)
-
-            YumakStoryButton(color: gold, size: s * 0.050)
-                .rotationEffect(.degrees(float ? 10 : -8))
-                .offset(y: float ? -s * 0.006 : s * 0.006)
-                .position(x: s * 0.105, y: s * 0.475)
-
-            YumakStoryButton(color: YumakPalette.mint, size: s * 0.040)
-                .rotationEffect(.degrees(float ? -9 : 7))
-                .offset(y: float ? s * 0.005 : -s * 0.005)
-                .position(x: s * 0.485, y: s * 0.185)
-
-            Circle()
-                .fill(gold)
-                .frame(width: s * 0.017, height: s * 0.017)
-                .shadow(color: gold.opacity(0.8), radius: s * 0.020)
-                .offset(x: s * 0.265)
-                .rotationEffect(.degrees(float ? 18 : -12))
-                .position(x: s * 0.60, y: s * 0.47)
-
-            Circle()
-                .fill(YumakPalette.lavender)
-                .frame(width: s * 0.013, height: s * 0.013)
-                .shadow(color: YumakPalette.lavender.opacity(0.7), radius: s * 0.015)
-                .offset(x: -s * 0.265)
-                .rotationEffect(.degrees(float ? -14 : 20))
-                .position(x: s * 0.60, y: s * 0.47)
-
-            ForEach(0..<4, id: \.self) { index in
-                Circle()
-                    .fill(index % 2 == 0 ? gold : YumakPalette.lavender)
-                    .frame(width: s * (index == 2 ? 0.020 : 0.014))
-                    .position(
-                        x: s * (0.43 - CGFloat(index) * 0.065),
-                        y: s * (0.580 + CGFloat(index) * 0.022)
-                    )
-                    .opacity(float ? 0.92 : 0.52)
-            }
-
-            Path { path in
-                path.move(to: CGPoint(x: s * 0.10, y: s * 0.70))
-                path.addCurve(
-                    to: CGPoint(x: s * 0.43, y: s * 0.57),
-                    control1: CGPoint(x: s * 0.20, y: s * 0.63),
-                    control2: CGPoint(x: s * 0.31, y: s * 0.61)
-                )
-            }
-            .stroke(
-                gold.opacity(0.48),
-                style: StrokeStyle(lineWidth: max(1, s * 0.006), lineCap: .round, dash: [4, 7])
-            )
-
-            Path { path in
-                path.move(to: CGPoint(x: s * 0.12, y: s * 0.75))
-                path.addCurve(
-                    to: CGPoint(x: s * 0.45, y: s * 0.62),
-                    control1: CGPoint(x: s * 0.23, y: s * 0.69),
-                    control2: CGPoint(x: s * 0.33, y: s * 0.65)
-                )
-            }
-            .stroke(
-                mint.opacity(0.34),
-                style: StrokeStyle(lineWidth: max(1, s * 0.004), lineCap: .round, dash: [3, 8])
-            )
-
-            ForEach(0..<3, id: \.self) { index in
-                Circle()
-                    .fill(paper.opacity(0.18 - Double(index) * 0.04))
-                    .frame(width: s * (0.026 - CGFloat(index) * 0.005))
-                    .position(
-                        x: s * (0.46 - CGFloat(index) * 0.035),
-                        y: s * (0.63 + CGFloat(index) * 0.018)
-                    )
-                    .offset(y: float ? -s * 0.004 : s * 0.004)
-                    .opacity(float ? 0.75 : 0.35)
-            }
-
-            Circle()
-                .fill(gold.opacity(0.16))
-                .frame(width: s * 0.36)
-                .blur(radius: s * 0.05)
-                .scaleEffect(float ? 1.14 : 0.92)
-                .position(x: s * 0.60, y: s * 0.47)
-
-            ZStack {
-                Ellipse()
-                    .fill(ink.opacity(0.26))
-                    .frame(width: s * 0.32, height: s * 0.070)
-                    .blur(radius: s * 0.018)
-                    .offset(y: s * 0.155)
-                YumakBallMark(size: s * 0.32, skin: skin)
-                    .rotationEffect(.degrees(float ? -5 : 5))
-            }
-            .position(x: s * 0.60, y: s * 0.47)
-            .offset(y: float ? -s * 0.010 : s * 0.010)
-            .shadow(color: .black.opacity(0.26), radius: s * 0.05, y: s * 0.025)
-
-            YumakMirmirCat(size: s * 0.30)
-                .position(x: s * 0.78, y: s * 0.60)
-                .offset(y: float ? s * 0.007 : -s * 0.007)
-                .shadow(color: .black.opacity(0.22), radius: s * 0.045, y: s * 0.018)
-
-            VStack {
-                HStack(alignment: .top, spacing: s * 0.02) {
-                    VStack(alignment: .leading, spacing: s * 0.006) {
-                        Text("YOLCULUK")
-                            .font(.system(size: max(7.5, s * 0.034), weight: .heavy, design: .rounded))
-                            .tracking(s * 0.004)
-                            .foregroundColor(gold)
-                        Text("Mırmır'ın Dünyaları")
-                            .font(.system(size: max(9.5, s * 0.046), weight: .bold, design: .serif))
-                            .foregroundColor(paper.opacity(0.92))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-
-                    Spacer(minLength: 0)
-
-                    Text("\(totalRows) BÖLÜM")
-                        .font(.system(size: max(7.5, s * 0.034), weight: .heavy, design: .rounded))
-                        .tracking(s * 0.003)
+                    Text("\(totalRows) B?L?M")
+                        .font(.system(size: compact ? 6.8 : 7.6, weight: .heavy, design: .rounded))
+                        .tracking(0.8)
                         .foregroundColor(paper.opacity(0.82))
-                        .padding(.horizontal, s * 0.026)
-                        .padding(.vertical, s * 0.011)
+                        .lineLimit(1)
+                        .padding(.horizontal, compact ? 6 : 8)
+                        .padding(.vertical, compact ? 2.5 : 3.5)
                         .background(Capsule().fill(paper.opacity(0.09)))
                         .overlay(Capsule().stroke(paper.opacity(0.14), lineWidth: 0.8))
+
+                    Spacer(minLength: 2)
+
+                    VStack(alignment: .leading, spacing: compact ? 4 : 5) {
+                        HStack(alignment: .center, spacing: 4) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text("ATKI")
+                                    .font(.system(size: compact ? 6.8 : 7.6, weight: .heavy, design: .rounded))
+                                    .tracking(0.9)
+                                    .foregroundColor(paper.opacity(0.62))
+                                Text("\(rows) / \(totalRows)")
+                                    .font(.system(
+                                        size: compact ? 15 : (h < 185 ? 17 : 20),
+                                        weight: .heavy,
+                                        design: .rounded
+                                    ))
+                                    .foregroundColor(paper.opacity(0.96))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.66)
+                            }
+
+                            Spacer(minLength: 2)
+
+                            HStack(spacing: 3) {
+                                Image(systemName: "crown.fill")
+                                    .font(.system(size: compact ? 7 : 8, weight: .bold))
+                                    .foregroundColor(lavender)
+                                Text("\(trialSeals)/\(trialTotal)")
+                                    .font(.system(size: compact ? 7.4 : 8.4, weight: .heavy, design: .rounded))
+                                    .foregroundColor(paper.opacity(0.92))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                            }
+                            .padding(.horizontal, compact ? 5 : 7)
+                            .padding(.vertical, compact ? 3 : 4)
+                            .background(Capsule().fill(lavender.opacity(0.14)))
+                            .overlay(Capsule().stroke(lavender.opacity(0.28), lineWidth: 0.8))
+                        }
+
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(paper.opacity(0.12))
+                                Capsule()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [mint, gold],
+                                            startPoint: .leading,
+                                            endPoint: .trailing
+                                        )
+                                    )
+                                    .frame(width: max(6, geo.size.width * fraction))
+                            }
+                        }
+                        .frame(height: compact ? 5 : 6)
+
+                        HStack(spacing: compact ? 3 : 4) {
+                            ForEach(0..<chapters.count, id: \.self) { index in
+                                let count = index < chapterCounts.count ? chapterCounts[index] : 0
+                                let complete = chapterTotal > 0 && count >= chapterTotal
+                                Capsule()
+                                    .fill(complete
+                                          ? chapterTints[index].opacity(0.95)
+                                          : paper.opacity(0.16))
+                                    .frame(height: compact ? 3.5 : 4)
+                            }
+                        }
+                    }
+                    .padding(.horizontal, compact ? 7 : 9)
+                    .padding(.vertical, compact ? 6 : 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: compact ? 11 : 14, style: .continuous)
+                            .fill(ink.opacity(0.32))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: compact ? 11 : 14, style: .continuous)
+                            .strokeBorder(paper.opacity(0.12), lineWidth: 0.9)
+                    )
                 }
-                .padding(.horizontal, s * 0.065)
-                .padding(.top, s * 0.058)
+                .padding(.leading, compact ? 10 : 13)
+                .padding(.top, compact ? 9 : 12)
+                .padding(.bottom, compact ? 8 : 11)
+                .padding(.trailing, 3)
+                .frame(width: leftWidth, height: h, alignment: .topLeading)
 
                 Spacer(minLength: 0)
-
-                VStack(spacing: s * 0.018) {
-                    HStack(spacing: s * 0.020) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("ATKI")
-                                .font(.system(size: max(7.5, s * 0.034), weight: .heavy, design: .rounded))
-                                .tracking(s * 0.004)
-                                .foregroundColor(paper.opacity(0.62))
-                            Text("\(rows) / \(totalRows)")
-                                .font(.system(size: max(11, s * 0.052), weight: .heavy, design: .rounded))
-                                .foregroundColor(paper.opacity(0.94))
-                        }
-
-                        Spacer(minLength: 0)
-
-                        heroStat("crown.fill", "\(trialSeals)/\(trialTotal)", tint: YumakPalette.lavender, s: s)
-                    }
-
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(paper.opacity(0.12))
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [mint, gold],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    )
-                                )
-                                .frame(width: max(s * 0.02, geo.size.width * fraction))
-                        }
-                    }
-                    .frame(height: s * 0.012)
-
-                    HStack(spacing: s * 0.012) {
-                        ForEach(0..<chapters.count, id: \.self) { index in
-                            let count = index < chapterCounts.count ? chapterCounts[index] : 0
-                            let complete = chapterTotal > 0 && count >= chapterTotal
-                            Capsule()
-                                .fill(complete
-                                      ? chapterTints[index].opacity(0.95)
-                                      : paper.opacity(0.16))
-                                .frame(height: s * 0.008)
-                        }
-                    }
-                }
-                .padding(.horizontal, s * 0.030)
-                .padding(.vertical, s * 0.024)
-                .background(
-                    RoundedRectangle(cornerRadius: s * 0.070, style: .continuous)
-                        .fill(ink.opacity(0.30))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: s * 0.070, style: .continuous)
-                        .strokeBorder(paper.opacity(0.12), lineWidth: 0.9)
-                )
-                .padding(.horizontal, s * 0.045)
-                .padding(.bottom, s * 0.045)
             }
+            .frame(width: w, height: h)
         }
-        .frame(width: s, height: s)
-        .clipShape(RoundedRectangle(cornerRadius: s * 0.12, style: .continuous))
+        .frame(width: w, height: h)
+        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: s * 0.12, style: .continuous)
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
                 .strokeBorder(paper.opacity(0.16), lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.32), radius: s * 0.055, y: s * 0.028)
+        .shadow(color: .black.opacity(0.30), radius: 14, y: 8)
         .opacity(reveal ? 1 : 0)
         .scaleEffect(reveal ? 1 : 0.97)
         .onAppear {
@@ -8624,6 +8391,144 @@ private struct YumakHomeHero: View {
                 float = true
             }
         }
+    }
+}
+
+private struct YumakJourneyArtwork: View {
+    let size: CGFloat
+    let skin: YumakSkin
+    let float: Bool
+
+    var body: some View {
+        let s = max(1, size)
+        let gold = YumakPalette.gold
+        let mint = YumakPalette.mint
+        let paper = YumakPalette.paper
+        let lavender = YumakPalette.lavender
+        let ink = YumakPalette.ink
+
+        ZStack {
+            Circle()
+                .fill(
+                    RadialGradient(
+                        colors: [gold.opacity(0.24), gold.opacity(0.05), .clear],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: s * 0.44
+                    )
+                )
+                .frame(width: s * 0.92, height: s * 0.92)
+                .opacity(float ? 0.96 : 0.68)
+
+            Circle()
+                .stroke(paper.opacity(0.14), style: StrokeStyle(lineWidth: 1, dash: [3, 7]))
+                .frame(width: s * 0.80, height: s * 0.80)
+                .rotationEffect(.degrees(float ? 8 : -8))
+
+            Circle()
+                .stroke(gold.opacity(0.84), lineWidth: max(1.5, s * 0.010))
+                .frame(width: s * 0.66, height: s * 0.66)
+                .scaleEffect(float ? 1.025 : 0.975)
+
+            Circle()
+                .trim(from: 0.06, to: 0.32)
+                .stroke(
+                    mint.opacity(0.74),
+                    style: StrokeStyle(lineWidth: max(1, s * 0.009), lineCap: .round)
+                )
+                .frame(width: s * 0.80, height: s * 0.80)
+                .rotationEffect(.degrees(-24.0 + (float ? 10.0 : -6.0)))
+
+            Circle()
+                .trim(from: 0.62, to: 0.74)
+                .stroke(
+                    gold.opacity(0.64),
+                    style: StrokeStyle(lineWidth: max(1, s * 0.008), lineCap: .round)
+                )
+                .frame(width: s * 0.80, height: s * 0.80)
+                .rotationEffect(.degrees(38.0 + (float ? -8.0 : 8.0)))
+
+            ForEach(0..<6, id: \.self) { index in
+                let angle = Double(index) * 60.0 * Double.pi / 180.0
+                Circle()
+                    .fill(index % 2 == 0 ? gold : lavender)
+                    .frame(width: s * (index % 3 == 0 ? 0.026 : 0.017))
+                    .shadow(
+                        color: (index % 2 == 0 ? gold : lavender).opacity(0.45),
+                        radius: s * 0.02
+                    )
+                    .offset(
+                        x: CGFloat(cos(angle)) * s * 0.33,
+                        y: CGFloat(sin(angle)) * s * 0.33
+                    )
+                    .scaleEffect(float ? 1.16 : 0.86)
+                    .opacity(float ? 0.88 : 0.42)
+            }
+
+            YumakHeroRibbon()
+                .stroke(
+                    LinearGradient(
+                        colors: [
+                            lavender.opacity(0.94),
+                            mint.opacity(0.82),
+                            gold.opacity(0.92)
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    ),
+                    style: StrokeStyle(lineWidth: max(5, s * 0.082), lineCap: .round)
+                )
+                .frame(width: s * 0.66, height: s * 0.23)
+                .rotationEffect(.degrees(float ? -5 : 5))
+                .offset(x: -s * 0.05, y: s * 0.14)
+                .shadow(color: gold.opacity(0.20), radius: s * 0.028, y: s * 0.012)
+
+            YumakHeroRibbon()
+                .stroke(
+                    paper.opacity(0.36),
+                    style: StrokeStyle(
+                        lineWidth: max(1, s * 0.004),
+                        lineCap: .round,
+                        dash: [2, 6]
+                    )
+                )
+                .frame(width: s * 0.66, height: s * 0.23)
+                .rotationEffect(.degrees(float ? -5 : 5))
+                .offset(x: -s * 0.05, y: s * 0.14)
+
+            YumakStorySpool(color: YumakPalette.rose, size: s * 0.092)
+                .rotationEffect(.degrees(float ? 7 : -5))
+                .offset(x: -s * 0.31, y: float ? -s * 0.24 : -s * 0.27)
+
+            YumakStorySpool(color: lavender, size: s * 0.078)
+                .rotationEffect(.degrees(float ? -6 : 4))
+                .offset(x: s * 0.31, y: float ? -s * 0.28 : -s * 0.25)
+
+            YumakStoryButton(color: gold, size: s * 0.074)
+                .rotationEffect(.degrees(float ? 10 : -8))
+                .offset(x: -s * 0.35, y: s * 0.02)
+
+            YumakStoryButton(color: mint, size: s * 0.058)
+                .rotationEffect(.degrees(float ? -9 : 7))
+                .offset(x: -s * 0.08, y: float ? -s * 0.36 : -s * 0.33)
+
+            YumakMirmirCat(size: s * 0.39)
+                .offset(x: s * 0.21, y: s * 0.15)
+                .shadow(color: .black.opacity(0.22), radius: s * 0.045, y: s * 0.018)
+
+            Ellipse()
+                .fill(ink.opacity(0.28))
+                .frame(width: s * 0.36, height: s * 0.085)
+                .blur(radius: s * 0.018)
+                .offset(y: s * 0.22)
+
+            YumakBallMark(size: s * 0.38, skin: skin)
+                .rotationEffect(.degrees(float ? -5 : 5))
+                .offset(x: -s * 0.02, y: float ? -s * 0.025 : s * 0.01)
+                .shadow(color: .black.opacity(0.28), radius: s * 0.05, y: s * 0.025)
+        }
+        .frame(width: s, height: s)
+        .clipped()
     }
 }
 
@@ -9605,6 +9510,12 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private var tailOutline: SKShapeNode?
     private var tailInner: SKShapeNode?
     private var ballShadow: SKShapeNode?
+    // Screen-space mirror of Yumak drawn inside the HUD layer. The HUD is
+    // already proven to render on every device; this avatar guarantees the
+    // player is visible even if a scene z/order edge case hides the world
+    // copy of the ball.
+    private var hudPlayer: SKNode?
+    private var hudPlayerFace: SKNode?
 
     private var titleChip: SKNode?
     private var livesChip: SKNode?
@@ -9950,6 +9861,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         livesChip = nil
         yarnChip = nil
         timerChip = nil
+        hudPlayer = nil
+        hudPlayerFace = nil
         timerLabel = nil
         timerRefresh = 0
         bridgeHintX = 0
@@ -11369,14 +11282,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         worldLayer.addChild(node)
     }
 
-    private func addEnemy(col: Int, row: Int) {
-        let x = CGFloat(col) * cell + cell / 2
-        let y = cellBottom(row: row) + 26
+    /// One canonical butterfly for every level: same silhouette, palette and
+    /// size whether it is still tangled in yarn or flying free.
+    private func makeButterflyNode(wrapped: Bool) -> SKNode {
         let node = SKNode()
-        node.position = CGPoint(x: x, y: y)
-        node.name = "enemy"
-        node.zPosition = 32
-
         let pearl = UIColor(red: 0.98, green: 0.95, blue: 0.89, alpha: 1)
         let mint = UIColor(red: 0.70, green: 0.87, blue: 0.81, alpha: 1)
         let lavender = YumakInk.lavender
@@ -11384,41 +11293,43 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let gold = YumakInk.gold
         let ink = YumakInk.ink
 
-        let glow = SKShapeNode(ellipseOf: CGSize(width: 70, height: 54))
-        glow.position = CGPoint(x: 0, y: 2)
-        glow.fillColor = gold.withAlphaComponent(0.13)
-        glow.strokeColor = .clear
-        glow.zPosition = -5
-        node.addChild(glow)
-        glow.run(.repeatForever(.sequence([
-            .fadeAlpha(to: 0.38, duration: 1.3),
-            .fadeAlpha(to: 1.0, duration: 1.3)
-        ])))
+        if wrapped {
+            let glow = SKShapeNode(ellipseOf: CGSize(width: 72, height: 56))
+            glow.position = CGPoint(x: 0, y: 2)
+            glow.fillColor = gold.withAlphaComponent(0.14)
+            glow.strokeColor = .clear
+            glow.zPosition = -5
+            node.addChild(glow)
+            glow.run(.repeatForever(.sequence([
+                .fadeAlpha(to: 0.42, duration: 1.3),
+                .fadeAlpha(to: 1.0, duration: 1.3)
+            ])))
 
-        let threadPath = CGMutablePath()
-        threadPath.move(to: CGPoint(x: 10, y: -18))
-        threadPath.addQuadCurve(
-            to: CGPoint(x: 18, y: -36),
-            control: CGPoint(x: 24, y: -26)
-        )
-        let looseThread = SKShapeNode(path: threadPath)
-        looseThread.strokeColor = lavender.withAlphaComponent(0.68)
-        looseThread.lineWidth = 1.7
-        looseThread.lineCap = .round
-        looseThread.fillColor = .clear
-        looseThread.zPosition = -1
-        looseThread.run(.repeatForever(.sequence([
-            .rotate(byAngle: 0.10, duration: 1.5),
-            .rotate(byAngle: -0.10, duration: 1.5)
-        ])))
-        node.addChild(looseThread)
+            let threadPath = CGMutablePath()
+            threadPath.move(to: CGPoint(x: 10, y: -18))
+            threadPath.addQuadCurve(
+                to: CGPoint(x: 18, y: -36),
+                control: CGPoint(x: 24, y: -26)
+            )
+            let looseThread = SKShapeNode(path: threadPath)
+            looseThread.strokeColor = lavender.withAlphaComponent(0.72)
+            looseThread.lineWidth = 1.7
+            looseThread.lineCap = .round
+            looseThread.fillColor = .clear
+            looseThread.zPosition = -1
+            looseThread.run(.repeatForever(.sequence([
+                .rotate(byAngle: 0.10, duration: 1.5),
+                .rotate(byAngle: -0.10, duration: 1.5)
+            ])))
+            node.addChild(looseThread)
+        }
 
         let bodyNode = SKNode()
-        bodyNode.name = "enemy-body"
+        bodyNode.name = wrapped ? "enemy-body" : "butterfly-body"
         node.addChild(bodyNode)
         bodyNode.run(.repeatForever(.sequence([
-            .rotate(toAngle: 0.06, duration: 0.9),
-            .rotate(toAngle: -0.06, duration: 0.9)
+            .rotate(toAngle: 0.05, duration: 1.05),
+            .rotate(toAngle: -0.05, duration: 1.05)
         ])))
 
         let shadow = SKShapeNode(ellipseOf: CGSize(width: 42, height: 9))
@@ -11428,35 +11339,35 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         shadow.zPosition = -3
         bodyNode.addChild(shadow)
 
-        // A small moth is tangled in the yarn. Wings sit behind the body.
         for side: CGFloat in [-1, 1] {
             let upper = SKShapeNode(ellipseOf: CGSize(width: 24, height: 31))
             upper.position = CGPoint(x: side * 14, y: 7)
             upper.zRotation = side * 0.34
-            upper.fillColor = (side < 0 ? lavender : mint).withAlphaComponent(0.80)
-            upper.strokeColor = YumakInk.paper.withAlphaComponent(0.62)
+            upper.fillColor = (side < 0 ? lavender : mint).withAlphaComponent(0.84)
+            upper.strokeColor = YumakInk.paper.withAlphaComponent(0.66)
             upper.lineWidth = 1.1
             upper.zPosition = -2
             bodyNode.addChild(upper)
 
             let spot = SKShapeNode(circleOfRadius: 3.0)
             spot.position = CGPoint(x: 0, y: 2)
-            spot.fillColor = YumakInk.paper.withAlphaComponent(0.58)
+            spot.fillColor = YumakInk.paper.withAlphaComponent(0.62)
             spot.strokeColor = .clear
+            spot.zPosition = 0.2
             upper.addChild(spot)
 
             let lower = SKShapeNode(ellipseOf: CGSize(width: 16, height: 19))
             lower.position = CGPoint(x: side * 11, y: -8)
             lower.zRotation = side * 0.52
-            lower.fillColor = (side < 0 ? mint : lavender).withAlphaComponent(0.64)
-            lower.strokeColor = YumakInk.paper.withAlphaComponent(0.38)
+            lower.fillColor = (side < 0 ? mint : lavender).withAlphaComponent(0.72)
+            lower.strokeColor = YumakInk.paper.withAlphaComponent(0.42)
             lower.lineWidth = 0.8
             lower.zPosition = -2.1
             bodyNode.addChild(lower)
 
             upper.run(.repeatForever(.sequence([
-                .scaleY(to: 0.92, duration: 0.9),
-                .scaleY(to: 1.0, duration: 0.9)
+                .scaleY(to: 0.70, duration: 0.28),
+                .scaleY(to: 1.0, duration: 0.28)
             ])))
         }
 
@@ -11476,7 +11387,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         let head = SKShapeNode(circleOfRadius: 8)
         head.position = CGPoint(x: 0, y: 16)
-        head.fillColor = gold.withAlphaComponent(0.92)
+        head.fillColor = gold.withAlphaComponent(0.94)
         head.strokeColor = ink.withAlphaComponent(0.24)
         head.lineWidth = 1.0
         head.zPosition = 0.5
@@ -11520,43 +11431,54 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             bodyNode.addChild(tip)
         }
 
-        // Three bright yarn loops criss-cross the wings and body.
-        let loopColors = [rose, gold, lavender]
-        for index in 0..<3 {
-            let path = CGMutablePath()
-            let yStart = 12 - CGFloat(index) * 10
-            path.move(to: CGPoint(x: -25, y: yStart))
-            path.addQuadCurve(
-                to: CGPoint(x: 24, y: yStart - 4),
-                control: CGPoint(x: 0, y: yStart + 14)
-            )
-            let loop = SKShapeNode(path: path)
-            loop.strokeColor = loopColors[index].withAlphaComponent(0.86)
-            loop.lineWidth = 2.2
-            loop.lineCap = .round
-            loop.fillColor = .clear
-            loop.zPosition = 2
-            bodyNode.addChild(loop)
+        if wrapped {
+            let loopColors = [rose, gold, lavender]
+            for index in 0..<3 {
+                let path = CGMutablePath()
+                let yStart = 12 - CGFloat(index) * 10
+                path.move(to: CGPoint(x: -25, y: yStart))
+                path.addQuadCurve(
+                    to: CGPoint(x: 24, y: yStart - 4),
+                    control: CGPoint(x: 0, y: yStart + 14)
+                )
+                let loop = SKShapeNode(path: path)
+                loop.strokeColor = loopColors[index].withAlphaComponent(0.88)
+                loop.lineWidth = 2.2
+                loop.lineCap = .round
+                loop.fillColor = .clear
+                loop.zPosition = 2
+                bodyNode.addChild(loop)
+            }
+
+            let knot = SKShapeNode(circleOfRadius: 3.2)
+            knot.position = CGPoint(x: 22, y: -2)
+            knot.fillColor = rose
+            knot.strokeColor = ink.withAlphaComponent(0.18)
+            knot.lineWidth = 0.6
+            knot.zPosition = 2.2
+            bodyNode.addChild(knot)
+
+            let sparkle = SKShapeNode(path: starPath(radius: 2.8))
+            sparkle.position = CGPoint(x: 21, y: 25)
+            sparkle.fillColor = gold.withAlphaComponent(0.9)
+            sparkle.strokeColor = .clear
+            sparkle.zPosition = 2.4
+            bodyNode.addChild(sparkle)
+            sparkle.run(.repeatForever(.sequence([
+                .fadeAlpha(to: 0.18, duration: 0.9),
+                .fadeAlpha(to: 1.0, duration: 0.9)
+            ])))
         }
+        return node
+    }
 
-        let knot = SKShapeNode(circleOfRadius: 3.2)
-        knot.position = CGPoint(x: 22, y: -2)
-        knot.fillColor = rose
-        knot.strokeColor = ink.withAlphaComponent(0.18)
-        knot.lineWidth = 0.6
-        knot.zPosition = 2.2
-        bodyNode.addChild(knot)
-
-        let sparkle = SKShapeNode(path: starPath(radius: 2.8))
-        sparkle.position = CGPoint(x: 21, y: 25)
-        sparkle.fillColor = gold.withAlphaComponent(0.9)
-        sparkle.strokeColor = .clear
-        sparkle.zPosition = 2.4
-        bodyNode.addChild(sparkle)
-        sparkle.run(.repeatForever(.sequence([
-            .fadeAlpha(to: 0.18, duration: 0.9),
-            .fadeAlpha(to: 1.0, duration: 0.9)
-        ])))
+    private func addEnemy(col: Int, row: Int) {
+        let x = CGFloat(col) * cell + cell / 2
+        let y = cellBottom(row: row) + 26
+        let node = makeButterflyNode(wrapped: true)
+        node.position = CGPoint(x: x, y: y)
+        node.name = "enemy"
+        node.zPosition = 32
 
         let physics = SKPhysicsBody(rectangleOf: CGSize(width: 40, height: 40), center: .zero)
         physics.isDynamic = false
@@ -15098,6 +15020,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         updateBallShadow()
         updateCamera(immediate: false, dt: dt)
         updateShake(dt: dt)
+        updateHudPlayer()
 
         // Last-line visibility guarantee: during live play Yumak is never
         // hidden, never fully transparent, and never allowed to leave the
@@ -15828,6 +15751,121 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         // Keeping it out of the camera subtree avoids SpriteView builds where
         // camera children are not drawn, and it keeps the controls screen-fixed.
         hudLayer.position = cameraNode.position
+        updateHudPlayer()
+    }
+
+    private func makePlayerFaceNode() -> SKNode {
+        let visual = SKNode()
+        let savedBody: SKNode! = bodyNode
+        switch skin.style {
+        case .yarn:
+            addGlyphBody(in: visual, radius: ballRadius)
+        case .smooth:
+            let body = makeBallBody(in: visual, radius: ballRadius)
+            addSmoothPattern(to: body)
+        case .night:
+            let body = makeBallBody(in: visual, radius: ballRadius)
+            addYarnPattern(to: body)
+            addNightPattern(to: body)
+        case .cloud:
+            addCloudBody(to: visual)
+        case .button:
+            let body = makeBallBody(in: visual, radius: ballRadius + 2)
+            addButtonPattern(to: body)
+        }
+        bodyNode = savedBody
+        return visual
+    }
+
+    private func setupHudPlayerFallback() {
+        let clone = SKNode()
+        clone.name = "hud-player"
+        // Above the world layer (hudLayer is z 1000) but below every HUD
+        // chip, hint, card and control so normal layering is preserved.
+        clone.zPosition = 0.5
+        let bright = chapter != .giantMachine
+        let ink = YumakInk.ink
+        let paper = YumakInk.paper
+
+        let disc = SKShapeNode(circleOfRadius: ballRadius + 10)
+        disc.fillColor = bright
+            ? ink.withAlphaComponent(0.38)
+            : paper.withAlphaComponent(0.22)
+        disc.strokeColor = .clear
+        disc.zPosition = -3
+        clone.addChild(disc)
+
+        let separation = SKShapeNode(circleOfRadius: ballRadius + 6.5)
+        separation.fillColor = bright
+            ? ink.withAlphaComponent(0.26)
+            : paper.withAlphaComponent(0.18)
+        separation.strokeColor = bright
+            ? ink.withAlphaComponent(0.60)
+            : paper.withAlphaComponent(0.55)
+        separation.lineWidth = bright ? 3.2 : 3.0
+        separation.zPosition = -2
+        clone.addChild(separation)
+
+        let halo = SKShapeNode(circleOfRadius: ballRadius + 5)
+        halo.fillColor = paper.withAlphaComponent(0.10)
+        halo.strokeColor = paper.withAlphaComponent(bright ? 0.92 : 0.95)
+        halo.lineWidth = bright ? 3.0 : 3.2
+        halo.zPosition = -1
+        clone.addChild(halo)
+
+        let rimOuter = SKShapeNode(circleOfRadius: ballRadius + 6)
+        rimOuter.fillColor = .clear
+        rimOuter.strokeColor = paper.withAlphaComponent(bright ? 0.92 : 0.95)
+        rimOuter.lineWidth = bright ? 3.0 : 3.2
+        rimOuter.zPosition = 2.2
+        clone.addChild(rimOuter)
+
+        let rimInner = SKShapeNode(circleOfRadius: ballRadius + 3)
+        rimInner.fillColor = .clear
+        rimInner.strokeColor = ink.withAlphaComponent(bright ? 0.92 : 0.88)
+        rimInner.lineWidth = bright ? 3.6 : 3.4
+        rimInner.zPosition = 2.3
+        clone.addChild(rimInner)
+
+        let locator = SKShapeNode(circleOfRadius: ballRadius + 17)
+        locator.fillColor = .clear
+        locator.strokeColor = YumakInk.gold.withAlphaComponent(bright ? 0.48 : 0.58)
+        locator.lineWidth = 1.8
+        locator.zPosition = 2.1
+        clone.addChild(locator)
+
+        // A simple solid base guarantees a visible coloured ball even if a
+        // skin-specific face node ever fails to draw; the detailed face sits
+        // directly on top of it.
+        let fallbackBall = SKShapeNode(circleOfRadius: ballRadius)
+        fallbackBall.fillColor = skin.primary
+        fallbackBall.strokeColor = skin.ink
+        fallbackBall.lineWidth = 3.0
+        fallbackBall.zPosition = 0.9
+        clone.addChild(fallbackBall)
+
+        let face = makePlayerFaceNode()
+        face.zPosition = 1
+        clone.addChild(face)
+        hudPlayerFace = face
+        hudPlayer = clone
+        hudLayer.addChild(clone)
+    }
+
+    private func updateHudPlayer() {
+        guard let clone = hudPlayer, let ball = ballNode else { return }
+        let live = !didFail && !didComplete && !goalCaptureActive
+            && !finaleStarted && deadTimer <= 0
+        clone.isHidden = !live
+        guard live else { return }
+        clone.position = CGPoint(
+            x: ball.position.x - cameraNode.position.x + worldLayer.position.x,
+            y: ball.position.y - cameraNode.position.y + worldLayer.position.y
+        )
+        clone.alpha = 1
+        hudPlayerFace?.xScale = max(0.25, squashX)
+        hudPlayerFace?.yScale = max(0.25, squashY)
+        hudPlayerFace?.zRotation = bodyNode?.zRotation ?? 0
     }
 
     private func updateShake(dt: CGFloat) {
@@ -16135,6 +16173,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         controls["control.skipTutorial"] = skip
         hudLayer.addChild(skip)
         tutorialSkip = skip
+        setupHudPlayerFallback()
     }
 
     private func updateTimerHUD() {
@@ -17560,133 +17599,15 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func spawnFreedMoth(at point: CGPoint) {
-        let moth = SKNode()
+        // Same butterfly as the wrapped enemy, same size; only the yarn is gone.
+        let moth = makeButterflyNode(wrapped: false)
         moth.position = point
         moth.zPosition = 64
-        moth.setScale(0.62)
-
-        let pearl = UIColor(red: 0.98, green: 0.95, blue: 0.89, alpha: 1)
-        let mint = UIColor(red: 0.70, green: 0.87, blue: 0.81, alpha: 1)
-        let lavender = YumakInk.lavender
-        let gold = YumakInk.gold
-        let ink = YumakInk.ink
-
-        // Same creature as the yarn-tangled enemy: mint/lavender wings,
-        // pearl body, gold head and antennae. Only the yarn wrapping is gone.
-        for side: CGFloat in [-1, 1] {
-            let upper = SKShapeNode(ellipseOf: CGSize(width: 24, height: 31))
-            upper.position = CGPoint(x: side * 14, y: 7)
-            upper.zRotation = side * 0.34
-            upper.fillColor = (side < 0 ? lavender : mint).withAlphaComponent(0.82)
-            upper.strokeColor = YumakInk.paper.withAlphaComponent(0.62)
-            upper.lineWidth = 1.1
-            upper.zPosition = -0.2
-            moth.addChild(upper)
-
-            let spot = SKShapeNode(circleOfRadius: 3)
-            spot.position = CGPoint(x: 0, y: 2)
-            spot.fillColor = YumakInk.paper.withAlphaComponent(0.58)
-            spot.strokeColor = .clear
-            upper.addChild(spot)
-
-            let lower = SKShapeNode(ellipseOf: CGSize(width: 16, height: 19))
-            lower.position = CGPoint(x: side * 11, y: -8)
-            lower.zRotation = side * 0.52
-            lower.fillColor = (side < 0 ? mint : lavender).withAlphaComponent(0.66)
-            lower.strokeColor = YumakInk.paper.withAlphaComponent(0.38)
-            lower.lineWidth = 0.8
-            lower.zPosition = -0.3
-            moth.addChild(lower)
-
-            upper.run(.repeatForever(.sequence([
-                .scaleY(to: 0.58, duration: 0.10),
-                .scaleY(to: 1.0, duration: 0.10)
-            ])))
-        }
-
-        let body = SKShapeNode(ellipseOf: CGSize(width: 18, height: 30))
-        body.fillColor = pearl
-        body.strokeColor = ink.withAlphaComponent(0.26)
-        body.lineWidth = 1.3
-        body.zPosition = 0.2
-        moth.addChild(body)
-
-        let bodyShade = SKShapeNode(ellipseOf: CGSize(width: 10, height: 22))
-        bodyShade.position = CGPoint(x: 0, y: -2)
-        bodyShade.fillColor = gold.withAlphaComponent(0.20)
-        bodyShade.strokeColor = .clear
-        bodyShade.zPosition = 0.3
-        moth.addChild(bodyShade)
-
-        let head = SKShapeNode(circleOfRadius: 8)
-        head.position = CGPoint(x: 0, y: 16)
-        head.fillColor = gold.withAlphaComponent(0.92)
-        head.strokeColor = ink.withAlphaComponent(0.24)
-        head.lineWidth = 1
-        head.zPosition = 0.5
-        moth.addChild(head)
-
-        for side: CGFloat in [-1, 1] {
-            let eye = SKShapeNode(circleOfRadius: 1.7)
-            eye.position = CGPoint(x: side * 2.8, y: 17)
-            eye.fillColor = ink
-            eye.strokeColor = .clear
-            eye.zPosition = 0.7
-            moth.addChild(eye)
-
-            let shine = SKShapeNode(circleOfRadius: 0.55)
-            shine.position = CGPoint(x: side * 2.8 - 0.5, y: 17.6)
-            shine.fillColor = YumakInk.paper.withAlphaComponent(0.92)
-            shine.strokeColor = .clear
-            shine.zPosition = 0.8
-            moth.addChild(shine)
-
-            let antennaPath = CGMutablePath()
-            antennaPath.move(to: CGPoint(x: side * 3, y: 22))
-            antennaPath.addQuadCurve(
-                to: CGPoint(x: side * 10, y: 32),
-                control: CGPoint(x: side * 10, y: 25)
-            )
-            let antenna = SKShapeNode(path: antennaPath)
-            antenna.strokeColor = gold.withAlphaComponent(0.86)
-            antenna.lineWidth = 1.1
-            antenna.lineCap = .round
-            antenna.fillColor = .clear
-            antenna.zPosition = 1
-            moth.addChild(antenna)
-
-            let tip = SKShapeNode(circleOfRadius: 1.8)
-            tip.position = CGPoint(x: side * 10, y: 32)
-            tip.fillColor = pearl
-            tip.strokeColor = gold.withAlphaComponent(0.50)
-            tip.lineWidth = 0.5
-            tip.zPosition = 1.1
-            moth.addChild(tip)
-        }
-
-        // A single loose strand trails behind; it is no longer wrapped around
-        // the moth, but it still belongs to the same yarn creature.
-        let threadPath = CGMutablePath()
-        threadPath.move(to: CGPoint(x: -8, y: -14))
-        threadPath.addQuadCurve(
-            to: CGPoint(x: -16, y: -34),
-            control: CGPoint(x: -20, y: -24)
-        )
-        let looseThread = SKShapeNode(path: threadPath)
-        looseThread.strokeColor = lavender.withAlphaComponent(0.68)
-        looseThread.lineWidth = 1.5
-        looseThread.lineCap = .round
-        looseThread.fillColor = .clear
-        looseThread.zPosition = -0.1
-        moth.addChild(looseThread)
 
         worldLayer.addChild(moth)
         let flyX = CGFloat.random(in: -34...34)
         moth.run(.sequence([
-            .group([
-                .scale(to: 1.0, duration: 0.18),
-                .moveBy(x: 0, y: 22, duration: 0.18)
-            ]),
+            .moveBy(x: 0, y: 22, duration: 0.18),
             .group([
                 .moveBy(x: flyX, y: 150, duration: 1.15),
                 .rotate(byAngle: flyX / 120, duration: 1.15),
@@ -18897,8 +18818,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             ])))
         }
 
-        addButterfly(at: CGPoint(x: worldWidth * 0.34, y: 330))
-        addButterfly(at: CGPoint(x: worldWidth * 0.72, y: 410))
+
     }
 
     private func addRooftopAtmosphere() {
@@ -18958,36 +18878,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             ]),
             .wait(forDuration: 1.5)
         ])))
-    }
-
-    private func addButterfly(at point: CGPoint) {
-        let node = SKNode()
-        node.position = point
-        node.zPosition = -158
-
-        let body = SKShapeNode(ellipseOf: CGSize(width: 2.5, height: 8))
-        body.fillColor = YumakInk.ink.withAlphaComponent(0.55)
-        body.strokeColor = .clear
-        node.addChild(body)
-
-        for side: CGFloat in [-1, 1] {
-            let wing = SKShapeNode(ellipseOf: CGSize(width: 10, height: 7))
-            wing.position = CGPoint(x: side * 5, y: 0)
-            wing.fillColor = (side < 0 ? YumakInk.lavender : YumakInk.mint)
-                .withAlphaComponent(0.58)
-            wing.strokeColor = .clear
-            wing.run(.repeatForever(.sequence([
-                .scaleX(to: 0.35, duration: 0.16),
-                .scaleX(to: 1, duration: 0.16)
-            ])))
-            node.addChild(wing)
-        }
-
-        node.run(.repeatForever(.sequence([
-            .moveBy(x: 54, y: 26, duration: 4.2),
-            .moveBy(x: -54, y: -26, duration: 4.2)
-        ])))
-        worldLayer.addChild(node)
     }
 
     private func verticalGradientTexture(top: UIColor, bottom: UIColor) -> SKTexture {
