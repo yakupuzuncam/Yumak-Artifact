@@ -4528,7 +4528,11 @@ struct YumakRootView: View {
         let rowGap: CGFloat = compact ? 6 : 10
         let columnGap = max(compact ? 10 : 14, size.width * 0.026)
         let innerWidth = max(1, size.width - 2 * horizontalPadding)
-        let columnWidth = max(1, (innerWidth - columnGap) / 2)
+        // The enlarged right column matches the width of the top-right nav
+        // bar (Bölümler / Yumak / Hikâye / Nasıl? / Ayarlar) exactly.
+        let navBarWidth = (compact ? 52.0 : 56.0) * 5.0 + 6.0
+        let rightWidth = min(navBarWidth, max(1, innerWidth - columnGap - 190))
+        let leftWidth = max(1, innerWidth - columnGap - rightWidth)
         let contentHeight = max(
             220,
             size.height - 2 * verticalPadding - safe.top - bottomInset - topBarHeight - rowGap
@@ -4559,11 +4563,11 @@ struct YumakRootView: View {
                         compact: compact,
                         scarfDone: scarfDone
                     )
-                    .frame(width: columnWidth, height: contentHeight)
+                    .frame(width: leftWidth, height: contentHeight)
 
                     VStack(spacing: stackGap) {
                         YumakHomeHero(
-                            width: columnWidth,
+                            width: rightWidth,
                             height: journeyHeight,
                             compact: compact,
                             skin: selectedSkin,
@@ -4576,9 +4580,9 @@ struct YumakRootView: View {
                         )
 
                         modernDailyCard(compact: compact, height: dailyHeight)
-                            .frame(width: columnWidth, height: dailyHeight)
+                            .frame(width: rightWidth, height: dailyHeight)
                     }
-                    .frame(width: columnWidth, height: contentHeight, alignment: .top)
+                    .frame(width: rightWidth, height: contentHeight, alignment: .top)
                 }
                 .frame(width: innerWidth, height: contentHeight)
             }
@@ -4592,38 +4596,40 @@ struct YumakRootView: View {
         compact: Bool,
         scarfDone: Bool
     ) -> some View {
-        VStack(alignment: .leading, spacing: compact ? 7 : 10) {
+        VStack(alignment: .leading, spacing: compact ? 6 : 10) {
             HStack(spacing: 6) {
                 Circle()
                     .fill(YumakPalette.gold)
                     .frame(width: 5, height: 5)
                 Text(scarfDone ? "ATKI TAMAM • USTALIK" : "YOLCULUK • 5 DÜNYA")
-                    .font(.system(size: compact ? 8 : 9, weight: .heavy, design: .rounded))
-                    .tracking(1.2)
+                    .font(.system(size: compact ? 7.6 : 9, weight: .heavy, design: .rounded))
+                    .tracking(1.1)
                     .foregroundColor(YumakPalette.gold.opacity(0.92))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Spacer(minLength: 4)
                 Text("\(progress.rows)/\(progress.totalRows)")
-                    .font(.system(size: compact ? 9 : 10, weight: .heavy, design: .rounded))
+                    .font(.system(size: compact ? 8.5 : 10, weight: .heavy, design: .rounded))
                     .foregroundColor(YumakPalette.paper.opacity(0.82))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2.5)
                     .background(Capsule().fill(Color.white.opacity(0.09)))
                     .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.8))
             }
 
             Text("Kendi yolunu ör.")
-                .font(.system(size: compact ? 31 : 39, weight: .bold, design: .serif))
+                .font(.system(size: compact ? 30 : 39, weight: .bold, design: .serif))
                 .foregroundColor(YumakPalette.paper)
                 .lineLimit(1)
                 .minimumScaleFactor(0.62)
 
             heroThreadUnderline
-                .frame(width: compact ? 150 : 190, height: 9)
+                .frame(width: compact ? 140 : 190, height: 9)
 
             Text(scarfDone
                  ? "Atkı tamam. Şimdi yıldızları topla, dokumayı renklendir, ustalaş."
                  : "Mırmır’ın atkısı parçalandı. İpliği topla, parçaları birleştir, gerçeği ortaya çıkar.")
-                .font(.system(size: compact ? 11.5 : 13, weight: .medium, design: .rounded))
+                .font(.system(size: compact ? 11.0 : 13, weight: .medium, design: .rounded))
                 .foregroundColor(YumakPalette.paper.opacity(0.76))
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -4653,8 +4659,8 @@ struct YumakRootView: View {
                 }
             }
         }
-        .padding(.horizontal, compact ? 12 : 16)
-        .padding(.vertical, compact ? 10 : 14)
+        .padding(.horizontal, compact ? 10 : 16)
+        .padding(.vertical, compact ? 8 : 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(
             ZStack(alignment: .topTrailing) {
@@ -8260,7 +8266,7 @@ private struct YumakHomeHero: View {
                         .foregroundColor(gold)
                         .lineLimit(1)
 
-                    Text("M?rm?r'?n D?nyalar?")
+                    Text("Mırmır'ın Dünyaları")
                         .font(.system(
                             size: compact ? 13.5 : (h < 185 ? 15.0 : 17.5),
                             weight: .bold,
@@ -8271,7 +8277,7 @@ private struct YumakHomeHero: View {
                         .minimumScaleFactor(0.70)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("\(totalRows) B?L?M")
+                    Text("\(totalRows) BÖLÜM")
                         .font(.system(size: compact ? 6.8 : 7.6, weight: .heavy, design: .rounded))
                         .tracking(0.8)
                         .foregroundColor(paper.opacity(0.82))
@@ -15780,9 +15786,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private func setupHudPlayerFallback() {
         let clone = SKNode()
         clone.name = "hud-player"
-        // Above the world layer (hudLayer is z 1000) but below every HUD
-        // chip, hint, card and control so normal layering is preserved.
-        clone.zPosition = 0.5
+        // Above the world layer (hudLayer is z 1000, so clone children land
+        // around z 990+) but below every HUD chip, hint, card and control.
+        clone.zPosition = -5
         let bright = chapter != .giantMachine
         let ink = YumakInk.ink
         let paper = YumakInk.paper
@@ -15854,8 +15860,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
     private func updateHudPlayer() {
         guard let clone = hudPlayer, let ball = ballNode else { return }
-        let live = !didFail && !didComplete && !goalCaptureActive
-            && !finaleStarted && deadTimer <= 0
+        let live = !didFail && deadTimer <= 0
         clone.isHidden = !live
         guard live else { return }
         clone.position = CGPoint(
@@ -15863,6 +15868,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             y: ball.position.y - cameraNode.position.y + worldLayer.position.y
         )
         clone.alpha = 1
+        clone.xScale = max(0.05, ball.xScale)
+        clone.yScale = max(0.05, ball.yScale)
+        clone.zRotation = ball.zRotation
         hudPlayerFace?.xScale = max(0.25, squashX)
         hudPlayerFace?.yScale = max(0.25, squashY)
         hudPlayerFace?.zRotation = bodyNode?.zRotation ?? 0

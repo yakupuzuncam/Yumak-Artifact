@@ -25,12 +25,16 @@ zaman artmalıdır.
   kelebekler aynı boyutta; özgür kelebekte boyut veya tasarım değişmiyor,
   yalnızca yün sargısı kalkıyor. Küçük ve farklı çizilmiş dekoratif arka plan
   kelebekleri kaldırıldı.
-- **Ana ekran simetrisi:** Sol “Kendi yolunu ör.” paneli ile sağ sütun artık
-  eşit genişlikte ve aynı yükseklikte. Sağ tarafta **Yolculuk / Mırmır’ın
-  Dünyaları** kartı büyütülüp yatay düzene alındı; solda başlık, atkı
-  ilerlemesi ve taç sayacı, sağda animasyonlu Mırmır/Yumak sahnesi var.
-  Altında tam genişlikte **Günün Dikişi** kartı duruyor. Yükseklikler 568×320
-  dahil tüm ekranlara göre hesaplanıyor.
+- **Ana ekran simetrisi:** Sağ sütun artık üst sağdaki gezinme çubuğuyla
+  (Bölümler / Yumak / Hikâye / Nasıl? / Ayarlar) **aynı genişlikte** ve sol
+  panelle aynı yükseklikte. Sağ tarafta **Yolculuk / Mırmır’ın Dünyaları**
+  kartı büyütülüp yatay düzene alındı; solda başlık, atkı ilerlemesi ve taç
+  sayacı, sağda animasyonlu Mırmır/Yumak sahnesi var. Altında aynı genişlikte
+  **Günün Dikişi** kartı duruyor. Yükseklikler 568×320 dahil tüm ekranlara göre
+  hesaplanıyor; yeni metinlerin Türkçe karakterleri düzeltildi.
+- **Yumak ekran-uzaylı kopya:** HUD katmanındaki yedek Yumak artık bitiş
+  anında sepete kadar takip ediyor, ölçek/dönüşünü dünya topuyla eşitliyor ve
+  HUD çiplerinin altında kalıyor.
 
 ## [1.0.5] - 2026-12-15
 
