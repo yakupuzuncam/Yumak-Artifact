@@ -1,0 +1,53 @@
+name: iOS Unsigned IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'macOS runner (try macos-15-intel if arm64 queues)'
+        required: true
+        default: 'macos-15'
+        type: choice
+        options:
+          - macos-15
+          - macos-15-intel
+          - macos-26
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    name: Build unsigned IPA (${{ inputs.runner || 'macos-15' }})
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Resolve version metadata
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./version.json').marketingVersion")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build unsigned IPA
+        shell: bash
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: bash scripts/build-unsigned-ipa.sh
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v6
+        with:
+          name: Yumak-${{ steps.version.outputs.version }}-unsigned-ipa
+          path: |
+            artifacts/ios/Yumak-*-unsigned.ipa
+            artifacts/ios/Yumak-*-build-info.txt
+          if-no-files-found: error
+          retention-days: 14

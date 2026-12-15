@@ -1,0 +1,1283 @@
+# Değişiklik Günlüğü
+
+Yumak [Semantic Versioning](https://semver.org/lang/tr/) kullanır:
+`MAJOR.MINOR.PATCH`. Oyun içeriği büyük ölçüde büyüdüğünde `MINOR`, hata
+düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
+
+`version.json` tek kaynaktır. Xcode `MARKETING_VERSION` ve
+`CURRENT_PROJECT_VERSION` değerleri `node scripts/version.mjs sync` ile bu
+dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
+zaman artmalıdır.
+
+## [1.0.4] - 2026-12-15
+
+### Net rehber, tutarlı kelebekler ve görünürlük güvencesi
+
+- **Nasıl oynanır güncellendi:** Kartlar artık 3 canı, büyük şeffaf
+  kontrolleri, hareketli köprüyü, kelebekleri, meydan okumayı ve dev engeli
+  anlatıyor. Alt satırda yıldız kuralı açıkça yazıyor:
+  **1★ bitiş • 2★ tüm yün veya 0 düşme • 3★ tüm yün ve 0 düşme**.
+- **Kelebek tutarlılığı:** Yerde gezen yün sargılı kelebek her bölümde aynı
+  mint/lavender kanatlar, sedef gövde ve altın başla çiziliyor. Rehberdeki
+  çizim de oyun içi kelebekle birebir aynı renklere getirildi; sargıdan
+  kurtulan kelebek aynı tasarımın sargısız hâli. Bölüm adları “Yün Sargılı
+  Kelebekler” ve “Kelebek Festivali” oldu.
+- **“Boss” yerine anlaşılır dil:** Rehberdeki kart “Dev engeli durdur” oldu:
+  “Dünyanın sonunda dev bir engel var: 3 mekanizmayı aç, kırmızı çekirdeğe
+  zıpla, sepet açılsın.” Bölüm giriş etiketi “Dev engel”, bitiş bildirimi ise
+  engelin adıyla (“Dev Makas durdu”) gösteriliyor.
+- **Yumak görünürlüğü:** Tam ekran karartma katmanı (vinyet) oyundan tamamen
+  kaldırıldı. Ayrıca her karede çalışan bir güvenlik kontrolü Yumak’ı görünür
+  tutuyor; top ekran dışına çıkarsa kamera anında geri getiriyor. Açık
+  dünyalarda koyu disk + açık/koyu çift halka, koyu makine dünyasında ise
+  güçlü açık halka kullanılıyor; Gece skin’i dahil her top net okunuyor.
+- **Günün dikişi düzeltmeleri:** Günün bölümü artık gün içinde ilerleme
+  açtıkça değişmiyor; gün seçimi kalıcı olarak saklanıyor. Günlük koşu
+  sonucunda seçilen bölüm ve gün kaydediliyor; “Bölümler”e dönünce günlük
+  mod bayrağı sıfırlanıyor.
+- **Meydan okuma düzeltmeleri:** Meydan okuma turları da 3 canla ve köprü
+  öncesi kontrol noktasıyla oynanıyor; rehber çizimindeki “2 CAN” → “3 CAN”
+  güncellendi.
+
+## [1.0.3] - 2026-12-15
+
+### Çocuk dostu kontroller, 3 can ve sade bitiş ekranı
+
+- **Sağa basınca sola gitme hatası düzeltildi:** Yön pedlerinin dokunma
+  alanlarındaki 60 pt’lik daireler birbirine taşıyordu; sağ okun sol yarısı
+  “sol” olarak algılanıyordu. Artık yön, iki okun tam ortasından bölünüyor;
+  sağ ok her zaman sağa, sol ok her zaman sola gidiyor.
+- **Daha büyük ve şeffaf kontroller:** Sol/sağ pedler 56 → 64 pt, zıpla 68 →
+  80 pt; dolgular yarı saydam (koyu mürekkep %46, altın %68). Duraklat düğmesi
+  46 → 54 pt ve şeffaf. Paraşüt ipucu zıpla düğmesinin içine taşındı; pedler
+  artık Yumak’ın doğduğu alanın üstüne taşmıyor.
+- **Her bölümde 3 can:** Meydan okuma dahil tüm bölümler 3 canla başlıyor.
+  Canlar artık bölüm adının içinde değil; başlığın altında ayrı, net bir
+  **“Can” kapsülünde** üç büyük kalp olarak duruyor.
+- **Sade ve çocuk dostu bitiş ekranı:** Büyük üç yıldız, “Mükemmel / Harika /
+  Tamamlandı” kutlaması, tek satırlık ipucu, kısa puan kapsülü ve büyük altın
+  “Sıradaki bölüm” düğmesi. Ayrıntılı puan çubukları, ek görev listesi ve
+  hedef onay listesi kaldırıldı.
+- **Sağ + zıplama açığı kapatıldı:** Her bölümün son bölümünde tam zıplamayla
+  geçilemeyecek genişlikte bir boşluk ve tek hareketli platform var. Sağa basılı
+  tutmak Yumak’ı platformdan düşürdüğü için oyuncunun platforma binip durması,
+  karşıya geçmesini beklemesi gerekiyor. Yaklaşırken kısa bir ipucu gösteriliyor.
+- **Kontrol noktası:** Normal bölümlerde (ilk bölüm dahil) köprüden önce bir
+  bayrak var; köprüde düşen çocuk baştan başlamıyor. Meydan okumalarda bayrak
+  kuralı korunuyor.
+- **Bitiş ekranı düğmeleri:** “Sıradaki bölüm” 54 pt, ikincil düğmeler 46 pt;
+  Mola ekranındaki düğmeler de büyütüldü.
+
+## [1.0.2] - 2026-12-14
+
+### Yumak görünürlüğü, yeni bitiş ekranı ve görsel cila
+
+- **“Perde” sorunu bulundu:** Ekran kenarlarını karartan vinyet katmanı HUD
+  içinde z 995’te duruyordu; Yumak ise z 620’deydi. Yani vinyet topun
+  üzerine biniyordu. Vinyet artık z 600’e (Yumak’ın altına) alındı; top z 900’e
+  yükseltildi. HUD, kartlar ve sonuç katmanları hâlâ topun üstünde.
+- **Tüm açık dünyalarda güçlü kontrast:** Koyu kontrast diski, çift halka ve
+  doğum işareti yalnız bahçe/sepet değil, atölye ve iplik fabrikası dahil tüm
+  açık gökyüzü bölümlerinde uygulanıyor. Koyu makine dünyasında açık halka
+  kullanılmaya devam ediyor.
+- **Geç gelen boyut güvencesi:** SpriteView boyutu geç uygulanırsa topun
+  ekran dışında kalmasını engelleyen ikinci bir kontrollü odak noktası eklendi.
+- **50 bölüm tarandı:** Her bölümde başlangıç noktası, altındaki zemin ve
+  bitiş hücresi doğrulandı; başlangıçların tamamı alt sırada ve güvenli.
+- **Yeni bitiş ekranı:** Büyük serif başlık, tek bakışta okunan 3 yıldız,
+  “Sepete ulaş / Tüm yün VEYA 0 düşme / Tüm yün VE 0 düşme” onay listesi,
+  koyu premium puan kartı, altın “Sıradaki bölüm” düğmesi ve dengeli ikincil
+  aksiyonlar. 320 pt yüksekliğe özel sıkı düzen eklendi; iç içe kart kaldırıldı.
+- **Yazı birliği:** Ayarlar, Yumağını seç ve Nasıl oynanır başlıkları serif
+  oldu; Mola başlığı “Mola”, bölüm giriş kartı, hata kartı ve bitiş özeti
+  Georgia serif kullandı. Bölüm giriş kartındaki tek yan şerit kaldırıldı.
+- **HUD:** Bölüm başlığı, yün ve süre çipleri ince ışık çizgisiyle
+  zenginleştirildi; patron adları büyük harf yerine doğal yazımla gösteriliyor.
+
+## [1.0.1] - 2026-12-14
+
+### Arayüz ve oynanış cilası
+
+- **Bölümler başlığı sadeleşti:** “Atölye defteri” üst etiketi kaldırıldı.
+  Büyük serif “Bölümler”, tek satır ilerleme ve Yumak madalyonu kaldı; üst
+  bölge artık daha sakin ve daha az rekabetçi.
+- **Gerçek kare bölümler:** 50 bölümün tamamı eşit kare kutular. Dar ekranda
+  daha geniş tahta, geniş ekranda daha büyük dokunma alanı; mevcut bölüm altın
+  çerçeveli, kilit/yıldız/hız/İp Ustası/paraşüt/boss simgeleri korunuyor.
+- **Güvenli alan:** Bölümler, Yumak seçimi, Ayarlar, Nasıl oynanır, sonuç,
+  hikâye ve final ekranları çentik ile home indicator’ın altına girmiyor.
+- **Mola ekranı:** 320 pt yüksekliğe kadar sığan kompakt düzen; ayar satırları,
+  mekanik açıklamaları ve düğmeler artık kırpılmıyor.
+- **Sol el düzeni düzeltildi:** İki yön pedi de “sağ” sayılıyordu; artık sol
+  ped sola, sağ ped sağa gidiyor. Parmağı pedler arasında sürükleyince yön de
+  anında değişiyor.
+- **Eğitim akışı:** Kılavuz yalnızca bitirilince veya atlanınca “görüldü”
+  sayılıyor; yarıda çıkınca bir sonraki girişte geri geliyor. Eğitimdeki
+  “Atla” düğmesi duraklat düğmesiyle çakışmıyor.
+- **HUD ve hata ekranı:** Uzun bölüm adları can göstergesinin altına
+  taşmıyor; duraklat düğmesi 46 pt dokunma alanına çıktı. Hata kartında topun
+  kontrast halkaları da gizleniyor.
+- **Yumak seçimi:** “Bu yumakla oyna” artık atölyeye dönmek yerine doğrudan
+  sıradaki bölümü başlatıyor.
+- **Sonuç:** Günün dikişi başarı/başarısızlık satırı kompakt ekranlarda da
+  gösteriliyor; “Tekrar oyna” ve paylaş dokunma alanları büyütüldü.
+- **Hareket azaltma:** Sayfa geçişleri, bölüm kaydırma, ana ekran kahramanı,
+  sonuç kutlaması, hikâye geçişleri ve arka plan sürüklenmeleri Reduce Motion
+  açıkken duruyor.
+- **Ayarlar:** Görünür “Tüm bölümler (test)” anahtarı kaldırıldı. Geliştirici
+  testi için Sürüm satırına yedi kez dokunmak yeterli; açıkken küçük bir TEST
+  rozeti görünür. Anahtar erişilebilirlik etiketleri ve bölüm istatistikleri
+  VoiceOver için düzeltildi.
+- **Marka atfı:** Yanlış “Phosphor/Georgia” satırı “Marka: Phosphor Icons
+  (MIT) · Arayüz: SF Symbols” olarak düzeltildi.
+
+## [1.0.0] - 2026-12-14
+
+### İlk sürüm ve yeni tasarım yönü
+
+> 1.0.0 öncesindeki 4.x kayıtları mağazaya çıkmamış iç geliştirme dönemidir.
+
+- **Sürüm başlangıcı:** Uygulama henüz mağazada yayınlanmadığı için ilk
+  halka açık sürüm **1.0.0** olarak belirlendi. Bundan sonra 1.0.x
+  düzeltmeler, 1.1 yeni içerik, 2.0 bir sonraki büyük tasarım sürümü olacak.
+  Build numarası sıfırlanmadı.
+- **Bölümler ekranı baştan tasarlandı:** Sol üstteki sıkışık top+başlık+üç
+  istatistik yığını kaldırıldı. Yerine geri düğmesi, “Atölye defteri” üst
+  etiketi, büyük serif “Bölümler” başlığı, sakin tek satır ilerleme bilgisi
+  ve sağda seçili Yumak madalyonu geldi.
+- **Sıradaki bölüm kartı:** “Sıradaki” satırı küçük bir bağlantı olmaktan
+  çıktı; bölüm numarası, adı, dünyası, hız hedefi, yıldızları ve altın oynat
+  düğmesiyle tam genişlikte bir kart oldu. Kartın tamamı dokunulabilir.
+- **Dünya şeritleri:** Beş dünya artık yumuşak zeminli “numune kartları”
+  içinde. Bölüm kareleri daha kompakt, mevcut bölüm altın çerçeveli; kilit,
+  yıldız, hız mührü, İp Ustası, paraşüt ve boss simgeleri korunuyor.
+- **Ana ekran marka başlığı:** “MIRMIR'IN ATKISI” büyük harfli etiket yerine
+  “Mırmır'ın atkısı” doğal yazımına geçti; serif “Yumak” başlığıyla daha
+  sakin ve modern bir uyum yakalandı.
+- **Dokunma geri bildirimi:** Sıradaki bölüm kartına basınca yumuşak küçülme
+  ve opaklık geri bildirimi eklendi.
+- **Kontrast:** Üst ilerleme satırındaki sayılar koyu mürekkep, simgeler
+  renkli; altın/lavanta metinlerin açık zeminde okunurluğu artırıldı.
+
+## [4.15.0] - 2026-12-14
+
+### Düzeltmeler
+
+- **41–42 ve aydınlık bahçe bölümlerinde top görünürlüğü:** Yumak’ın
+  arkasına koyu, yumuşak bir kontrast diski; çevresine daha kalın açık/koyu
+  çift halka eklendi. Doğumda kısa bir altın işaret halkası beliriyor. Açık
+  gökyüzünde kaybolan “Ponpon” yününün dış hatları da güçlendirildi.
+- **Kontrol pedleri:** Yön pedleri 56, zıpla pedi 68 puana indirildi ve daha
+  alta alındı. Top doğum noktasında pedlerin arkasında kalmıyor.
+- **Bölüm kartı:** Açılış kartı yukarı taşındı; doğum noktasındaki topun
+  üstünü kapatmıyor.
+- **Sahne ve kamera:** `SpriteView` bölüm kimliğiyle yeniden kuruluyor;
+  görünür olduğunda kamera tekrar topa odaklanıyor. Önceki bölümden kalan
+  boş/bitmiş sahne taşınmıyor.
+- **50 bölüm denetimi:** Tüm bölümlerin başlangıç noktası, altındaki zemin ve
+  bitiş hücresi statik olarak doğrulandı.
+
+## [4.14.0] - 2026-12-14
+
+### Düzeltmeler
+
+- **41–50. bölümlerde top görünürlüğü:** Yumak artık tüm oyun katmanlarının
+  üstünde çiziliyor (HUD’un altında), doğumda kısa bir belirme animasyonu
+  oynuyor. Yön pedleri biraz küçültülüp alta alındı; uzun ekranlarda topun
+  pedlerin arkasında kalması engellendi.
+- **Bölüm yeniden kurulumu:** SwiftUI aynı oyun görünümünü yeniden kullansa
+  bile yeni bölümde sahne yeniden kuruluyor; önceki bölümün bitiş durumu veya
+  boş sahnesi taşınmıyor.
+- **Sepet bölümlerine erişim:** Bölüm tahtasının altına güvenli kaydırma payı
+  eklendi. “Sıradaki” satırı artık dokunulabilir bir devam düğmesi; sıradaki
+  açık bölümü doğrudan başlatıyor. Kilitli bölüme dokununca neden kilitli
+  olduğunu söyleyen bir bildirim çıkıyor.
+
+### Değişti
+
+- **Bitiş ekranı:** Daha büyük zafer görseli ve daha sıcak, büyük puan.
+  Yıldız hedefleri artık kısaltma değil açık cümle: **“Tüm yün VEYA 0 düşme”**
+  ve **“Tüm yün VE 0 düşme”**. “Bu tur: Yün 6/8 • 2 düşme” satırı, hangi
+  koşulun eksik olduğunu ve sıradaki yıldız için ne yapılacağını söylüyor.
+  “İkisi birlikte” ifadesi kaldırıldı.
+- **Ek görevler:** Hız mührü, İp Ustası (İp Gücü açıkken 3 yün), Kurtarıcı
+  (tüm güveler), Stil (salıncak/paraşüt) ve Dokuma (gizli ip) görevleri
+  bitiş ekranında rozet olarak gösteriliyor. Hız mührü ve İp Ustası kazanılan
+  bölümlerde tahtadaki karede küçük simge çıkıyor.
+- **İp Ustası görevi:** İp Gücü açıkken üst üste 3 yün toplamak yeni bir
+  ustalık görevi; sonuç ekranında ve bölüm kaydında saklanıyor.
+- **Hız hedefi:** Bölüm seçimi başlığında sıradaki bölümün hız hedefi
+  gösteriliyor; bitiş ekranındaki puan kartında süre/hedef karşılaştırması var.
+- **Arka planlar:** Her dünyaya büyük bir siluet eklendi: atölyede pencere ve
+  makaralar, düğme diyarında düğme kemeri, iplik fabrikasında makara kuleleri,
+  dev makinede dişli duvarı. Tüm bölümlere yumuşak gökyüzü şeritleri geldi.
+- **Büyük Sepet arka planı:** Ufukta dev örgü sepet siluetleri, içinde renkli
+  yün topları ve süzülen yaprak/taç yaprakları; bahçe dünyası artık daha
+  katmanlı ve davetkâr.
+
+## [4.13.0] - 2026-12-14
+
+### Değişti
+
+- **Yıldız sonucu netleşti:** Bölüm sonunda “1. Yıldız / 2. Yıldız / 3. Yıldız”
+  olarak üç ayrı hedef gösteriliyor. 2. yıldız “yün veya temiz”, 3. yıldız
+  “ikisi birlikte” kuralıyla eşleşiyor; bu turdaki yün sayısı ve düşme sayısı
+  yanlarında canlı değerlerle işaretleniyor. Bir sonraki yıldız için ne
+  yapılacağı tek satırda söyleniyor.
+- **Puan dökümü yenilendi:** Büyük toplam puan, “yeni rekor / en iyi” durumu,
+  süre ve hız hedefi aynı kartta. Bitiş, yün, temizlik ve hız puanları
+  “kazanılan / maksimum” olarak çubuklarla gösteriliyor; kombo ve ekstra
+  puanlar ayrı rozetlerde. Paraşüt ve salıncağın puan getirmediği belirtiliyor.
+- **Sepet bitişi:** Yumak artık sepetin ağzına inip orada görünür kalıyor;
+  önceden top sepete girerken kayboluyor ve sepet boş görünüyordu. Sepet
+  kenarının topun önüne çizilmesine yol açan katman hatası düzeltildi.
+- **Sepete yaklaşım:** Kameranın sepeti daha erken göstermesi için hedefe
+  yakınken ileri bakış eklendi; zemine sepeti işaret eden altın oklar kondu.
+  “BİTİŞ” tabelası biraz büyütüldü.
+- **Bölüm seçim ekranı:** Seçili dünya (özellikle Sepet) açılırken otomatik
+  olarak ekrana geliyor. Başlıkta seçili Yumak görünüyor.
+- **Bölüm kartı:** Üç hedef artık doğru yıldız kuralını yazıyor: “Bitiş /
+  Yün veya temiz / İkisi birlikte”. Salıncak + paraşüt bölümlerinde tabela
+  iki mekaniği birlikte anıyor.
+- **Final sonucu:** Son bölümün sonuç görselinde Mırmır’ın yanında Yumak da
+  yer alıyor. Final sahnesinin son düğmesi “Sonucu gör” ile yıldız/puan
+  özetini açıyor; özetin son düğmesi atölyeye dönüyor, “Baştan oyna” ayrı
+  seçenek kaldı.
+- **Küçük ekran yerleşimi:** Bölüm sonu ekranı 568×320 ve 667×375 yatay
+  ekranlara sığacak şekilde sıkıştırıldı; yıldız ve puan metinleri büyütüldü.
+
+## [4.12.1] - 2026-12-14
+
+### Değişti
+
+- **Yün toplanabilirleri yeniden tasarlandı:** Yuvarlak top görünümü
+  kaldırıldı. Toplanan yünler artık iki ilmekli küçük bir yün bağı/kelebeği;
+  altın düğüm, iç iplik çizgileri, kıvrık serbest uç ve parıltıyla çiziliyor.
+  Top gibi değil, atölyeden kopmuş gerçek bir yün parçası gibi okunuyor.
+
+## [4.12.0] - 2026-12-14
+
+### Değişti
+
+- **Tek kanatlı paraşüt:** Üç panelli görünüm kaldırıldı. Tek parça mor
+  kanat, altın dikiş ve daha net iplerle sadeleşti; bir kez ZIPLA ile açılma
+  ve inişe kadar açık kalma korundu.
+- **İp Gücü görünür oldu:** Yumak’ın üzerinde iki parçalı güç göstergesi
+  beliriyor. İlk yünde bir parça dolar; ikinci yünde büyük “İp Gücü” afişi,
+  genişleyen halka, hız çizgileri ve güçlü haptik devreye giriyor.
+- **Güç zinciri:** İp Gücü açıkken yün toplamak süreyi uzatıyor; ilk yünde
+  “1 yün daha → İp Gücü” ipucu gösteriliyor.
+- **Daha okunaklı HUD:** Yün chip’indeki güç noktaları büyütüldü; güç
+  sırasında chip ve gösterge nabız gibi atıyor. Hız sırasında kamera biraz
+  daha ileri bakıyor.
+- **Hikâye:** Otomatik sahne geçişi kaldırıldı; sahneler artık oyuncunun
+  hızında ilerliyor. Başlık, gövde metni, sahne göstergesi ve geri/devam
+  düğmeleri büyütüldü.
+- **Final:** Otomatik geçiş kaldırıldı. İstatistikler ve metin büyütüldü;
+  son düğme “Atölyeye dön” olarak netleştirildi.
+
+## [4.11.0] - 2026-12-14
+
+### Değişti
+
+- **Ana ekran sadeleşti:** Pazarlama etiketi, “yeni” rozeti, tekrar eden
+  ilerleme paneli ve alt durum şeridi kaldırıldı. Tek güçlü başlık, tek
+  vurgu ve daha büyük bir Oyna düğmesi kaldı. Hikâye artık üst menüde.
+- **Daha okunaklı tipografi:** Ekran başlıkları, kart metinleri, bölüm
+  etiketleri ve HUD değerleri büyütüldü; gereksiz büyük harf etiketler
+  azaltıldı. Ana başlıktaki tek kelime vurgusu yerine elde dikilmiş altın
+  iplik çizgisi geldi.
+- **Bölüm seçimi:** Üstte yalnızca Atkı, Yıldız ve Taç özeti kaldı. Emoji
+  açıklama şeridi kaldırıldı; bölüm kutuları, yıldızlar ve kilit simgeleri
+  büyütüldü. Her kutu için erişilebilir bölüm/yıldız etiketi eklendi.
+- **Ayarlar ve Nasıl Oynanır:** Başlıklar ve açıklamalar büyütüldü; kart
+  başlıkları cümle düzenine geçti. Kapat/geri düğmeleri 44 pt dokunma
+  hedefine çıkarıldı.
+- **Bölüm sonu:** Yıldız kuralı tek kez gösteriliyor; puan dökümü ve
+  istatistikler daha büyük ve okunaklı. Tekrarlanan görev rozetleri
+  kaldırıldı; paylaş ve tekrar düğmeleri 44 pt hedefe çıkarıldı.
+- **Kontroller:** Yön ve zıpla tuşlarına görünür basılma durumu (ölçek,
+  parlak halka ve gölge) eklendi. Böylece dokunma geri bildirimi parmağın
+  altında da görünüyor.
+- **Oyun içi HUD:** Yün, süre ve ipucu metinleri büyütüldü; seviye açılış
+  kartı başlık düzenine geçti ve hedef etiketleri okunaklılaştı.
+
+## [4.10.2] - 2026-12-14
+
+### Değişti
+
+- **Hedef satırı kaldırıldı:** Oyun sırasında “Sepet %0” gibi canlı yüzde
+  yazan satır tamamen kaldırıldı. Üstte yalnızca yün sayacı ve süre chip’i
+  kalıyor; yıldızlar yalnızca bölüm sonunda görünüyor.
+- **Daha güzel yün topları:** Toplanabilir yünler artık sarılmış iplik
+  katmanları, hacim gölgesi, kıvrık iplik ucu, düğüm ve parıltıyla çiziliyor.
+- **Sabit zemin ve kontroller:** Kamera artık her zıplamada yukarı-aşağı
+  kaymıyor; top yeni bir zemine indiğinde yumuşakça hizalanıyor. Böylece
+  yön ve zıpla tuşları zemine göre aynı yerde kalıyor.
+- **Paraşüt netleşti:** Paraşütlü bölümlerde havadayken ZIPLA’ya bir kez
+  basmak yeterli. Paraşüt tepe noktasında açılıyor ve inişe kadar açık
+  kalıyor. Daha büyük tek kanatlı paraşüt, “ZIPLA” hazırlık işareti ve zıpla
+  tuşunun üstünde PARAŞÜT etiketi eklendi.
+- **Daha yumuşak süzülme:** Paraşüt açıkken düşüş hızı daha da yavaşlatıldı;
+  yatay kontrol korunuyor.
+
+## [4.10.1] - 2026-12-14
+
+### Değişti
+
+- **Üst HUD sadeleşti:** Büyük hedef paneli kaldırıldı. Süre sayacı, yün
+  sayacının yanında küçük bir chip olarak duruyor; altındaki tek satırlık ince
+  hedef özeti sepet yüzdesini, yünü, temizliği ve boss durumunu gösteriyor.
+- **Yıldızlar yalnızca sonda:** Oyun sırasında canlı yıldız gösterimi
+  kaldırıldı. Yıldızlar bölüm sonu ekranında gösteriliyor.
+- **Sepet tabelası:** Sepetin üstündeki “DOKUMA” yazısı “BİTİŞ” olarak
+  değiştirildi.
+- **Güve görünümü:** Serbest kalan güve, yün sargısındaki güveyle aynı sedef
+  gövde, altın baş ve mint/lavanta kanatlarla uçuyor; arkasında tek bir gevşek
+  iplik kalıyor.
+- **Arka planlar:** Tüm bölümlere ince dokuma dokusu, atmosfer bantları,
+  chapter siluetleri, ek dekorlar ve sepet çevresinde ışıklı bitiş kemeri
+  eklendi.
+
+## [4.10.0] - 2026-12-13
+
+### Eklendi
+
+- **Canlı hedef paneli:** Oyun içinde sağ üstte süre sayacı, sepete ilerleme
+  çubuğu, yün/temiz/yıldız durumu ve boss mekanizma sayacı. Hedefler
+  tamamlandıkça tek tek işaretleniyor; panel sepet ilerlemesini canlı gösteriyor.
+- **Bölüm girişinde üç hedef:** Her bölümün açılışında “Sepet / Tüm yün /
+  Temiz” adımları; boss bölümlerinde “3 mekanizma / Çekirdek / Sepet”.
+- **Boss finali:** Üç mekanizma açıldıktan sonra bossun kırmızı çekirdeği
+  beliriyor. Çekirdeğe zıplayınca boss kapanıyor ve sepet açılıyor.
+- **Kalıcı mekanizma durumu:** Aktive edilen mekanizmalar kaybolmuyor, altın
+  yıldızla işaretleniyor; boss üzerindeki üç ışık tek tek doluyor.
+- **Nasıl oynanır 8. kart:** Boss akışını anlatan yeni görsel kart.
+
+### Değişti
+
+- **Boss açıklamaları:** Tüm boss alt başlıkları “3 mekanizma → kırmızı
+  çekirdek → sepet” akışını anlatıyor.
+- **Hedef metinleri:** Bölüm içi ipucu ve sepet kilidi mesajları yeni akışa
+  uyarlandı.
+
+## [4.9.9] - 2026-12-13
+
+### Değişti
+
+- **Koza yerine yün sargılı güve:** Koza tamamen kaldırıldı. Kanatları,
+  gözleri ve antenleri görünen küçük bir güve, parlak yün halkalarıyla
+  sarmalanmış durumda. Üstüne atlayınca sargı çözülüyor ve güve uçuyor.
+- **Puanlama sadeleşti:** Paraşüt, salıncak ve güve kurtarma artık puan
+  vermiyor. Puan yalnızca bitiş, yün, temiz bitirme, hız hedefi ve kombodan
+  oluşuyor. Hız hedefinin altına inmek ek puan kazandırıyor. Yeni puan
+  modeliyle eski rekor puanlar bir kez sıfırlanıyor; yıldızlar, taçlar ve
+  en iyi süreler korunuyor.
+- **Yıldızlar netleşti:** 1★ bitiş, 2★ tüm yün **veya** temiz bitirme,
+  3★ ikisi birlikte. Opsiyonel mekanikler yıldızı etkilemiyor; bu kural
+  bölüm sonu ekranında ve Nasıl Oynanır? sayfasında açıkça yazıyor.
+- **Sepet girişi güvenli:** Sepetin önündeki yaylar, iğneler ve düşmanlar
+  otomatik temizleniyor; sepetin dibinde istenmeyen zıplama kalmıyor.
+- **Mekanik yerleşimi:** Doğum noktası çevresi, platform altına bakan yaylar
+  ve yay yanındaki tuzaklar otomatik ayıklanıyor; iğne/yay/yün yerleşimi
+  daha adil ve okunaklı.
+- **Eğitim görseli:** “SARGIYI ÇÖZ” kartı yün sargılı güveye uyarlandı.
+- **Paraşüt rotaları:** Sargıdan Kaçış ve Dişli Geçidi de paraşütlü
+  bölümlere eklendi; toplam 13 bölümde paraşüt kullanılabiliyor.
+
+## [4.9.8] - 2026-12-13
+
+### Eklendi
+
+- **50 bölüm:** Her dünya 10 bölüme çıktı. Sekiz parkur, bir Meydan Okuma ve
+  bir boss; Büyük Sepet final bölümüyle kapanıyor. On yeni bölüm eklendi.
+- **Daha çok paraşüt rotası:** İpek Rüzgârı, Rüzgârlı Bahçe, Rüzgâr İzi,
+  Dişli Rüzgârı, Balon Geçidi ve Son Işık dahil 11 bölümde yün paraşütü
+  kullanılıyor.
+- **İlerleme taşıma:** 40 bölümlük kayıtlar boss, Meydan Okuma ve final
+  sıraları korunarak 50 bölümlük kampanyaya taşınıyor.
+
+### Değişti
+
+- **İpek kozası:** Sedef gövdeli, katmanlı ipek, altın dikiş, kanat
+  penceresi ve minimal lavanta kurdeleli ince ipek kozası.
+- **Bölüm sonu sepeti:** Arkada ışıklı portal, asılı “DOKUMA” tabelası,
+  kurdeleli sap, yan fiyonklar ve sepet çevresinde dönen renkli yün
+  parıltıları.
+- **Hikâye:** Sinematik girişe sahne numarası filigranı, yüzen parçacıklar,
+  beş dünyalık yol haritası ve “Yolculuğa başla” finali eklendi.
+- **Final:** Dört aşamalı kapanış; son sahnede atkı görseli, “ATKI TAMAM”
+  plaketi, kutlama animasyonu ve bölüm/yıldız/taç/puan özeti gösteriliyor.
+  Oyun içi son ilmeğe daha net bir “Atkıyı tamamla” paneli geldi.
+- **Başlangıç ekranı:** “Kırk bölüm” metni “elli bölüm” olarak güncellendi.
+
+## [4.9.7] - 2026-12-13
+
+### Düzeltmeler
+
+- **Sepet dünyasında top görünürlüğü:** Topun çizim katmanı yükseltildi,
+  çevresine koyu/açık çift kontrast halka ve daha güçlü gölge eklendi. Açık
+  gökyüzü zemininde kaybolan “Ponpon” yününün katmanları ve dış hattı da
+  düzeltildi.
+- **Doğum noktası:** Görsel kontrol pedleri biraz küçültülüp aşağı alındı;
+  bölüm başında topun kontrol düğmelerinin arkasında kalması engellendi.
+
+### Değişti
+
+- **Koza yeniden tasarlandı:** Kalın halkalı civciv/kozadan çok daha ince bir
+  **ipek kozası**: sedef gövde, katmanlı ipek, altın dikiş çizgisi, yarı
+  saydam kanat penceresi, minimal lavanta kurdele ve ince antenler. Üstüne
+  atlayınca kozanın dikişi açılıyor ve güve uçuyor.
+- **Güvenli yerleşim:** Doğum noktası ve sepet çevresindeki iğne/düşman/yay
+  temizliği ile platform altına bakan yaylar otomatik ayıklanıyor; her
+  mekanik daha okunaklı ve adil yerlerde duruyor.
+- **Modern arka planlar:** Her bölüme altı farklı editoryal kompozisyondan
+  biri (güneş halkası, kemer, renk barları, kurdele, nokta ızgarası veya
+  iç içe halkalar), büyük bölüm numarası filigranı, temiz renk bantları ve
+  ince ızgara çizgileri eklendi.
+- **Daha az süs, daha net sahne:** Bayrak süslemeleri artık yalnızca Düğmeler
+  Diyarı’nda; atölye, iplik, makine ve sepet dünyaları daha sakin.
+- **Balonlar:** Büyük Sepet balonları daha dolgun, iki tonlu, altın çerçeveli
+  ve küçük sepetli hale getirildi.
+- **Platformlar:** Daha yumuşak köşeler ve daha hafif doku çizgileriyle
+  modernleştirildi.
+
+## [4.9.6] - 2026-12-13
+
+### Düzeltmeler
+
+- **Kontroller her zaman görünür:** Oyun içi yön ve zıplama pedleri SwiftUI
+  görsel katmanına taşındı. Güvenli alanı dikkate alan, yüksek kontrastlı
+  düğmeler her cihazda ekranın altında duruyor; dokunuşlar geniş ekran
+  bölgeleriyle SpriteKit'e iletiliyor. Üst HUD da kamera altından sahne
+  katmanına alındı; kamera çocuklarının çizilmediği durumlarda bile görünür
+  kalıyor.
+- **Dokunma güvenliği:** Pedlerin dışına denk gelen dokunuşlar için de ekran
+  bölgeleri var; böylece sol/sağ ve zıplama görünür düğmelerden bağımsız
+  olarak da çalışıyor.
+- **Mola:** Sağ üstte her zaman görünen SwiftUI mola düğmesi eklendi.
+  Uygulama arka plana geçince oyun otomatik olarak duraklıyor ve mola
+  ekranına dönüyor.
+- **Özgürlük:** Kozaya atlayınca canavar ölmüyor; yün sargısı çözülüyor ve
+  içindeki güve kanat çırparak uçup gidiyor.
+
+### Değişti
+
+- **İpek kozaları:** Lavanta civciv yerine yünle sarılmış, gözleri, antenleri
+  ve kanat uçları görünen ipek kozaları geldi. Üstüne inince bağ çözülüyor.
+- **Yeni kontrol düzeni:** Sol/sağ okları ve ZIPLA düğmesi cam efektli,
+  yüksek kontrastlı; sol el düzeninde otomatik aynalanıyor.
+- **Metinler:** “CİVCİVİ ÇÖZ” yerine “KOZAYI ÇÖZ”, puan dökümünde “Kurtarma”;
+  bölüm adları “İpek Kozaları”, “Kozadan Çıkış” ve “Güve Festivali” oldu.
+
+## [4.9.5] - 2026-12-13
+
+### Düzeltmeler
+
+- **Büyük kontroller ayarı kaldırıldı:** Kontrol pedleri artık her zaman
+  görünür ve rahatça basılabilir boyutta. Kapalıyken oyunu kilitleyen ayar
+  tamamen kaldırıldı; sol el düzeni korunuyor.
+- **Bölüm tekrarları:** Aynı parkuru paylaşan 14/21 ve 6/36 numaralı
+  bölümlerin biri yatay olarak aynalandı. Yedi bölümde başlangıç ve sepet
+  yönü korunarak engel ritmi değiştirildi.
+- **Final koşuları:** Her bölümün sonu aynı yay/çıkış dizisiyle bitmiyor;
+  altı farklı final parkuru (yay merdiveni, ikiz kemer, iğne koridoru,
+  salıncak kestirmesi, zikzak raflar, festival koşusu) sırayla kullanılıyor.
+- **Hedef güvenliği:** Hedef hücresi her zaman boş zemine yerleşiyor;
+  yeni final parkurlarında sepetin üstü kapatılmıyor.
+- **Başlangıç ve bayrak:** Bölüm başında 1 saniyelik güvenlik halkası var;
+  otomatik bayrak artık sepetin arkasına yerleşmiyor.
+
+### Değişti
+
+- **İplik civcivleri:** Lavanta gövde yerine altın sarısı yün gövde, düğme
+  göbek, iğne gaga, lavanta atkı ve şapka iğnesiyle yeniden tasarlandı.
+  Lavanta artık Mırmır'ın atkısından kopan bir iz olarak kullanılıyor.
+- **Bölüm giriş kartı:** Her bölümün gerçek platform haritasından üretilen
+  küçük bir kroki ve bölüme özel renk vurgusu gösteriliyor.
+- **Gökyüzü ve sahne çeşitliliği:** Her dünyada sekiz ayrı gökyüzü paleti
+  kullanılıyor; sahne sırası dünyaya göre döndürülüyor.
+- **Bölüm seçimi:** Her bölüm karesi kendi renk vurgusunu taşıyor; tamamlanan
+  bölümler tek tip renkte görünmüyor.
+
+## [4.9.4] - 2026-12-12
+
+### Düzeltmeler
+
+- **Sepet dünyası:** 33–35 ve tüm Büyük Sepet bölümlerinde koyu çatı
+  ortamı yerine aydınlık bahçe/gökyüzü zemini, balonlar ve bulutlar
+  kullanılıyor. Bölüm tahtası kaydırılabilir olduğu için son dünya şeridi
+  artık kesilmiyor.
+- **Paraşüt:** Hava ZIPLA artık düşerken salıncak halkasından önce
+  paraşütü açıyor. Basılı tutmak süreyi uzatıyor; ölüm/baştan başlamada
+  paraşüt durumu sıfırlanıyor.
+- **Paraşüt levelleri:** 21 Rüzgâr Tüneli ve 36 Son Büyük Kaçış gerçek
+  boşluklu parkurlarla değiştirildi; paraşüt artık işe yarıyor.
+- **Ana ekran:** Güvenli alan kenar boşlukları, daraltılmış üst menü ve
+  alta eklenen durum şeridiyle sağ üst taşması ve alt boşluk giderildi.
+  Kahraman kartındaki sağ kenar süsleri içeri alındı.
+
+## [4.9.3] - 2026-12-12
+
+### Düzeltmeler
+
+- **Bölüm girişindeki düğmeler:** Kontrol pedleri ve üst HUD düğmeleri artık
+  ilk karede görünür. Güvenli alan/boyut geldikten sonra HUD yeniden
+  hizalanıyor; oyuna geçişte sayfa animasyonu devre dışı.
+- **İlerleme çubuğu kaldırıldı:** HUD’daki gereksiz yol çubuğu tamamen
+  çıkarıldı.
+
+### Değişti
+
+- **Oyun içi dünyalar:** Dünyaya göre atölye pencereleri/rafları, sera ve
+  bahçe, makara katmanları, çatı/makine siluetleri ve balon gökyüzü eklendi.
+  Eski genel siluet katmanı kaldırıldı.
+- **Platform tasarımı:** Bölüm dünyasına göre dikiş yamaları, düğme delikleri,
+  iplik bantları, perçinler ve bulut pufları eklendi.
+- **Ana ekran:** Kayma yapan dönen ışınlar kaldırıldı; sabit yörünge
+  parıltıları ve nefes alan altın halka getirildi.
+
+## [4.9.2] - 2026-12-11
+
+### Eklendi
+
+- **Bölüm ilerleme çubuğu:** HUD’ın altında topun konumunu, sepeti ve
+  ilerlemeyi gösteren ince bir yol çubuğu var.
+- **Mekanik tabelaları:** Paraşüt, salıncak, makas ve taç bölümlerinin
+  başında yalnızca o mekaniği anlatan küçük tabelalar eklendi. Bölüm adı
+  tabelası yok.
+- **Üst yün rotası:** Her bölüme yayla çıkılan, iki yünlü opsiyonel bir üst
+  platform eklendi. Ana yol kapanmıyor; risk/ödül rotası açılıyor.
+- **Kombo geri bildirimi:** x5 komboda ek bildirim ve puan vurgusu.
+
+## [4.9.1] - 2026-12-11
+
+### Düzeltmeler
+
+- **Ayarlar ekranı:** Tek sütunlu uzun panel küçük ekranlarda taşıyordu. Ses
+  ve kontrol seçenekleri iki ayrı sütuna bölündü; başlık, panel ve bilgi
+  notları yeniden hizalandı.
+- **Yıldızlar:** Yıldızlar artık soldan sağa sırayla yanıyor. 1★ bitiş,
+  2★ tüm yün **veya** temiz bitirme, 3★ ikisi birlikte. Bölüm kartındaki,
+  zafer görselindeki ve ödül ekranındaki yıldız sayısı aynı kaynaktan geliyor.
+- **Bölüm tabelası kaldırıldı:** Bölüm adı zaten üst HUD’da olduğu için
+  oyun başındaki tabela kaldırıldı.
+
+### Eklendi
+
+- **Kombo sistemi:** 1.8 saniye içinde ardışık yün toplamak komboyu büyütüyor.
+  x2’den itibaren yüzen kombo etiketi, x3/x5/x8’de ek titreşim ve kombo
+  puanı geliyor.
+- **Meydan Okuma ödülü:** Her taç, Yumak’ın çevresine kalıcı bir altın yıldız
+  ekliyor. Beş taç beş yıldızlı altın iz açar. Giriş ve bitiş metinleri bu
+  ödülü açıklıyor.
+- **Daha uzun final parkuru:** Her bölümün sonuna yay, düşman, iğne ve son
+  bir risk/ödül yünü içeren ek beat eklendi.
+
+### Değişti
+
+- **Ana ekran kahramanı:** Altın halkanın arkasına yavaş dönen ışınlar, topun
+  arkasına nabız atan ışık ve daha dengeli bir Yumak–Mırmır yerleşimi geldi.
+- **Bitiş ekranı:** Yıldız açıklaması eklendi; kombo başarısı görev
+  rozetlerinde görünüyor.
+- **Ayarlar:** Ses ve kontrol panelleri ayrı kartlar olarak düzenlendi.
+
+## [4.9.0] - 2026-12-11
+
+### Değişti
+
+- **Bölüm sonu rankı kaldırıldı:** S / A / B / C rozetinin ne anlama geldiği
+  anlaşılmıyordu. Yerine bölüm numarası rozeti geldi; puan, en iyi puan,
+  yıldızlar ve yeni zafer illüstrasyonu korunuyor.
+- **Bölüm sonu sol görseli:** Yumak ve Mırmır’ın yer aldığı, dönen altın
+  ışınlar, atkı şeridi, yıldızlar, makaralar ve süzülen parıltılarla yeni bir
+  zafer sahnesi eklendi.
+- **Oyun içi bölüm tasarımı:** Her bölümün başında numara ve mekanik etiketi
+  taşıyan asılı tabela var. Bölüme göre makara, kasnak, sera, su kulesi,
+  uçurtma, çelenk ve platform üstü renk çizgileri eklendi.
+- **Boss arenaları:** Üç mekanizma düz sıradan çıkarıldı; farklı yükseklikte
+  platformlara dağıtıldı. Dev Makas arenası dönen makaslar ve köprü
+  platformlarıyla yeniden kuruldu.
+- **Makas Parkuru:** Üç dönen makas tehlikesi platformlara ve zemine eklendi.
+- **Paraşüt bölümleri:** 20 Makara Fırtınası, 21 Rüzgâr Tüneli, 22 Sarmaşık
+  Hızı, 36 Son Büyük Kaçış ve 38 Son Salıncak. Bölüm kutularında rüzgâr
+  simgesi, bölüm seçiminde paraşüt listesi, giriş kartında PARAŞÜT etiketi
+  gösteriliyor.
+- **Paraşüt atmosferi:** Süzülen bulutlar, yukarı akan hava okları ve ek
+  paraşüt siluetleri eklendi. İlk açılışta “Paraşüt açıldı” ipucu veriliyor.
+- **Halka açıklamaları:** Yeşil halka İp Gücü, altın halka koruma olarak
+  açıklandı. HUD’daki yün kartı İP GÜCÜ’ne dönüşüyor; mola ekranına mekanik
+  açıklamaları eklendi.
+- **Ana ekran kahramanı:** Yumak topunun arkasına ip izi, toz parçacıkları ve
+  daha belirgin yüzen makara/düğme parıltıları eklendi.
+
+### Düzeltmeler
+
+- Bölüm seçim ekranındaki paraşüt listesi artık gerçek bölüm numaralarından
+  üretiliyor.
+- Düğme Örümceği arenasındaki altı mekanizma hatası üç mekanizmaya indirildi.
+
+## [4.8.1] - 2026-12-11
+
+### Düzeltmeler
+
+- **Üst menü dokunuşları:** Ana ekran üst menüsündeki kapsül çerçevesi
+  düğmelerin dokunuşlarını yutabiliyordu. Dekoratif katman artık dokunmaya
+  kapalı; Bölümler, Yumak, Nasıl? ve Ayarlar düğmeleri yeniden çalışıyor.
+- **Bölüm sonu düğmeleri:** Ödül kartının dekoratif çerçevesi Sıradaki,
+  Bölümler, Tekrar ve paylaş düğmelerinin önüne geçebiliyordu; çerçeve
+  dokunmaya kapatıldı.
+- **Daha geniş dokunma alanı:** Üst menü düğmeleri 44 pt yüksekliğe çıkarıldı
+  ve basılma geri bildirimi eklendi.
+
+### Değişti
+
+- **Ana ekran kahraman görseli zenginleştirildi:** Yumak topu artık altın
+  halkanın merkezinde duruyor; arkasında lavanta-mint-altın atkı şeridi,
+  yüzen makaralar, düğmeler, yörüngede parıltılar ve nefes alan halkalar var.
+  Top ve Mırmır hafifçe süzülüyor.
+- **Bölüm sonu arka planı:** Kağıt zeminin üzerine yüzen altın/lavanta
+  parıltıları, iplik yayları ve hafif bir kutlama ışığı eklendi.
+
+## [4.8.0] - 2026-12-11
+
+### Eklendi
+
+- **Bölüm sonu ödül ekranı:** Tamamlanan bölüm artık büyük puan, rank rozeti,
+  yeni rekor vurgusu ve altın çerçeveyle kutlanıyor. Kart; yıldızlar, tur
+  istatistikleri, görevler ve sıradaki adım arasında daha net bir hiyerarşi
+  kullanıyor.
+- **Puan sistemi:** Her tur bitiş, yün, temiz bitirme, hız, civciv ve ekstra
+  başarımlardan puan kazanıyor. Puan dökümü bölüm sonunda satır satır
+  gösteriliyor; en iyi puanlar cihazda saklanıyor.
+- **Rank ve toplam puan:** Turlar S / A / B / C rankıyla değerlendiriliyor.
+  Ana ekran ilerleme panelinde tüm bölümlerden toplanan puan görünüyor.
+- **Animasyonlu yıldızlar:** Üç yıldız sırayla büyüyerek açılıyor; kazanılan
+  yıldızlar altın dolgu ve ışıltıyla ayrılıyor.
+
+### Değişti
+
+- Bölüm sonu ekranındaki yıldızlar eşit boyut ve eşit aralıkla yeniden
+  yerleştirildi; puan ve yıldızlar aynı ödül satırında toplandı.
+- Bölüm sonu kartı daha kompakt bir yerleşim kullanıyor; puan dökümü kahraman
+  görselin altına taşındı.
+- Yeni rekor kırıldığında kartın çerçevesi ve gölgesi altın renge dönüyor.
+
+### Düzeltmeler
+
+- Eski ilerleme kayıtları korunuyor; puanlar ilk tamamlanan turlarla birikmeye
+  başlıyor.
+
+## [4.7.0] - 2026-12-11
+
+### Değişti
+
+- **Rüzgâr kaldırıldı:** Günün Rüyası’ndaki “Atölye Rüzgârı” oyuncuyu iten
+  bir ceza gibi çalışıyordu. Yerine **Altın İp** geldi: her yün İp Gücü’nü
+  doldurur, oyuncu daha sık hız/jıplama desteği alır.
+- **İp Fırtınası kaldırıldı:** Kovalamaca bölümleri artık normal parkur.
+  “Gölge Parkuru”, “İz Peşinde”, “Makara Sıçrayışı”, “Dişli Geçidi” ve
+  “Son Sıçrayış” olarak yeniden adlandırıldı. Günlük rüya listesinden de
+  çıkarıldı. Ana ekrandaki KAÇIŞ göstergesi USTALIK oldu.
+- **Menü düzeltmesi:** Açılış animasyonu ana ekrandaki Bölümler / Nasıl? /
+  Ayarlar düğmelerinin üzerinde kalıp dokunuşları yutabiliyordu. Bloklayan
+  tam ekran açılış katmanı kaldırıldı; sayfa geçişleri yumuşak kalıyor.
+- **Her bölüme farklı görünüm:** Bölüm giriş kartlarına dünyaya/level’a göre
+  değişen makara, düğme, dişli, yıldız, balon, çember ve paraşüt amblemleri;
+  farklı renk şeritleri ve giriş yönleri eklendi. Oyun içi arka planlara
+  level’a özel büyük motifler geldi.
+- **Paraşüt deneyimi iyileştirildi:** Havadayken ZIPLA’ya basmak artık
+  paraşütü açıyor; basılı tutmak da çalışıyor. Açılışta hafif titreşim/ses,
+  gökyüzünde rüzgâr çizgileri ve süzülen paraşüt siluetleri var.
+
+### Düzeltmeler
+
+- Altın İp’te İp Gücü göstergesi ve eşikleri doğru çalışıyor.
+- Bölüm tahtasındaki mevcut bölüm vurgusu ve sepet çekimi korunuyor.
+
+## [4.6.0] - 2026-12-07
+
+### Eklendi
+
+- **Açılış sahnesi:** Hikâyesini daha önce görmüş oyuncular için altın halka,
+  iplik çizgisi, yuvarlanan Yumak ve “Yumak” wordmark’ıyla kısa bir açılış
+  animasyonu. Dokunarak geçilebiliyor; hareket azaltma açıksa atlanıyor.
+- **Sayfa geçişleri:** Ana ekran, bölümler, seçim ve bitiş ekranları arasında
+  yumuşak fade/scale geçişi.
+- **Ana ekran vitrini:** Günün Dikişi kartı gradyan poster oldu; arka planda
+  yüzen iplik ışıkları ve kart üzerinde yavaş bir ışık süpürmesi var.
+- **Yeni özellik rozeti:** Ana ekranda “Yün Paraşütü + Meydan Okuma” etiketi.
+- **Paraşüt görevi:** Paraşütlü bölümlerde kesintisiz süzülmek bonus açıyor.
+
+### Değişti
+
+- Bölüm tahtası 5 dünya şeridi × 8 kare olarak sadeleşti; tüm 40 bölüm tek
+  ekranda. Karelerde numara, yıldızlar ve etkinlik simgesi var.
+- Oyun içi arka planlar atölye fotoğrafından arındırıldı; modern kemer,
+  halka, şerit, siluet ve çelenklerle yeniden kuruldu.
+- Lavanta civcivleri kanat çırparak süzülüyor.
+- Bölüm sonları uzatıldı ve sepet otomatik çekim yapıyor.
+
+## [4.5.0] - 2026-12-07
+
+### Değişti
+
+- **Bölüm seçimi kare tahtaya döndü:** 40 bölümün tamamı beş yatay dünya
+  şeridinde, 8’er kare kutuda görünüyor. Kutu içinde numara, yıldızlar ve
+  kaçış/salıncak/paraşüt/meydan okuma simgesi var.
+- **Oyun içi arka planlar baştan yazıldı:** Atölye fotoğrafı/penceresi
+  kaldırıldı. Yerine dünya renkli modern kemer, güneş halkası, ipek
+  şeritler, makara/düğme çiçeği/dişli/balon siluetleri ve çelenkler geldi.
+- **Ana ekran:** Günün Dikişi kartı mor-teal gradyanlı bir postere dönüştü;
+  arka planda yüzen iplik ışıkları ve “Yeni: Yün Paraşütü + Meydan Okuma”
+  rozeti var.
+- **Lavanta civcivleri artık uçuyor:** Kanat çırpıyor, iplik izi bırakıyor ve
+  uçurum üzerinde yürüyormuş gibi görünmüyor.
+- **Bölümler uzadı:** Final sektörüne son bir yay, platform ve yün dizisi
+  eklendi.
+- **Sepet çekimi:** Sepete yaklaşınca veya sepeti geçince Yumak otomatik
+  olarak sepetin içine çekiliyor; bölüm orada bitiyor, ileri gidince ölme
+  durumu kalktı.
+- **Paraşüt bonusu:** Paraşütlü bölümlerde kesintisiz süzülmek bonusu açıyor.
+
+### Düzeltmeler
+
+- Bölüm ekranındaki çift kart ve okunaksız kutular düzeltildi.
+- Salıncak sırasında açık kalan paraşüt kapatıldı.
+- Kaçış başlangıç mesajı kısaltıldı.
+
+## [4.4.2] - 2026-12-07
+
+### Değişti
+
+- **Bölüm seçimi yeniden tahtaya döndü:** 40 bölümün tamamı beş dünya
+  sütununda aynı ekranda görünüyor. Her bölüm satırında numara, ad, üç yıldız
+  ve kaçış/salıncak/paraşüt/meydan okuma rozetleri var.
+- **Daha okunaklı bölüm satırları:** Dünya renkli sütun başlıkları, ince
+  ilerleme çubukları ve mevcut bölüm için vurgulu satır.
+- **Arka plan siluetleri:** Dikiş Odası’na makaralar ve bulutlar, Düğmeler
+  Diyarı’na düğme çiçekleri, İplik Fabrikası’na makara kuleleri, Dev Makine’ye
+  dişliler ve yıldızlar, Büyük Sepet’e balonlar eklendi.
+- **Oyun şeridi ayrımı:** Arka plan siluetleri ve süsler yumuşak bir perdeyle
+  geriye itildi; platformlar, iğneler ve Yumak daha net okunuyor.
+
+### Düzeltmeler
+
+- Bölüm ekranında iki kez görünen “Kaldığın yer” kartı kaldırıldı.
+- Salıncak halkasına geçerken paraşütün açık kalması engellendi.
+- Kaçış başlangıç mesajı kısa ve okunaklı hale getirildi.
+
+## [4.4.1] - 2026-12-07
+
+### Eklendi
+
+- **Nasıl oynanır ekranı sekiz karta çıktı:** Salıncak, yün paraşütü, ip
+  fırtınası ve meydan okuma artık kendi görselli kartlarıyla anlatılıyor.
+- **Bölümler ekranında dünya sekmeleri:** Beş dünya arasında geçiş yapılıyor;
+  seçili dünyanın bölümleri daha geniş kartlarla gösteriliyor.
+- **Paraşüt görevi:** Paraşütlü bölümlerde 0.8 saniye kesintisiz süzülmek
+  “Paraşüt” bonusunu açıyor; bölüm kartındaki rüzgâr simgesi altın oluyor.
+- **Fırtına etiketi:** İp Fırtınası’nın üstünde “İP FIRTINASI” tabelası
+  sallanıyor; kaçış başlarken “Fırtına soldan geliyor! Sağa koş!” ipucu
+  gösteriliyor.
+
+### Değişti
+
+- Oyun şeridinin arkasına yumuşak bir kontrast perdesi eklendi; arka plan
+  süsleri canlı kalırken Yumak, platformlar ve engeller daha net ayrışıyor.
+- Bölüm kartları ve dünya başlıkları daha ferah bir yerleşime kavuştu.
+
+## [4.4.0] - 2026-12-07
+
+### Eklendi
+
+- **Yün Paraşütü:** Rüzgâr Tüneli ve iki ustalık turunda havadayken ZIPLA’yı
+  basılı tutunca Yumak’ın üstünde mor bir yün paraşütü açılıyor; düşüş
+  yavaşlıyor ve platformlar arası geçişler daha kontrollü oluyor.
+- **Bölüm seçimi yenilendi:** “Kaldığın yer” kartı, dünya simgeli bölüm
+  başlıkları, dünya ilerleme çubukları ve dört sütunlu bölüm kartları.
+- **Köprü süslemeleri:** Yürünebilir tahta köprülerin altına ipek halat,
+  direkler ve renkli boncuklar eklendi.
+- **Canlı arka planlar:** Bölümlerin arkasına dünya renklerinde çelenkler,
+  küçük bayraklar ve parlayan boncuklar eklendi.
+
+### Değişti
+
+- **Atkı artık mor:** Mırmır’ın atkısı, hikâye parçaları, final bağı ve
+  kaçıştaki iplik fırtınası marka lavantasıyla uyumlu mor tonlara geçti.
+  “Mor Gölge” ve “Mor İz” kaçış bölümleri de bu yeni paleti kullanıyor.
+- Bölüm seçimindeki kaçış, salıncak, paraşüt ve meydan okuma simgeleri
+  güncellendi.
+
+## [4.3.0] - 2026-12-07
+
+### Eklendi
+
+- **40 bölümlük kampanya:** Her dünya altı yerine sekiz bölüme çıktı. Her
+  dünyada beş parkur, bir **Meydan Okuma**, bir İp Fırtınası kaçışı ve bir
+  boss var. Yeni parkurlar farklı zıplama, salıncak ve düşman düzenleri
+  getiriyor.
+- **Meydan Okuma turları:** Beş yeni ustalık bölümü iki canla ve ara bayrak
+  olmadan oynanıyor. Bölüm kartındaki taç, meydan okumanın durumunu gösteriyor.
+- **Yeni ana ekran vitrini:** Sağdaki atölye çizimi yerine koyu teal ve mor
+  tonlarında, altın yörünge halkalı, yüzen Yumak’lı ve Mırmır’ın kenardan
+  baktığı modern bir yolculuk kartı geldi. Kartta atkı, ustalık ve bölüm
+  ilerlemesi tek bakışta görünüyor.
+- **Ana ekrandan Meydan Okuma kısayolu:** Sıradaki açık meydan okuma varsa
+  “Meydan Okuma” düğmesi doğrudan o tura götürüyor.
+- **Salıncak görevi:** Salıncak halkası olan bölümlerde “Bonus: Salıncak
+  halkasını kullan” görevi eklendi; bölüm kartında ip simgesiyle görünüyor.
+
+### Değişti
+
+- Bölüm seçimi dört sütuna geçti; her kart artık bölüm adını, yıldızları,
+  hız mührünü, kaçışı, salıncağı ve meydan okuma tacını daha okunaklı
+  gösteriyor.
+- 30 bölümlük kayıtlar, bölüm sırası korunarak 40 bölümlük kampanyaya
+  taşınıyor; eski kaçış ve boss ilerlemesi yerinde kalıyor.
+- Ana ekran ilerleme paneli ve bölüm seçimi başlığı ustalık sayısını gösteriyor.
+
+## [4.2.1] - 2026-12-07
+
+### Değişti
+
+- **Mırmır yeniden çizildi:** Hikâye, final ve “Atkı Tamam” kartındaki kedi
+  artık daha yuvarlak kafalı, iri bal renkli gözlü, tombul yanaklı ve mor
+  atkılı sevimli bir kedi. Kulak içleri pembe, patileri görünür, kuyruğu
+  yumuşak bir kıvrımla sallanıyor; gövde nefes alıyor. Aynı çizim final
+  bölümündeki sepet hedefinde de kullanılıyor.
+- **Mırmır artık kovalamıyor:** Hikâye dışında kedi yalnızca dostluk ve final
+  anlarında görünüyor; oyun içi kaçış tamamen İp Fırtınası’na ait.
+
+## [4.2.0] - 2026-12-07
+
+### Eklendi
+
+- **İp Fırtınası:** Kovalamaca bölümlerindeki Mırmır kovalamacası yerine,
+  mor ipliklerden, düğmelerden ve iğnelerden oluşan bir atölye fırtınası
+  geldi. Aynı yakalanma ve kaçış akışı korunuyor; oyuncu artık kediyle değil,
+  büyüyen iplik dalgasıyla yarışıyor. Fırtına düzenli aralıklarla kabarıp
+  hızlanıyor, çevresine iplik kıvılcımları saçıyor.
+- **Atölye Rüzgârı:** Günün Rüyası kurallarına, Yumak'ı sağa sola iten
+  yumuşak bir rüzgâr eklendi; günlük kurallar beşe çıktı.
+
+### Değişti
+
+- **İp Atölyesi kaldırıldı.** Salıncak halkaları ana bölümlerde kalıyor;
+  mekanik artık ayrı bir test odasına değil, kampanyanın içine yedirilmiş
+  durumda.
+- **Düğme Golemi yerine Düğme Örümceği:** Üç üst üste düğmeden oluşan yığın
+  gitti; yerine ipek bacaklı, iğne antenli ve dokuma ağlı **Düğme Örümceği**
+  geldi.
+- Dikiş Odası bölümlerinde düz çizilmiş atölye dekoru yerine illüstratif
+  atölye arka planı kullanılıyor; Yumak'ın çevresine ince bir ışık halkası
+  eklendi. Amaç karakterin arka planla karışmaması.
+
+## [4.1.0] - 2026-12-06
+
+### Eklendi
+
+- **Günün Rüyası:** Günlük koşulara her gün değişen bir kural eklendi.
+  **Hafif Yün** daha yumuşak bir zıplama, **Çift İp** havada bir kez daha
+  zıplama, **Yün Mıknatısı** daha geniş toplama alanı, **Mırmır Uyanık** ise
+  günlük bölümde de kovalamaca başlatıyor.
+- Günlük kart artık o günün rüya kuralını gösteriyor; günlük koşularda hafif
+  lavanta atmosferi ve yıldız tozları var.
+
+### Değişti
+
+- Dikiş Odası arka planına düşük opaklıkta illüstratif atölye katmanı eklendi.
+- Sert inişlerde darbe hızına göre toz, kısa halka ve hafif dokunsal geri
+  bildirim eklendi.
+
+## [4.0.1] - 2026-12-06
+
+### Değişti
+
+- **Atölye arka planı:** Dikiş Odası bölümlerinde, mevcut çizilmiş dekorun
+  arkasına yumuşak bir illüstratif atölye katmanı eklendi. Amaç oyunun
+  cream/teal paletini bozmadan derinlik ve sıcaklık vermek.
+- **İniş hissi:** Sert inişlerde toz miktarı darbe hızına göre ölçekleniyor,
+  kısa bir halka efekti ve hafif dokunsal geri bildirim eklendi.
+
+## [4.0.0] - 2026-12-06
+
+### Eklendi
+
+- **30 bölümlük kampanya:** Her dünyada dört parkur, bir Mırmır kovalama
+  bölümü ve bir boss. Toplam 30 bölüm, beş dünya.
+- **Mırmır Chase 2.0:** Beş bölümde Mırmır gerçekten Yumak'ı kovalıyor.
+  Yaklaşma göstergesi, tehlike vinyeti, kalp atışı titreşimi, ekran sarsıntısı
+  ve hız baskısı var. Kovalamacı yakalarsa can gidiyor.
+- **Oynanabilir final:** Son bölümde sepet yerine Mırmır'ın karşısına geçilir;
+  "Atkıyı bağla" anı oyuncu tarafından tetiklenir. Kalpler, atkı yayı ve
+  barış anı oynanışın içinde.
+- **Yeni Mırmır illüstrasyonu:** Düz geometrik kedi yerine sıcak fur
+  gölgeleri, dokulu atkı, ifadeli gözler ve koşu pozu olan yüksek çözünürlüklü
+  bir karakter çizimi kullanılıyor.
+- **Kaçış madalyası:** Kovalama bölümlerini Mırmır'a yakalanmadan bitirmek
+  bonus görev olarak kaydediliyor.
+- **Rank sistemi:** Bitiş, tüm yün, düşmeme, hız hedefi ve kaçış başarımına
+  göre C–S rankı sonuç ekranında gösteriliyor.
+- **Daha uzun bölüm seçimi:** Her dünya altı bölüm; 25 bölümlük eski kayıtlar
+  yeni 30 bölümlük kampanyaya aşama eşlemesiyle taşınıyor.
+
+## [3.0.0] - 2026-12-05
+
+### Eklendi
+
+- **Beş dünyalık kampanya:** 25 bölüm; her dünyada dört parkur ve bir boss
+  bölümü. Dikiş Odası, Düğmeler Diyarı, İplik Fabrikası, Dev Makine ve Büyük
+  Sepet.
+- **Dört boss:** Dev Makas, Dev Düğme Golemi, Makara Canavarı ve Dikiş
+  Makinesi Robotu. Her boss üç mekanizma etkinleştirilerek durduruluyor;
+  mekanizmalar tamamlanana kadar sepet açılmıyor.
+- **Final sinematiği:** Mırmır ile Final bölümünden sonra üç aşamalı kapanış:
+  yanlış anlama, atkının gerçeği ve dostluk. Yumak son ilmeği atıyor.
+- **Dünya kimlikleri:** Yeni dünya adları, renk paletleri, simgeleri ve
+  bölüm listesi. Ana ekrandaki ilerleme artık beş dünyayı gösteriyor.
+
+### Değişti
+
+- Bölüm seçimi 5’li dünya gruplarına geçti; 14’lük 42 bölümlük düzen kaldırıldı.
+- Eski 24, 30, 36 ve 42 bölümlük kayıtlar yeni 25 bölümlük kampanyaya oransal
+  olarak taşınıyor; yün, yıldız, dokuma ipleri ve hız rozetleri korunuyor.
+- Boss bölümlerinde sepet, boss yenilene kadar kilitli kalıyor.
+- Final sonuç ekranı yeni dostluk kapanışına bağlandı.
+
+## [2.8.0] - 2026-12-05
+
+### Eklendi
+
+- **Ana hikâye ve sinematik açılış:** Oyun ilk açılışta beş sahnelik kısa bir
+  hikâye dizisiyle başlıyor. Mırmır’ın mor atkısı parçalanır, pembe Yumak
+  uyanır, yanlış anlaşılma yüzünden kovalamaca başlar ve beş dünyanın kapısı
+  aralanır.
+- **Hikâye tekrarı:** Ana menüye **Hikâye** düğmesi eklendi; intro yeniden
+  izlenebiliyor. Sahne geçişleri, ilerleme çizgisi, geri/ileri ve **Atla**
+  kontrolleri var.
+- **Pembe Yumak:** Hikâyenin pembe yumağı varsayılan görünüm oldu. Top
+  seçimine **Pembe / Gül yünü** eklendi.
+- **Manuel build akışı:** `scripts/build-unsigned-ipa.sh` eklendi. GitHub
+  Actions artık push’ta kendiliğinden çalışmıyor; Codemagic’te aylık ücretsiz
+  macOS dakikalarıyla elle build alınabiliyor.
+
+### Değişti
+
+- Kedinin adı hikâyeyle birlikte **Mırmır** olarak güncellendi; bölüm adı,
+  final metinleri, paylaşım metni ve arayüz başlıkları yenilendi.
+- Ana ekran açıklaması yeni hikâyeye bağlandı: atkı parçalandı, iplikler
+  toplanacak ve gerçek ortaya çıkacak.
+- Mağaza ve README metinleri yeni karakter adı, pembe Yumak ve açılış
+  hikâyesiyle güncellendi.
+
+## [2.7.0] - 2026-12-05
+
+### Eklendi
+
+- **42 bölüm:** Her bölüm grubunda 14 bölüm var. Altı yeni aksiyon bölümü
+  iğne tarlaları, yaylar, iplik civcivleri, platformlar ve ip halkalarıyla
+  daha yoğun.
+- **İp Gücü:** Her 2 yün kısa bir hız ve zıplama desteği veriyor. HUD’daki
+  yün sayacının altına ikili bir dolum göstergesi eklendi.
+- Bölüm seçimi 14’lük gruplar için 7’li iki satıra ve kaydırılabilir düzene
+  geçirildi.
+
+### Değişti
+
+- **Yıldızlar bağımsız hale geldi:** bitiş, tüm yün ve düşmeden bitirme ayrı
+  yıldızlar. İplik civcivlerini çözmek artık yıldız şartı değil, bonus.
+- **“Sökük” adı kaldırıldı:** düşmanlar artık **iplik civcivleri**.
+- **Final anlatısı düzeltildi:** “Mırmır’ı uyandır” kaldırıldı. Oyun,
+  Mırmır’ın atkısını tamamlamakla bitiyor; finalde atkıyı takıyor.
+- Bölüm sonu yıldız gösterimi ve bölüm seçimi artık yıldızları tek tek
+  dolduruyor; yıldız sayısı ile görevler birbirini tutuyor.
+- 36 bölümlük kayıtlar yeni 42 bölümlük sıraya taşınıyor; tamamlanan
+  bölümler, yünler, yıldızlar, dokuma ipleri ve hız rozetleri korunuyor.
+
+## [2.6.0] - 2026-12-05
+
+### Eklendi
+
+- İp Salıncağı dört ana bölüme yerleştirildi: Kayan Raf, Çamaşır İpi,
+  Salıncak ve Yıldız Tozu. Bu bölümlerde altın halkalar opsiyonel yüksek
+  rota olarak kullanılabiliyor.
+- **Hareketli altın halka** eklendi; İp Atölyesi’ndeki üçüncü halka artık
+  yukarı-aşağı sallanıyor.
+- İp Atölyesi arka planına büyük halkalar, iplik yayları ve altın ışık
+  eklendi.
+- Ana bölümlerde ilk kez bir halka menzile girdiğinde kısa kontrol ipucu
+  gösteriliyor.
+
+### Değişti
+
+- İp Salıncağı daha affedici: menzil 250’den 300’e çıkarıldı, bırakma
+  sıçraması yumuşatıldı ve yeniden tutunma bekleme süresi kısaltıldı.
+- Ana ekrandaki marka posteri yerine **oyun içi Yumak sahnesi** kullanıldı:
+  platform, seçili yumak, altın halka, iplik izi ve dokuma sepeti. Logo
+  yalnızca sol üst marka kilidinde kalıyor.
+- “Kendi yolunu ör.” başlığı tek satıra alındı; **ör.** aynı satırda altın
+  ve italik. Altta kalan ikinci satır sorunu tamamen kaldırıldı.
+
+## [2.5.0] - 2026-12-05
+
+### Değişti
+
+- **Ana ekran atölye resmi** modern bir marka posterine dönüştürüldü: büyük
+  BrandMark, pastel cam zemin, ince ızgara, altın/lavanta yaylar, seçili
+  yumak ve üç bölüm ilerlemesi.
+- **“Kendi yolunu ör.”** başlığı iki satırlı bir düzene alındı; **“ör.”**
+  altın ve italik. Negatif satır aralığı kaldırıldı, kelime artık altta
+  kırpılmıyor.
+- **Atölye iç mekânları modernleştirildi:** kemerli pencereler, koyu teal
+  çerçeveler, krem taş eşikler, açık mermer alt panel, yivli duvar çizgileri,
+  teal raflar ve daha sakin bir renk hiyerarşisi.
+- Dokuma tezgâhı, makara kütüphanesi ve tavan arasındaki yapısal ahşap
+  öğeler teal/ink/altın paletine taşındı.
+- Platformların üst kenarına krem bir ışık çizgisi eklendi; kahverengi
+  platformlar artık pencere ve duvar dekoruyla karışmıyor.
+- Bahçe pergolası ve çatı su kulesi gibi dış mekân öğeleri de teal/altın
+  paletine çekildi.
+
+### Düzeltildi
+
+- IPA ve CI artifact adından teknik build numarası kaldırıldı. Dosya artık
+  `Yumak-2.5.0-unsigned.ipa`; build bilgisi yalnızca `build-info.txt` ve
+  App Store Connect’te kalıyor.
+
+## [2.4.0] - 2026-12-05
+
+### Eklendi
+
+- **İp Salıncağı prototipi:** Yumak havadayken **ZIPLA**’ya ikinci kez
+  basınca altın çengel halkasına yün ipi atıyor, ip geriliyor ve Yumak
+  sallanıyor. Tekrar basınca ipi bırakıp ileri savruluyor.
+- **İp Atölyesi** test odası: 16 hücrelik boşluk, dört altın çengel ve
+  salınım rotasında dört yün. Ana ekrandaki **İp Atölyesi** düğmesiyle
+  açılıyor; tamamlanınca düğmede ✓ görünüyor.
+- Ayrı bir ÖR/İP düğmesi yok. Menzildeyken zıplama düğmesinde küçük **İP**
+  rozeti, tutununca **BIRAK** rozeti görünüyor.
+- İp çizgisi, çengel halkası, menzil vurgusu, tutunma/bırakma sesleri ve
+  haptik geri bildirim.
+
+### Değişti
+
+- Ana ekrandaki ana aksiyon satırına üçüncü bir **İp Atölyesi** girişi
+  eklendi.
+- “Nasıl oynanır?” ekranının alt satırında İp Atölyesi kontrol ipucu
+  gösteriliyor.
+
+## [2.3.0] - 2026-12-05
+
+### Eklendi
+
+- **Ana ekran baştan tasarlandı:** koyu teal atmosfer, yumuşak ışık küreleri,
+  iplik çizgileri, cam kartlar, büyük serif başlık ve üst navigasyon.
+- Atkı ilerlemesi, yıldız/dokuma/onarım metrikleri ve Günün Dikişi tek ve
+  sade bir akışta toplandı.
+- **Nasıl oynanır?** ekranı dört görselli mini sahneyle yenilendi:
+  yuvarla/zıpla, yün topla, iplik civcivini çöz, bayrak ve sepet.
+- Checkpoint bayrağı artık **marka logosunu** taşıyor; bayrak açılınca logo
+  kısa bir nabız animasyonuyla büyüyor.
+
+### Değişti
+
+- **ÖR düğmesi ve ip köprüsü mekaniği kaldırıldı.** Geniş boşluklar hareketli
+  platformlar ve zıplamayla geçiliyor; alt HUD daha sade.
+- Ana ekran navigasyonu alt dock yerine üstte cam bir şeride taşındı.
+
+### Düzeltildi
+
+- ÖR düğmesinin gereksiz görünmesi ve bazen dokunuşu yutması.
+- Checkpoint bayrağındaki genel yumak ambleminin marka kimliğiyle
+  uyuşmaması.
+- Oynanış anlatımının metin ağırlıklı ve zor okunması.
+
+## [2.2.2] - 2026-12-05
+
+### Düzeltildi
+
+- **Ayarlar → Sürüm** artık yalnızca `2.2.2` gibi pazarlama sürümünü gösteriyor.
+  CI build numarası `CFBundleShortVersionString` içine eklenmiş olsa bile
+  arayüzde `-50` benzeri bir ek görünmüyor.
+- Build numarası yalnızca App Store Connect, CI artifact’ı ve `Info.plist`
+  içinde teknik takip için kalıyor; oyuncuya gösterilmiyor.
+
+## [2.2.1] - 2026-12-05
+
+### Düzeltildi
+
+- **ÖR** düğmesi artık yalnızca gerçekten geniş ve dipsiz bir boşluğun
+  kenarında, Yumak yerdeyken görünüyor. Zıplarken veya normal platform
+  aralıklarında belirmiyor.
+- Düğmenin dokunma alanı büyütüldü ve zıplama alanından önce kontrol
+  ediliyor; hafif kenardan dokunuşlar artık zıplamaya kaçmıyor.
+- Boşluk kenarından ayrıldıktan sonra düğme 0.35 saniye daha görünür
+  kalıyor; kare arasında kaybolup dokunuşu yutması engellendi.
+- Düğme üzerinde **1 YÜN** maliyeti gösteriliyor.
+
+## [2.2.0] - 2026-12-05
+
+### Eklendi
+
+- Üç canlık yumak dayanıklılığı: üst HUD’daki bölüm şeridinde üç yumak
+  kalbi görünüyor. İğne, düşman ve boşluk ölümleri bir can harcıyor.
+- Bayraklar artık bir can yeniliyor ve son geçilen bayrak yeniden doğma
+  noktası oluyor. Bayrak açıldığında “buradan devam” geri bildirimi var.
+- Can bitince **“İp koptu”** kartı açılıyor; “Baştan dene” veya “Çık”
+  seçenekleri sunuluyor. Böylece sonsuz yanma yerine net bir bölüm sonu var.
+- Ölümde yumak dağılma animasyonu ve yeniden doğuşta 1.8 saniyelik altın
+  dokunulmazlık halkası eklendi.
+
+### Değişti
+
+- Ölüm ve yeniden doğma fizik temasından ayrıldı: Yumak artık temas anında
+  ışınlanmıyor; kısa bir dağılma animasyonundan sonra bayrakta beliriyor.
+- İğne tuzaklarının çarpışma kutusu daraltıldı; kenardan sıyırma ölümleri
+  azaltıldı.
+
+### Düzeltildi
+
+- Checkpoint’in dar yükseklik aralığı yüzünden atlanması ve yeniden doğuşun
+  bölüm başında kalması.
+- İğneye takılınca oyunun sapıtması ve aynı temasta art arda ölümler.
+- Can göstergesinin olmaması.
+
+## [2.1.0] - 2026-12-05
+
+### Eklendi
+
+- Bölüm sayısı 36’ya çıkarıldı; her bölüm grubuna iki yeni bölüm eklendi.
+- Bölüm sonları 26 hücreye uzatıldı; her bölümde dört farklı, çok etaplı
+  final akışı var.
+- Yün topları bölüm ortasına da dağıtılıyor; böylece koleksiyon yalnızca
+  sepetin yanında birikmiyor.
+- Checkpoint artık küçük ve zarif bir **bayrak**: ahşap direk, dalgalanan
+  lavanta flama, altın **yumak amblemi** ve yıldız. Bölümün yaklaşık %64’üne
+  yerleştiriliyor; başlangıçta görünmüyor.
+- Üstteki **BİTİŞ / TÜM YÜN / KUSURSUZ** şeridi kaldırıldı. HUD artık yalnızca
+  bölüm adı ve yün sayacını gösteriyor.
+- Işık huzmeleri, ön plan iplikleri ve platform altı süslemeler eklendi:
+  atölyede püsküller, bahçede sarmaşık/yaprak, çatıda minik fenerler.
+- Her bölüm grubunda dört büyük arka plan sahnesi: atölyede pencere duvarı,
+  dokuma tezgâhı, makara kütüphanesi ve tavan arası; bahçede sera, pergola
+  ve ay ışıklı gölet; çatıda fener sokağı, uçurtma göğü ve gözlemevi.
+- Her bölüm için altı farklı gök paleti, 10 renkli atmosfer tonu, farklı
+  parıltı ve parçacık renkleri.
+- Bitiş artık **dokuma sepeti**: örgü gövde, ahşap sap, altın ağız, lavanta
+  iplik yuvası ve püskül. Yumak sepetin içine girip kayboluyor.
+- Gezen Sökükler **iplik civcivi** olarak yeniden tasarlandı: lavanta gövde,
+  krem karın, altın gaga/ayaklar, iplik kuyruğu ve püskül.
+- Ana menüdeki top seçimi **Yumak** olarak yeniden adlandırıldı.
+
+### Değişti
+
+- Kullanıcı arayüzünde sürüm yalnızca **2.1.0** olarak görünür.
+- Build numarası artık parantez içinde gösterilmez; yalnızca App Store/
+  TestFlight teknik takibinde, CI artifact’ında ve `build-info.txt` içinde
+  tutulur.
+- Sürüm satırındaki gereksiz “(4)” görünümü kaldırıldı.
+
+### Düzeltildi
+
+- Arka planların bölümden bölüme yeterince değişmemesi.
+- Bitiş kapısının ve anlamsız “YÜN” yazısının kalması.
+- Checkpoint’in bölüm başında görünmesi ve bayrak şeklinin net olmaması.
+- Üst HUD’daki gereksiz görev etiketleri.
+
+## [2.0.0] - 2026-12-04
+
+### Eklendi
+
+- Yeni oynanabilir yün topu: markadaki yün glifinin kulaksız ve atkısız hâli,
+  koyu sarım gölgeleri, lavanta iplik ucu ve yumuşak ışık.
+- Bitişte dokuma halkası ve iplik patlaması; 2.1.0’da dokuma sepetine
+  dönüştürüldü.
+- Her bölüm için giriş kartı: bölüm numarası, bölüm adı ve tema cümlesi.
+- Bölüm bazlı renk atmosferi ve 10 renk paleti.
+- 30 bölüm; 2.1.0’da 36’ya çıkarıldı.
+- Düğüm checkpoint’leri için ilk fiyonk tasarımı.
+- Sökükler için ilk iplik ruhu tasarımı; 2.1.0’da iplik civcivine dönüştürüldü.
+
+### Değişti
+
+- Kapı, “KAYIT” ve “DEVAM” yazıları kaldırıldı.
+- Sürüm 2.0.0’a yükseltildi.
+
+### Düzeltildi
+
+- Kapı geçişinin erken tetiklenmesi ve bitişteki anlamsız yazı.
+- Oynanabilir topun markadaki yün topundan kopuk durması.
+
+## [1.2.0] - 2026-12-04
+
+### Eklendi
+
+- Sevilen kedi kulaklı mint yün yumağı logosu geri getirildi; mint gradyan,
+  lavanta atkı, altın atkı düğmesi ve ince dikiş halkasıyla rafine edildi. Yeni
+  ikon, splash, BrandMark ve mağaza tanıtım görseli.
+- Atölye dokuması: ana menüde dokuma ilerlemesi, duvar tezgâhı ve 30 gizli
+  dokuma ipiyle renklenen yeni meta hedef.
+- Bölüm sonu anıları: her bölüm grubunun tamamlanmasında atölye, bahçe ve çatı
+  için kısa hikâye satırları.
+- Işıklı kapı geçişi: bölüm sonunda kapıdan geçince yumak kapının içinde
+  kayboluyor ve sonuç ekranı açılıyor.
+- Sökükler için yeni püskül tasarımı: yumuşak gül gövde, lavanta saçaklar,
+  altın boncuk, minik ayaklar ve iplik kuyruğu.
+
+### Değişti
+
+- Kontrol noktasındaki “KAYIT” ve kapıdaki “DEVAM” yazıları kaldırıldı;
+  ikisi de metinsiz, ışıklı ve animasyonlu hale getirildi.
+- Normal bölümler artık sepete dokununca değil, ışıklı kapıdan geçince
+  tamamlanıyor. Sepet yünleri toplayan dekoratif bir durak oldu.
+- Ana ekran, bölüm seçimi, nasıl oynanır ve sonuç metinleri “dokuma” hedefini
+  anlatacak şekilde güncellendi.
+- “Devam” yerine daha modern “Oyna / Sürdür” metinleri kullanılıyor.
+- Söküklerin üstüne basınca dağılan iplik parçacıkları ve daha yumuşak
+  animasyonlar.
+
+### Düzeltildi
+
+- Bölüm sonu kapısının erken tetiklenmesi; yumak artık kapı aralığına
+  girdiğinde geçiş yapıyor.
+- Sepetin bölümü erken bitirmesi.
+
+## [1.1.0] - 2026-12-04
+
+### Eklendi
+
+- Üç bölüm grubunda toplam 30 bölüm: Atölye, Bahçe ve Çatı.
+- Altı yeni bölüm: İkinci İlmek, Düğüm Atölyesi, Gizli Bahçe, Sarmaşık Yolu,
+  Fener Nöbeti ve Gece Dikişi.
+- Final bölümü için uyanan, atkılı Mırmır çizimi; minder, sallanan pati ve
+  kalp animasyonu.
+- Final sonuç ekranında dikişli kart, güneş ışınları ve yeni Mırmır portresi.
+- Uygulama içi ayarlarda sürüm ve build numarası.
+- `version.json`, sürüm senkron script'i, changelog ve CI build numarası.
+
+### Değişti
+
+- Her bölümün son etabı daha uzun: alçak platform, yüksek yün rafı ve güvenli
+  trambolin yerleşimi.
+- Bölüm seçimi 3×10 düzenine geçti; hız hedefleri ve yıldız hesapları yeni
+  bölüm sayısına uyarlandı.
+- Eski 24 bölümlük kayıtlar yeni sıraya taşınıyor; ilerleme, yünler, görevler,
+  renkli ipler ve en iyi süreler korunuyor.
+- Trambolinlerin üstündeki platformlar Sökük, Baca, Bahçe Kapısı ve Son Sıra
+  bölümlerinde temizlendi.
+- README ve mağaza tanıtım görseli 30 bölüme göre güncellendi.
+
+### Düzeltildi
+
+- Trambolinden zıplayınca hemen üstteki platforma çarpma sorunu.
+- Final bölümünde eski `FlatScene` görselinin kullanılması.
+- Sonuç ekranındaki eski Mırmır görseli ve asimetrik yıldız algısı.
+
+## [1.0.0] - 2026-12-01
+
+### Eklendi
+
+- İlk iPhone sürümü: 24 bölüm, üç yıldız hedefi, renkli ipler, sökükler,
+  otomatik checkpoint, günün dikişi, top görünümleri ve atkı ilerlemesi.
+- Marka ikonu, splash ve mağaza kiti.
