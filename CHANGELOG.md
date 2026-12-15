@@ -9,6 +9,37 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.0.5] - 2026-12-15
+
+### HUD, ana ekran simetrisi ve ustalık turları
+
+- **Üst HUD yeniden tasarlandı:** Canlar artık üst ortadaki ayrı kapsülde
+  ışıltılı, katmanlı üç kalp olarak duruyor. Bölüm adı solda; yün sayacı ve
+  süre sağ üstte, mola düğmesinin yanında aynı yükseklikte kompakt cam
+  çiplerde. Dar 568 pt ekranda üç bölge çakışmadan sığacak şekilde hesaplanıyor.
+- **Yün sayacı simgesi düzeltildi:** HUD'daki yuvarlak top simgesi kaldırıldı;
+  yerine bölümlerde toplanan iki ilmekli, altın düğümlü yün bağının aynısı
+  çizildi. Rehberdeki “Yün topla” görseli de aynı yün bağlarını gösteriyor.
+- **Ana ekran dengelendi:** Soldaki “Kendi yolunu ör.” bölümü cam panele
+  alındı; Yolculuk / Mırmır’ın Dünyaları animasyonu ve Günün Dikişi kartı aynı
+  genişlikte, aynı köşe yarıçapında ve aynı yükseklikte iki komşu kart oldu.
+  Günün Dikişi artık tam boy, ışıltılı bir kart; yükseklikler ekrana göre
+  hesaplanıyor.
+- **“Meydan Okuma” yerine “Ustalık Turu”:** Ad, ana ekran düğmesinde, rehber
+  kartında, bölüm girişinde, ipuçlarında, mekanizma tabelasında, bitiş
+  bildirimlerinde ve sonuç ekranında güncellendi. Amacı açıkça yazıyor:
+  tek kişilik, çevrimdışı, 3 canlı ve taç ödüllü ekstra zorlu tur. Rehberdeki
+  ustalık turu görseline Yumak eklendi; “3 CAN” görseli korundu.
+- **Yumak görünürlüğü güçlendirildi:** Top z 950'ye çıkarıldı; çevresine
+  kalıcı altın konum halkası ve her dünyada doğum işareti eklendi. Her karede
+  çalışan kontrol artık görünürlük, saydamlık, katman ve kamera sınırlarını
+  birlikte onarıyor. Rehberde ustalık turu kartında Yumak görünür.
+- **Bölüm içi tasarım iyileştirildi:** Oyun alanının arkasına bölüm tonuna
+  uygun, kenarları yumuşak sakinleştirme bandı; zemin hattına dikişli vurgu ve
+  ufuk çizgisi eklendi. Arka plan iplikleri artık oyunun önüne geçmiyor.
+  Zorunlu köprü platformu altın üst şerit, fener direkleri ve dikiş deseniyle
+  yeniden çizildi; yaklaşırken “HAREKETLİ KÖPRÜ” tabelası görünüyor.
+
 ## [1.0.4] - 2026-12-15
 
 ### Net rehber, tutarlı kelebekler ve görünürlük güvencesi
