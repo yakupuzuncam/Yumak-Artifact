@@ -9,6 +9,48 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.3.0] - 2026-12-16
+
+### Görünür Yumak, baştan tasarlanan dinamik 50 bölüm ve HUD cilası
+
+- **Yumak artık dünyadaki tek SpriteKit topu:** 1.2.0/1.2.1'de top gizlenip
+  SwiftUI `TimelineView` katmanına taşınmıştı; cihazda bu katman çizilmediği
+  için Yumak görünmüyordu. Gizli SpriteKit kopyası, SwiftUI top katmanı,
+  ekran-uzayı takipçisi ve kullanılmayan HUD yedeği tamamen kaldırıldı.
+  Yumak artık kendi gövdesi, yüzü, yün kuyruğu, gölgesi, paraşüt kanopisi ve
+  koruma halkasıyla tek parça olarak dünyada çiziliyor. Her canlı karede
+  `ensureBallVisible()` görünürlüğü zorluyor; top yalnızca hata kartı açıkken
+  gizleniyor, sepet yakalama ve final kutlaması boyunca görünür kalıyor.
+- **50 bölüm baştan, gerçek hareketle tasarlandı:** Her bölüm artık kendi ritminde
+  zincirlenen oynanış bloklarından oluşuyor: tepeler, iğne/makas/kelebek
+  grupları, yayla çıkılan H3–H4 platolar, hareketli köprüler, asansörle çıkılan
+  H4 gökyüzü yolları, dipsiz boşluklar üzerinde yüzen ada sıraları ve isteğe
+  bağlı salıncak halkaları. Normal bölümler 74–101 karo, boss arenaları 46–52
+  karo genişliğinde; 12–19 yün (boss arenalarında 7–8) ve her bölümde bir gizli
+  dokuma ipi var.
+- **Dünya dünya yeni ritim:** Dünya 1 ilk bölümden itibaren tepe, tehlike, yay,
+  köprü ve asansör/ada çeşitlemelerini kullanıyor. Dünya 2 adalar, asansör
+  sarayı, salıncaklı köprüler ve iki süzülme boşluğuyla ilk paraşüt turunu
+  veriyor. Dünya 3 dönen makara halkaları, tünel adaları, hazine odası, üç hızlı
+  köprü ve yaydan H3 ada yoluna çıkışı işliyor. Dünya 4 üç dişli köprüsü, dev
+  süzülme boşluğu, H3/H4 gökyüzü yolları ve gölge turlarıyla yoğunlaşıyor.
+  Dünya 5 çift yaylı gökyüzü sıçrayışı, yedi kelebekli festival, üç boşluklu son
+  süzülme ve Mırmır finaliyle kapanıyor.
+- **Adil ve okunur zorluk:** Gizli ipler artık durduğunuz hattın iki karo
+  üzerinde; tek rahat zıplamayla alınıyor. Bayraklar için ~%55 noktasında temiz
+  üç karo pencere bırakıldı. Köprü öncesi/sonrası düz biniş alanları, tehlike
+  kümeleri arasında güvenli çıkış boşlukları ve yay platolarında geniş iniş
+  alanları korundu. Süzülme bölümleri (16, 25, 34, 44, 49) yalnızca paraşütle
+  geçilecek şekilde doğrulandı; 50/50 bölüm hatasız ve uyarısız geçti.
+- **HUD ve üst raf:** Kalp yolu simetrik, dolgun ve sivri uçlu bir kalp olarak
+  yeniden çizildi; üç kalp parıltılı cam kapsülde ortalandı. Bölüm adı, kalpler
+  ve yün/süre kümesi artık 52 pt'lik duraklat düğmesiyle aynı merkez hattında
+  (üstten 38 pt + güvenli alan). Kapsül dolguları, kenarlıkları ve duraklat
+  düğmesinin iç halkası/parlaması sadeleştirildi.
+- **Doğrulama:** Bağımsız hareket-kiti doğrulayıcısı 50/50 bölümü hatasız ve
+  uyarısız geçti; Swift verisiyle birebir eşleşme, `swiftc -parse`, sürüm ve
+  kod hijyeni kontrolleri temiz. Ayrıntılı bölüm haritası: `design/level-map.md`.
+
 ## [1.2.1] - 2026-12-16
 
 ### Görünürlük, platform ve kontrol düzeltmeleri
