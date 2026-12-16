@@ -9,6 +9,24 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.4.1] - 2026-12-16
+
+### Bölüm ekranı sadeleşti, sıradaki bölüm kartı kompaktlaştı, Yumak büyüdü
+
+- **Bölüm karolarındaki köşe simgeleri kaldırıldı:** Rüzgâr, şimşek, kronometre,
+  taç, salıncak ve gereksiz gizli-ip noktası gibi sağ/sol köşe rozetleri silindi.
+  Karolar artık yalnızca bölüm numarası ve üç yıldıza odaklanıyor; yıldızlar
+  ekran boyuna göre 9.5–13 pt'ye büyütüldü.
+- **Sıradaki bölüm kartı kompaktlaştı:** Üstte gereksiz yer kaplayan büyük kart,
+  iki satırlı ~56 pt yüksekliğinde zarif bir bara dönüştü. Solda küçük bölüm
+  rozeti, ortada “Sıradaki bölüm / dünya / bölüm adı” ve sağda yıldızlar, hedef
+  süre ile oynat düğmesi var. Bölüm ekranının üst boşlukları da azaltıldı; tahta
+  daha yukarıda başlıyor.
+- **Yumak büyütüldü:** Kamera çerçevesi ve zemin görünürlüğü korunurken klasik
+  Yumak çizimi fizik topunun içinde %16 büyütüldü ve zemine oturacak şekilde
+  hafif yukarı hizalandı. Çarpışma yarıçapı değişmedi; telefonlarda Yumak artık
+  daha belirgin ve sevimli görünüyor.
+
 ## [1.4.0] - 2026-12-16
 
 ### Bölüm Kimliği: 50 bölümün her biri kendi yıldızı, gökyüzünde görsel sürprizler

@@ -5526,7 +5526,7 @@ struct YumakRootView: View {
         return ZStack {
             YumakPaperBackground()
 
-            VStack(spacing: compact ? 6 : max(9, size.height * 0.024)) {
+            VStack(spacing: compact ? 5 : max(7, size.height * 0.018)) {
                 levelScreenHeader(compact: compact)
                 nextLevelCard(compact: compact)
 
@@ -5642,51 +5642,56 @@ struct YumakRootView: View {
         } label: {
             HStack(spacing: 10) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(accent.opacity(0.16))
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(accent.opacity(0.24), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(accent.opacity(0.18))
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(accent.opacity(0.28), lineWidth: 1)
                     Text(String(format: "%02d", index + 1))
-                        .font(.system(size: compact ? 20 : 23, weight: .bold, design: .serif))
+                        .font(.system(size: compact ? 15 : 17, weight: .heavy, design: .rounded))
                         .foregroundColor(YumakPalette.ink)
                 }
-                .frame(width: compact ? 46 : 52, height: compact ? 46 : 52)
+                .frame(width: compact ? 38 : 42, height: compact ? 38 : 42)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(allDone ? "Yolculuk tamam" : "Sıradaki bölüm")
-                        .font(.system(size: 9, weight: .heavy, design: .rounded))
-                        .foregroundColor(YumakPalette.teal.opacity(0.82))
-                    Text(title)
-                        .font(.system(size: compact ? 15 : 17, weight: .bold, design: .serif))
-                        .foregroundColor(YumakPalette.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.72)
                     HStack(spacing: 6) {
+                        Text(allDone ? "Yolculuk tamam" : "Sıradaki bölüm")
+                            .font(.system(size: compact ? 8 : 8.8, weight: .heavy, design: .rounded))
+                            .foregroundColor(YumakPalette.teal.opacity(0.88))
                         Text(chapter.displayName)
-                            .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                            .foregroundColor(YumakPalette.ink.opacity(0.68))
-                        Text("Hız \(target)")
-                            .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                            .foregroundColor(YumakPalette.teal.opacity(0.82))
+                            .font(.system(size: compact ? 8 : 8.8, weight: .semibold, design: .rounded))
+                            .foregroundColor(YumakPalette.ink.opacity(0.54))
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
                         HStack(spacing: 2.5) {
                             ForEach(0..<3, id: \.self) { star in
                                 Image(systemName: star < stars ? "star.fill" : "star")
-                                    .font(.system(size: 11.5, weight: .bold))
+                                    .font(.system(size: compact ? 10 : 11, weight: .bold))
                                     .foregroundColor(star < stars ? YumakPalette.gold : YumakPalette.ink.opacity(0.22))
-                                    .shadow(color: star < stars ? YumakPalette.gold.opacity(0.34) : .clear, radius: 2, y: 1)
+                                    .shadow(color: star < stars ? YumakPalette.gold.opacity(0.36) : .clear, radius: 2, y: 1)
                             }
                         }
                     }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
+                    HStack(spacing: 6) {
+                        Text(title)
+                            .font(.system(size: compact ? 14.5 : 16, weight: .bold, design: .serif))
+                            .foregroundColor(YumakPalette.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.72)
+                        Spacer(minLength: 4)
+                        HStack(spacing: 3) {
+                            Image(systemName: "stopwatch")
+                                .font(.system(size: compact ? 8 : 9, weight: .bold))
+                            Text(target)
+                                .font(.system(size: compact ? 9 : 10, weight: .bold, design: .rounded))
+                        }
+                        .foregroundColor(YumakPalette.teal.opacity(0.86))
+                    }
                 }
 
-                Spacer(minLength: 4)
-
                 Image(systemName: allDone ? "house.fill" : "play.fill")
-                    .font(.system(size: 12, weight: .black))
+                    .font(.system(size: 11, weight: .black))
                     .foregroundColor(.white)
-                    .frame(width: compact ? 38 : 42, height: compact ? 38 : 42)
+                    .frame(width: compact ? 32 : 36, height: compact ? 32 : 36)
                     .background(
                         Circle().fill(
                             LinearGradient(
@@ -5696,27 +5701,27 @@ struct YumakRootView: View {
                             )
                         )
                     )
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.48), lineWidth: 1))
-                    .shadow(color: YumakPalette.gold.opacity(0.28), radius: 6, y: 3)
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.50), lineWidth: 1))
+                    .shadow(color: YumakPalette.gold.opacity(0.28), radius: 5, y: 2)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, compact ? 7 : 9)
+            .padding(.horizontal, 11)
+            .padding(.vertical, compact ? 6 : 7)
             .background(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [Color.white.opacity(0.72), accent.opacity(0.10)],
+                            colors: [Color.white.opacity(0.78), accent.opacity(0.09)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(YumakPalette.teal.opacity(0.18), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .strokeBorder(accent.opacity(0.20), lineWidth: 1)
                     .allowsHitTesting(false)
             )
-            .shadow(color: YumakPalette.ink.opacity(0.09), radius: 12, y: 6)
+            .shadow(color: YumakPalette.ink.opacity(0.07), radius: 8, y: 4)
         }
         .buttonStyle(YumakCardButtonStyle())
         .accessibilityLabel(allDone ? "Atölyeye dön" : "Sıradaki bölüm: \(spec.name)")
@@ -5832,7 +5837,6 @@ struct YumakRootView: View {
         let current = index == progress.unlockedIndex && !done
         let starCount = progress.stars(for: index)
         let starFills = (0..<3).map { $0 < starCount }
-        let typeIcon = levelTypeIcon(for: spec)
         let tileAccent = levelTileAccent(index: index)
         let tileColors: [Color] = current
             ? [Color(red: 0.12, green: 0.46, blue: 0.49), YumakPalette.teal]
@@ -5856,8 +5860,8 @@ struct YumakRootView: View {
         } label: {
             GeometryReader { geo in
                 let side = max(1, min(geo.size.width, geo.size.height))
-                let numberSize = max(11.5, min(17, side * 0.25))
-                let starSize = max(8.5, min(12, side * 0.18))
+                let numberSize = max(13, min(18, side * 0.27))
+                let starSize = max(9.5, min(13, side * 0.20))
                 ZStack {
                     RoundedRectangle(cornerRadius: 13, style: .continuous)
                         .fill(
@@ -5882,21 +5886,21 @@ struct YumakRootView: View {
                             .allowsHitTesting(false)
                     }
 
-                    VStack(spacing: max(1.5, side * 0.035)) {
+                    VStack(spacing: max(2, side * 0.045)) {
                         Text(String(format: "%02d", index + 1))
                             .font(.system(size: numberSize, weight: .heavy, design: .rounded))
                             .foregroundColor(current ? .white : (done ? YumakPalette.ink : YumakPalette.ink.opacity(0.46)))
 
                         if unlocked {
-                            HStack(spacing: max(1.5, side * 0.025)) {
+                            HStack(spacing: max(2, side * 0.03)) {
                                 ForEach(0..<3, id: \.self) { star in
                                     Image(systemName: starFills[star] ? "star.fill" : "star")
                                         .font(.system(size: starSize, weight: .bold))
                                         .foregroundColor(starFills[star]
                                                          ? YumakPalette.gold
-                                                         : (current ? Color.white.opacity(0.42) : YumakPalette.ink.opacity(0.22)))
+                                                         : (current ? Color.white.opacity(0.44) : YumakPalette.ink.opacity(0.24)))
                                         .shadow(
-                                            color: starFills[star] ? YumakPalette.gold.opacity(0.42) : .clear,
+                                            color: starFills[star] ? YumakPalette.gold.opacity(0.46) : .clear,
                                             radius: 2,
                                             y: 1
                                         )
@@ -5904,60 +5908,11 @@ struct YumakRootView: View {
                             }
                         } else {
                             Image(systemName: "lock.fill")
-                                .font(.system(size: max(8, side * 0.14), weight: .bold))
+                                .font(.system(size: max(10, side * 0.17), weight: .bold))
                                 .foregroundColor(YumakPalette.ink.opacity(0.34))
                         }
                     }
                     .padding(.vertical, max(3, side * 0.055))
-
-                    if spec.hasSecret {
-                        Circle()
-                            .fill(YumakPalette.gold)
-                            .frame(width: max(5, side * 0.085), height: max(5, side * 0.085))
-                            .overlay(Circle().stroke(Color.white.opacity(0.72), lineWidth: 0.8))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                            .padding(max(3, side * 0.055))
-                    }
-
-                    if spec.glide {
-                        Image(systemName: "wind")
-                            .font(.system(size: max(7.5, side * 0.12), weight: .black))
-                            .foregroundColor(current ? .white : YumakPalette.teal)
-                            .frame(width: max(14, side * 0.22), height: max(14, side * 0.22))
-                            .background(Circle().fill(Color.white.opacity(current ? 0.20 : 0.76)))
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                            .padding(max(3, side * 0.05))
-                    }
-
-                    if progress.hasSpeedSeal(index) || progress.has(level: index, challenge: .rush) {
-                        VStack(spacing: 1.5) {
-                            if progress.hasSpeedSeal(index) {
-                                Image(systemName: "stopwatch.fill")
-                                    .font(.system(size: max(7, side * 0.105), weight: .bold))
-                                    .foregroundColor(current ? .white : YumakPalette.gold)
-                                    .frame(width: max(13, side * 0.20), height: max(13, side * 0.20))
-                                    .background(Circle().fill(Color.white.opacity(current ? 0.20 : 0.72)))
-                            }
-                            if progress.has(level: index, challenge: .rush) {
-                                Image(systemName: "bolt.fill")
-                                    .font(.system(size: max(7, side * 0.105), weight: .bold))
-                                    .foregroundColor(current ? .white : YumakPalette.teal)
-                                    .frame(width: max(13, side * 0.20), height: max(13, side * 0.20))
-                                    .background(Circle().fill(Color.white.opacity(current ? 0.20 : 0.72)))
-                            }
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-                        .padding(max(3, side * 0.05))
-                        .accessibilityHidden(true)
-                    }
-
-                    if let typeIcon {
-                        Image(systemName: typeIcon.0)
-                            .font(.system(size: max(8, side * 0.14), weight: .bold))
-                            .foregroundColor(current ? Color.white.opacity(0.88) : typeIcon.1)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                            .padding(max(3, side * 0.055))
-                    }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
                 .shadow(
@@ -5995,25 +5950,6 @@ struct YumakRootView: View {
             Color(red: 0.64, green: 0.78, blue: 0.46)
         ]
         return palette[index % palette.count]
-    }
-
-    private func levelTypeIcon(for spec: YumakLevelSpec) -> (String, Color)? {
-        if spec.trial {
-            return ("crown.fill", YumakPalette.lavender)
-        }
-        if spec.boss != nil {
-            return ("crown.fill", YumakPalette.gold)
-        }
-        if spec.chase {
-            return ("tornado", YumakPalette.rose)
-        }
-        if spec.glide {
-            return ("wind", YumakPalette.teal)
-        }
-        if spec.hasSwing {
-            return ("link", YumakPalette.teal)
-        }
-        return nil
     }
 
     // MARK: Settings
@@ -14249,20 +14185,30 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         node.addChild(visual)
         visualNode = visual
 
+        // The camera zooms out on phones so the whole play height stays
+        // visible. Drawing the classic Yumak artwork 16% larger inside its
+        // physics ball keeps him prominent without changing collisions.
+        let art = SKNode()
+        art.name = "player-art"
+        art.zPosition = 0
+        art.setScale(1.16)
+        art.position = CGPoint(x: 0, y: 3.6)
+        visual.addChild(art)
+
         switch skin.style {
         case .yarn:
-            addGlyphBody(in: visual, radius: ballRadius)
+            addGlyphBody(in: art, radius: ballRadius)
         case .smooth:
-            let body = makeBallBody(in: visual, radius: ballRadius)
+            let body = makeBallBody(in: art, radius: ballRadius)
             addSmoothPattern(to: body)
         case .night:
-            let body = makeBallBody(in: visual, radius: ballRadius)
+            let body = makeBallBody(in: art, radius: ballRadius)
             addYarnPattern(to: body)
             addNightPattern(to: body)
         case .cloud:
-            addCloudBody(to: visual)
+            addCloudBody(to: art)
         case .button:
-            let body = makeBallBody(in: visual, radius: ballRadius + 2)
+            let body = makeBallBody(in: art, radius: ballRadius + 2)
             addButtonPattern(to: body)
         }
 
