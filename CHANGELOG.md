@@ -9,6 +9,39 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.3.2] - 2026-12-16
+
+### Klasik Yumak, makas görünümü, HUD ferahlığı, bölüm ekranı ve hikâye düzeltmeleri
+
+- **Klasik Yumak geri döndü:** Oyun içindeki Yumak artık menülerdeki beğenilen
+  klasik `YarnGlyph` görünümünü kullanıyor: koyu yün tabanı, ayrıntılı açık renk
+  yün deseni, ince tek kenarlık ve yumuşak parlama. Yeni çizilen yüz/gövde kaldırıldı;
+  oyun içi, Nasıl Oynanır ve Yumak değiştirme ekranı aynı tasarımı paylaşıyor.
+- **Makaslar artık makasa benziyor:** Dönen tehlike yeniden çizildi: çapraz duran
+  iki sivri çelik bıçak, ortada altın vida ve altta iki kırmızı parmak halkası.
+  Yavaş dönüş korunuyor; silüet ilk bakışta makas olarak okunuyor.
+- **Ustalık Turu ve Günün Oyunu:** Her oyuna girişte sahne baştan yapılandırılıyor
+  (`prepareForPresentation`): bölüm, skin, taç sayısı, öğretici ve günün rüya
+  değiştiricisi (yerçekimi dahil) yeniden uygulanıp dünya sıfırdan kuruluyor.
+  Eski sahne durumundan kalan gizli/kayıp Yumak sorunu bu modlarda da bitti.
+- **HUD ve kalpler:** Kalp yolu klasik simetrik altı eğrili kalp olarak yeniden
+  çizildi; üç kalp büyütüldü ve ferah kapsüle ortalandı. Üst raf ekranın üstünden
+  52 pt aşağı alındı; kapsüller 38 pt yüksekliğe çıkarıldı, yün/süre kapsülleri
+  genişletildi ve aralarındaki boşluk artırıldı. Duraklat düğmesi aynı merkez
+  hattına hizalandı; dar ekranlarda yan kapsüller orantılı küçülüyor.
+- **Bölümler ekranı:** Bölüm karoları yumuşak gradyanlar, gölge ve yuvarlatılmış
+  köşelerle yenilendi. Yıldızlar 6.5 pt'den ekran boyuna göre 8.5–12 pt'ye
+  büyütüldü; dolu yıldızlar altın parıltılı, boş yıldızlar daha okunur. Dünya
+  şeritleri renkli gradyan ve gölgeyle öne çıkarıldı; sıradaki bölüm kartındaki
+  yıldızlar da büyütüldü.
+- **Ana ekran:** Mırmır’ın arkasındaki yeşilimsi ışıma ve yeşil kurdele kaldırıldı;
+  kahraman kartı koyu lacivert/mor gradyana, mor–altın atkı kurdelesine geçti.
+  Mırmır büyütüldü; atkısı parlak mor, altın kenarlı ve belirgin. “Yumak” yazısı
+  yuvarlak, kalın, altın geçişli modern bir başlıkla yenilendi.
+- **Hikâye:** İlk sahnede Mırmır atkısı boynunda görünüyor. İkinci sahnede atkı
+  parçalanmış halde etrafa dağılmış ve Mırmır atkısız çiziliyor; böylece atkının
+  kayboluşu hikâyenin akışına uygun okunuyor.
+
 ## [1.3.1] - 2026-12-16
 
 ### Oynanış stabilizasyonu: görünür Yumak, sabit kamera, güvenli yaylar
