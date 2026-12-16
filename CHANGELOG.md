@@ -9,6 +9,41 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.2.0] - 2026-12-16
+
+### 50 bölüm baştan tasarlandı: öğret, geliştir, döndür, ustalaştır
+
+- **Tamamen yeni bölüm seti:** 50 bölümün tamamı tek tek yeniden yazıldı. Her bölüm
+  kendi ızgarası, ritmi, sırrı ve konseptiyle geliyor: 42–80 karo arasında değişen
+  uzunluklar, 9–36 arasında değişen yün sayıları ve 50 farklı dokuma ipi.
+- **Otomatik dolgu kaldırıldı:** `buildWorld()` artık her bölüme aynı köprüyü,
+  aynı final aktını, otomatik yüksek rota veya yün eklemiyor. Bölüm verisi neyse
+  oynanan o. Mini harita da gerçek bölümün tamamını gösteriyor.
+- **Gerçek zorluk eğrisi:** Dünya 1 öğretir (iğne, hareketli platform, makas, yay,
+  kelebek). Dünya 2 yeni fikirler katar (zıplayan adalar, gizli saray, salıncak,
+  paraşüt). Dünya 3 yoğunlaştırır (tahta tünel, hazine odası, hızlı köprüler,
+  asansör). Dünya 4 ustalaştırır (çift köprü, süzülme kaçışı, keskin koridorlar).
+  Dünya 5 final geçit törenidir (balon şehri, kelebek festivali, son salıncak,
+  son ışık, Mırmır ile Final).
+- **Adil ölçüler:** Normal zıplama ~3 karo yükselir, düz atlayış ~5.6 karo gider.
+  Kritik boşluklar 1–4 karo, yükselişler en fazla 2 karo tutuldu; 3 karo yükselen
+  doğrudan basamak yok. Yayla çıkışlar ve süzülme inişleri geniş, sağa basılı
+  tutunca güvenle konacak şekilde yerleştirildi.
+- **Bayraklar ve nefes alanları:** Her bölümde bayrak yaklaşık %55 noktasında;
+  keskin bölümlerden önce temiz dinlenme alanları var. Bayraklar hâlâ bir can yeniliyor.
+- **Dokuma ipleri çeşitlendi:** Her bölümde bir `*` var; bazıları zıplama yayında,
+  bazıları yay/asansörle ulaşılan yüksek odada, bazıları gizli yollarda.
+- **Keşif ve geri bildirim:** İlk bölümlere mekanik tabelaları eklendi (iğneler,
+  makas, yay, kelebek, hareketli platform, asansör); hareketli platformlar sol/alt
+  uçtan başlıyor ve ilk yaklaşımda ipucu veriyor.
+- **Kamera:** Yüksek platolar ve süzülme yayları görüş dışında kalmasın diye kamera
+  dünya yüksekliğine kadar yukarı takip edebiliyor.
+- **Dev engel mekanizmaları:** Boss arenalarındaki 1–2–3 mekanizma numaraları artık
+  soldan sağa sıralanıyor.
+- **Doğrulama:** 50/50 bölüm, gerçek hareket kitini kullanan bağımsız doğrulayıcıda
+  (ulaşılabilirlik, tüm yün/ip toplama, yay/süzülme/asansör/köprü, bayrak adayı,
+  sanitize kontrolü) geçti. Ayrıntılar: `design/level-map.md`.
+
 ## [1.1.0] - 2026-12-16
 
 ### Tek Yumak, değişen bölümler, temiz dil ve atkı hikâyesi
