@@ -517,7 +517,7 @@ private enum YumakChapter: Int, CaseIterable {
 
     var title: String {
         switch self {
-        case .sewingRoom: return "DİKİŞ ODASI"
+        case .sewingRoom: return "YÜN ATÖLYESİ"
         case .buttonKingdom: return "DÜĞMELER DİYARI"
         case .threadFactory: return "İPLİK FABRİKASI"
         case .giantMachine: return "DEV MAKİNE"
@@ -527,7 +527,7 @@ private enum YumakChapter: Int, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .sewingRoom: return "Dikiş Odası"
+        case .sewingRoom: return "Yün Atölyesi"
         case .buttonKingdom: return "Düğmeler Diyarı"
         case .threadFactory: return "İplik Fabrikası"
         case .giantMachine: return "Dev Makine"
@@ -557,7 +557,7 @@ private enum YumakChapter: Int, CaseIterable {
 
     var repairTitle: String {
         switch self {
-        case .sewingRoom: return "Dikiş odası açıldı."
+        case .sewingRoom: return "Yün atölyesi açıldı."
         case .buttonKingdom: return "Düğmeler yerine oturdu."
         case .threadFactory: return "Fabrika durdu."
         case .giantMachine: return "Makine sustu."
@@ -662,7 +662,7 @@ private enum YumakBossKind: String, CaseIterable {
         case .giantScissors: return "DEV MAKAS"
         case .buttonGolem: return "DÜĞME ÖRÜMCEĞİ"
         case .spoolBeast: return "MAKARA CANAVARI"
-        case .sewingRobot: return "DİKİŞ MAKİNESİ ROBOTU"
+        case .sewingRobot: return "ATÖLYE ROBOTU"
         }
     }
 
@@ -671,7 +671,7 @@ private enum YumakBossKind: String, CaseIterable {
         case .giantScissors: return "Dev Makas"
         case .buttonGolem: return "Düğme Örümceği"
         case .spoolBeast: return "Makara Canavarı"
-        case .sewingRobot: return "Dikiş Makinesi Robotu"
+        case .sewingRobot: return "Atölye Robotu"
         }
     }
 
@@ -1317,7 +1317,7 @@ private enum YumakLevels {
         themed(actionLevels[3], name: "Gölge Dişlisi", chapter: 3, trial: true),
         generated(name: "Dişli Geçidi", chapter: 3, variant: 8, glide: true),
         mirrored(base[10], name: "Gölge Koridoru", chapter: 3),
-        bossArena(kind: .sewingRobot, name: "Dikiş Makinesi Robotu", chapter: 3),
+        bossArena(kind: .sewingRobot, name: "Atölye Robotu", chapter: 3),
 
         generated(name: "Sepete Giden Yol", chapter: 4, variant: 0),
         mirrored(base[6], name: "Balonların Şehri", chapter: 4),
@@ -2059,7 +2059,7 @@ private enum YumakStory {
     static let scenes: [YumakStoryScene] = [
         YumakStoryScene(
             id: 0,
-            kicker: "DİKİŞ ODASI",
+            kicker: "YÜN ATÖLYESİ",
             title: "Mor atkı",
             body: "Renkli kumaşlar, dev makaralar ve yumuşacık ipliklerle dolu bir odada yaramaz kedi Mırmır yaşardı. En değerli hazinesi, mor örgü atkısıydı.",
             art: .atelier,
@@ -3146,6 +3146,7 @@ private struct YumakStoryButton: View {
 private struct YumakMirmirCat: View {
     let size: CGFloat
     var running = false
+    var wearsScarf = false
     @State private var sway = false
     @State private var breathe = false
 
@@ -3217,55 +3218,57 @@ private struct YumakMirmirCat: View {
                 .position(x: index == 0 ? s * 0.415 : s * 0.585, y: s * 0.835)
             }
 
-            ZStack {
-                RoundedRectangle(cornerRadius: s * 0.038, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [YumakPalette.scarfPurple, YumakPalette.scarfDeep],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
+            if wearsScarf {
+                ZStack {
+                    RoundedRectangle(cornerRadius: s * 0.038, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [YumakPalette.scarfPurple, YumakPalette.scarfDeep],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
                         )
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: s * 0.038, style: .continuous)
-                            .strokeBorder(ink.opacity(0.30), lineWidth: outline)
-                    )
-                    .frame(width: s * 0.365, height: s * 0.085)
-                HStack(spacing: s * 0.045) {
-                    ForEach(0..<6, id: \.self) { _ in
-                        Capsule()
-                            .fill(Color.white.opacity(0.18))
-                            .frame(width: s * 0.0045, height: s * 0.052)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: s * 0.038, style: .continuous)
+                                .strokeBorder(ink.opacity(0.30), lineWidth: outline)
+                        )
+                        .frame(width: s * 0.365, height: s * 0.085)
+                    HStack(spacing: s * 0.045) {
+                        ForEach(0..<6, id: \.self) { _ in
+                            Capsule()
+                                .fill(Color.white.opacity(0.18))
+                                .frame(width: s * 0.0045, height: s * 0.052)
+                        }
                     }
                 }
-            }
-            .position(x: s * 0.50, y: s * 0.57)
+                .position(x: s * 0.50, y: s * 0.57)
 
-            ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: s * 0.022, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [YumakPalette.scarfPurple, YumakPalette.scarfDeep],
-                            startPoint: .top,
-                            endPoint: .bottom
+                ZStack(alignment: .bottom) {
+                    RoundedRectangle(cornerRadius: s * 0.022, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [YumakPalette.scarfPurple, YumakPalette.scarfDeep],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
                         )
-                    )
-                    .frame(width: s * 0.072, height: s * 0.16)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: s * 0.022, style: .continuous)
-                            .strokeBorder(ink.opacity(0.30), lineWidth: outline)
-                    )
-                HStack(spacing: s * 0.012) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        Capsule()
-                            .fill(YumakPalette.scarfDeep)
-                            .frame(width: s * 0.009, height: s * 0.032)
+                        .frame(width: s * 0.072, height: s * 0.16)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: s * 0.022, style: .continuous)
+                                .strokeBorder(ink.opacity(0.30), lineWidth: outline)
+                        )
+                    HStack(spacing: s * 0.012) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Capsule()
+                                .fill(YumakPalette.scarfDeep)
+                                .frame(width: s * 0.009, height: s * 0.032)
+                        }
                     }
+                    .offset(y: s * 0.026)
                 }
-                .offset(y: s * 0.026)
+                .rotationEffect(.degrees(sway ? -8 : -14), anchor: .top)
+                .position(x: s * 0.615, y: s * 0.64)
             }
-            .rotationEffect(.degrees(sway ? -8 : -14), anchor: .top)
-            .position(x: s * 0.615, y: s * 0.64)
 
             ForEach(0..<2, id: \.self) { index in
                 ZStack {
@@ -3593,14 +3596,14 @@ private struct YumakFinaleView: View {
             "Yumak hiçbir şey çalmadı. Topladığı her iplik, parçalanan atkının bir parçasıydı."
         ),
         (
-            "SON İLMEK",
-            "İki dost",
-            "Mırmır yanlış anladığını fark etti. Yumak son ilmeği attı; atkı ikisini birbirine bağladı."
+            "SON İLMEKLER",
+            "Atkı yeniden örülüyor",
+            "Mırmır yanlış anladığını fark etti. Yumak son ilmekleri ördü; mor atkı Mırmır’ın boynuna dolandı."
         ),
         (
             "ATKI TAMAM",
-            "Yolculuk tamamlandı",
-            "Beş dünya, elli bölüm ve sayısız ilmek geride kaldı. Mırmır’ın atkısı yeniden tek parça; Yumak artık atölyenin kalbi."
+            "Mırmır atkısına kavuştu",
+            "Beş dünya, elli bölüm ve sayısız ilmek geride kaldı. Mırmır’ın atkısı yeniden tek parça ve artık boynunda; Yumak atölyenin kalbi."
         )
     ]
 
@@ -3814,7 +3817,7 @@ private struct YumakFinaleView: View {
                     .blur(radius: s * 0.10)
                     .position(x: w * 0.50, y: h * 0.44)
 
-                YumakMirmirCat(size: s * 0.54, running: false)
+                YumakMirmirCat(size: s * 0.54, running: false, wearsScarf: step >= 2)
                     .rotationEffect(.degrees(step == 0 ? -7 : 0))
                     .position(
                         x: step >= 2 ? w * 0.42 : w * 0.34,
@@ -5100,7 +5103,7 @@ struct YumakRootView: View {
 
                     VStack(alignment: .leading, spacing: 1.5) {
                         HStack(spacing: 4) {
-                            Text("GÜNÜN DİKİŞİ")
+                            Text("GÜNÜN OYUNU")
                                 .font(.system(size: compact ? 7.2 : 8.0, weight: .heavy, design: .rounded))
                                 .tracking(0.8)
                                 .foregroundColor(YumakPalette.gold)
@@ -5171,7 +5174,7 @@ struct YumakRootView: View {
         }
         .buttonStyle(YumakCardButtonStyle())
         .disabled(done)
-        .accessibilityLabel("Günün dikişi: \(level.name)")
+        .accessibilityLabel("Günün oyunu: \(level.name)")
         .accessibilityHint("\(dailyGoal.title), \(dailyDream.title). Tek kişilik günlük hedef.")
     }
 
@@ -5289,7 +5292,7 @@ struct YumakRootView: View {
                     .frame(width: 24)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("GÜNÜN DİKİŞİ")
+                    Text("GÜNÜN OYUNU")
                         .font(.system(size: 7.5, weight: .heavy, design: .rounded))
                         .tracking(1.1)
                         .foregroundColor(YumakPalette.teal.opacity(0.7))
@@ -5605,7 +5608,7 @@ struct YumakRootView: View {
         let selected = chapter.rawValue == levelChapter
         let shortName: String
         switch chapter {
-        case .sewingRoom: shortName = "Dikiş"
+        case .sewingRoom: shortName = "Yün"
         case .buttonKingdom: shortName = "Düğme"
         case .threadFactory: shortName = "İplik"
         case .giantMachine: shortName = "Makine"
@@ -6404,7 +6407,7 @@ struct YumakRootView: View {
                             Image(systemName: lastDailySuccess ? "checkmark.seal.fill" : "exclamationmark.circle.fill")
                                 .font(.system(size: tight ? 9 : 10.5, weight: .bold))
                             Text(lastDailySuccess
-                                 ? "Günün dikişi tamam • seri \(dailyStreak)"
+                                 ? "Günün oyunu tamam • seri \(dailyStreak)"
                                  : "Günün hedefi: \(dailyGoal.title)")
                                 .font(.system(size: tight ? 9.5 : 10.5, weight: .bold, design: .rounded))
                                 .lineLimit(1)
@@ -8252,7 +8255,12 @@ private struct YumakHomeHero: View {
 
             HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                YumakJourneyArtwork(size: artSide, skin: skin, float: float)
+                YumakJourneyArtwork(
+                    size: artSide,
+                    skin: skin,
+                    float: float,
+                    wearsScarf: rows >= totalRows
+                )
                     .frame(width: artSide, height: h)
             }
             .frame(width: w, height: h)
@@ -8404,6 +8412,7 @@ private struct YumakJourneyArtwork: View {
     let size: CGFloat
     let skin: YumakSkin
     let float: Bool
+    let wearsScarf: Bool
 
     var body: some View {
         let s = max(1, size)
@@ -8518,7 +8527,7 @@ private struct YumakJourneyArtwork: View {
                 .rotationEffect(.degrees(float ? -9 : 7))
                 .offset(x: -s * 0.08, y: float ? -s * 0.36 : -s * 0.33)
 
-            YumakMirmirCat(size: s * 0.39)
+            YumakMirmirCat(size: s * 0.39, wearsScarf: wearsScarf)
                 .offset(x: s * 0.21, y: s * 0.15)
                 .shadow(color: .black.opacity(0.22), radius: s * 0.045, y: s * 0.018)
 
@@ -8624,7 +8633,7 @@ private struct YumakMirmirArt: View {
 
     private var finalePortrait: some View {
         ZStack {
-            YumakMirmirCat(size: size * 0.56)
+            YumakMirmirCat(size: size * 0.56, wearsScarf: true)
                 .position(x: size * 0.64, y: size * 0.61)
                 .shadow(color: .black.opacity(0.16), radius: size * 0.035, y: size * 0.015)
 
@@ -9233,6 +9242,7 @@ private struct YumakGameView: View {
                 TimelineView(.animation) { _ in
                     YumakBallOverlay(tracker: ballTracker, skin: skin)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .allowsHitTesting(false)
                 .ignoresSafeArea()
                 .transition(.opacity)
@@ -9747,6 +9757,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private let hapticSuccess = UINotificationFeedbackGenerator()
     private static var mirmirSeatedTexture: SKTexture?
     private static var mirmirRunningTexture: SKTexture?
+    private static var mirmirSeatedScarfTexture: SKTexture?
+    private static var mirmirRunningScarfTexture: SKTexture?
 
     private let yarnTints: [UIColor] = [
         YumakInk.mint,
@@ -10074,10 +10086,14 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             break
         }
 
-        // Every level gets a longer final run instead of ending at the old
-        // goal cell. The extra beat is safe by construction: no spring has a
-        // platform directly above it and the goal sits on open ground.
-        let extra = 42
+        // Difficulty curve: early stages are shorter and gentler; later
+        // stages add a longer final act, a faster bridge, and more hazards.
+        // The bridge crossing itself changes order, gap, platform size and
+        // speed so every level has its own rhythm.
+        let stage = levelIndex % yumakLevelsPerChapter
+        let world = min(YumakChapter.allCases.count - 1, levelIndex / yumakLevelsPerChapter)
+        let difficulty = levelIndex
+        let extra = 34 + min(8, difficulty / 6) + (difficulty % 2) * 2
         let after = 4
         for row in 0..<worldRows {
             for col in 0..<baseWidth where grid[row][col] == "G" {
@@ -10090,123 +10106,70 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             grid[11][baseWidth + offset] = "#"
         }
 
-        // Four longer final acts. Each has several beats, a spring, enemies
-        // and a scattered yarn trail instead of a single platform before the
-        // basket.
-        switch levelIndex % 4 {
+        // Keep the gap wider than any full jump (or spring jump) can clear,
+        // while still widening it for the later worlds.
+        let bridgeGap = difficulty >= 18 ? 10 : 9
+        let bridgePlatformWidth = difficulty < 22 ? 4 : 3
+        let bridgePlan = (stage + world * 2) % 3
+        let rawPitStart: Int
+        switch bridgePlan {
         case 0:
-            grid[8][baseWidth + 2] = "="
-            grid[8][baseWidth + 3] = "="
-            grid[7][baseWidth + 2] = "o"
-            grid[7][baseWidth + 6] = "="
-            grid[7][baseWidth + 7] = "="
-            grid[6][baseWidth + 6] = "o"
-            grid[8][baseWidth + 10] = "="
-            grid[8][baseWidth + 11] = "="
-            grid[7][baseWidth + 10] = "o"
-            grid[7][baseWidth + 13] = "="
-            grid[7][baseWidth + 14] = "="
-            grid[6][baseWidth + 13] = "o"
-            grid[9][baseWidth + 4] = "o"
-            grid[9][baseWidth + 8] = "o"
-            grid[9][baseWidth + 12] = "o"
-            grid[9][baseWidth + 15] = "o"
-            grid[9][baseWidth + 1] = "S"
-            grid[9][baseWidth + 9] = "e"
+            rawPitStart = extra - bridgeGap - 8
         case 1:
-            grid[7][baseWidth + 2] = "="
-            grid[7][baseWidth + 3] = "="
-            grid[6][baseWidth + 2] = "o"
-            grid[8][baseWidth + 5] = "="
-            grid[8][baseWidth + 6] = "="
-            grid[7][baseWidth + 5] = "o"
-            grid[7][baseWidth + 9] = "="
-            grid[7][baseWidth + 10] = "="
-            grid[6][baseWidth + 9] = "o"
-            grid[8][baseWidth + 12] = "="
-            grid[8][baseWidth + 13] = "="
-            grid[7][baseWidth + 12] = "o"
-            grid[7][baseWidth + 14] = "="
-            grid[7][baseWidth + 15] = "="
-            grid[6][baseWidth + 14] = "o"
-            grid[9][baseWidth + 3] = "o"
-            grid[9][baseWidth + 8] = "o"
-            grid[9][baseWidth + 11] = "o"
-            grid[9][baseWidth + 4] = "S"
-            grid[9][baseWidth + 7] = "e"
-        case 2:
-            grid[8][baseWidth + 2] = "="
-            grid[8][baseWidth + 3] = "="
-            grid[7][baseWidth + 2] = "o"
-            grid[7][baseWidth + 5] = "="
-            grid[7][baseWidth + 6] = "="
-            grid[6][baseWidth + 5] = "o"
-            grid[8][baseWidth + 8] = "="
-            grid[8][baseWidth + 9] = "="
-            grid[7][baseWidth + 8] = "o"
-            grid[6][baseWidth + 11] = "="
-            grid[6][baseWidth + 12] = "="
-            grid[5][baseWidth + 11] = "o"
-            grid[7][baseWidth + 14] = "="
-            grid[7][baseWidth + 15] = "="
-            grid[6][baseWidth + 14] = "o"
-            grid[9][baseWidth + 4] = "o"
-            grid[9][baseWidth + 7] = "o"
-            grid[9][baseWidth + 13] = "o"
-            grid[9][baseWidth + 1] = "S"
-            grid[9][baseWidth + 10] = "^"
+            rawPitStart = 4
         default:
-            grid[8][baseWidth + 2] = "="
-            grid[8][baseWidth + 3] = "="
-            grid[8][baseWidth + 4] = "="
-            grid[7][baseWidth + 3] = "o"
-            grid[7][baseWidth + 6] = "="
-            grid[7][baseWidth + 7] = "="
-            grid[6][baseWidth + 6] = "o"
-            grid[8][baseWidth + 10] = "="
-            grid[8][baseWidth + 11] = "="
-            grid[7][baseWidth + 10] = "o"
-            grid[7][baseWidth + 14] = "="
-            grid[7][baseWidth + 15] = "="
-            grid[6][baseWidth + 14] = "o"
-            grid[9][baseWidth + 5] = "o"
-            grid[9][baseWidth + 9] = "o"
-            grid[9][baseWidth + 13] = "o"
-            grid[9][baseWidth + 8] = "S"
-            grid[9][baseWidth + 12] = "e"
+            rawPitStart = max(8, extra / 2 - bridgeGap / 2)
         }
-        decorateFinalStretch(grid: &grid, baseWidth: baseWidth)
-
-        // Mandatory bridge beat near the end of every level. The gap is wider
-        // than a full jump can clear, and the only crossing is a single moving
-        // platform. Holding right rolls Yumak straight off it, so the player
-        // has to step on, stop, ride, and step off instead of mashing
-        // forward + jump for the whole stage.
-        let bridgeLead = 24
-        let bridgePitStart = 25
-        let bridgePitEnd = 34
-        for offset in 22...36 {
+        let pitStart = max(4, min(rawPitStart, extra - bridgeGap - 6))
+        let clearStart = max(1, pitStart - 3)
+        let clearEnd = min(extra - 3, pitStart + bridgeGap - 1 + 3)
+        for offset in clearStart...clearEnd {
             let column = baseWidth + offset
             guard column >= 0, column < grid[0].count else { continue }
             for row in 0..<10 {
                 grid[row][column] = "."
             }
         }
-        for offset in bridgePitStart...bridgePitEnd {
+        for offset in pitStart..<(pitStart + bridgeGap) {
             let column = baseWidth + offset
             guard column >= 0, column < grid[0].count else { continue }
             grid[10][column] = "."
             grid[11][column] = "."
         }
+        bridgeHintX = CGFloat(baseWidth + pitStart) * cell
+
+        let preEnd = clearStart - 1
+        if preEnd - 1 >= 4 {
+            placeFinaleBeat(
+                grid: &grid,
+                baseWidth: baseWidth,
+                startOffset: 1,
+                length: preEnd - 1,
+                style: (stage + world + 2) % 6,
+                difficulty: difficulty
+            )
+        }
+        let postStart = clearEnd + 1
+        let postLimit = extra - 2
+        if postLimit - postStart >= 4 {
+            placeFinaleBeat(
+                grid: &grid,
+                baseWidth: baseWidth,
+                startOffset: postStart,
+                length: postLimit - postStart,
+                style: (stage + world * 2 + 4) % 6,
+                difficulty: difficulty
+            )
+        }
+
         let bridgeMover = YumakMoverSpec(
-            x: baseWidth + bridgeLead,
+            x: baseWidth + pitStart - 1,
             y: 9,
-            width: 4,
+            width: bridgePlatformWidth,
             axis: .horizontal,
-            distance: 7,
-            speed: 120
+            distance: CGFloat(bridgeGap + 1 - bridgePlatformWidth),
+            speed: 80 + min(70, difficulty * 2)
         )
-        bridgeHintX = CGFloat(baseWidth + bridgePitStart) * cell
 
         grid[9][baseWidth + extra - 1] = "G"
         backdropGoalX = CGFloat(baseWidth + extra - 1) * cell + cell / 2
@@ -10321,6 +10284,117 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     /// Keeps the generated endings playable: no spring or hazard directly at
     /// the basket mouth, no trap next to the spawn and no spring firing into
     /// the underside of a platform.
+    /// Small, safe platforming beats for the appended final act. Only safe
+    /// ground-level yarn, optional springs and difficulty-gated hazards are
+    /// placed; elevated shelves are always optional shortcuts.
+    private func placeFinaleBeat(
+        grid: inout [[Character]],
+        baseWidth: Int,
+        startOffset: Int,
+        length: Int,
+        style: Int,
+        difficulty: Int
+    ) {
+        func put(_ row: Int, _ offset: Int, _ character: Character) {
+            guard row >= 0, row < worldRows, offset >= 0, offset < length else { return }
+            let column = baseWidth + startOffset + offset
+            guard column >= 0, column < grid[row].count else { return }
+            if character == "o" || character == "^" || character == "e" || character == "S" || character == "h" {
+                if grid[row][column] != "." { return }
+            }
+            grid[row][column] = character
+        }
+        func shelf(_ row: Int, _ range: ClosedRange<Int>) {
+            for offset in range {
+                put(row, offset, "=")
+            }
+        }
+        let allowPins = difficulty >= 4
+        let allowEnemy = difficulty >= 8
+        let allowExtraPins = difficulty >= 18
+        let width = min(length, 12)
+        switch style % 6 {
+        case 0:
+            if width >= 4 {
+                shelf(8, 1...2)
+                put(7, 1, "o")
+                put(9, 3, "o")
+            }
+            if width >= 8 {
+                shelf(8, 6...7)
+                put(7, 6, "o")
+                put(9, 8, allowPins ? "^" : "o")
+            }
+        case 1:
+            if width >= 6 {
+                put(9, 1, "S")
+                shelf(6, 2...3)
+                put(5, 2, "o")
+                put(5, 3, "o")
+                put(9, 5, "o")
+            }
+            if width >= 10 {
+                put(9, 8, allowEnemy ? "e" : "o")
+                shelf(8, 9...10)
+                put(7, 9, "o")
+            }
+        case 2:
+            if width >= 4 {
+                shelf(8, 1...2)
+                put(7, 1, "o")
+            }
+            if width >= 8 {
+                shelf(7, 5...6)
+                put(6, 5, "o")
+                put(9, 7, allowPins ? "^" : "o")
+            }
+            if width >= 12 {
+                shelf(6, 9...10)
+                put(5, 9, "o")
+                put(5, 10, "o")
+                put(9, 11, allowExtraPins ? "^" : "o")
+            }
+        case 3:
+            if width >= 5 {
+                shelf(7, 1...2)
+                put(6, 1, "o")
+                put(9, 3, allowPins ? "^" : "o")
+            }
+            if width >= 9 {
+                shelf(8, 5...6)
+                put(7, 5, "o")
+                put(9, 7, "S")
+                put(7, 8, "o")
+            }
+        case 4:
+            if width >= 6 {
+                shelf(7, 1...3)
+                put(6, 2, "o")
+                put(9, 4, allowPins ? "^" : "o")
+            }
+            if width >= 11 {
+                put(9, 7, allowEnemy ? "e" : "o")
+                shelf(7, 8...10)
+                put(6, 9, "o")
+            }
+        default:
+            if width >= 5 {
+                put(9, 1, "S")
+                put(9, 3, "o")
+                put(9, 4, allowPins ? "^" : "o")
+            }
+            if width >= 9 {
+                put(9, 5, "o")
+                shelf(8, 6...7)
+                put(7, 6, "o")
+                put(9, 8, allowEnemy ? "e" : "o")
+            }
+            if width >= 12 {
+                put(9, 10, allowExtraPins ? "^" : "o")
+            }
+        }
+    }
+
     private func sanitizeGridForGameplay(
         grid: inout [[Character]],
         width: Int,
@@ -11791,11 +11865,13 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             }
         }
 
-        let target = Int(CGFloat(width) * 0.64)
+        let bridgeColumn = bridgeHintX > 0 ? Int(bridgeHintX / cell) : width
+        let lastCheckpointColumn = max(8, min(width - 5, bridgeColumn - 3))
+        let target = max(6, min(Int(CGFloat(width) * 0.55), bridgeColumn - 5))
         var best: (col: Int, row: Int, distance: Int)?
 
         for col in 1..<(width - 1) {
-            guard col >= 4, col <= width - 5 else { continue }
+            guard col >= 4, col <= lastCheckpointColumn else { continue }
             // Never place the flag after the basket; the level ends before it
             // and the player would see an unreachable checkpoint there.
             if let goalColumn = goalColumn, col >= goalColumn - 4 { continue }
@@ -13025,20 +13101,26 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
     // MARK: Mırmır illustration
 
-    private func mirmirTexture(seated: Bool) -> SKTexture? {
-        if seated, let cached = Self.mirmirSeatedTexture { return cached }
-        if !seated, let cached = Self.mirmirRunningTexture { return cached }
+    private func mirmirTexture(seated: Bool, wearsScarf: Bool = false) -> SKTexture? {
+        if seated, wearsScarf, let cached = Self.mirmirSeatedScarfTexture { return cached }
+        if seated, !wearsScarf, let cached = Self.mirmirSeatedTexture { return cached }
+        if !seated, wearsScarf, let cached = Self.mirmirRunningScarfTexture { return cached }
+        if !seated, !wearsScarf, let cached = Self.mirmirRunningTexture { return cached }
 
         if seated {
             if #available(iOS 16.0, *) {
-                let content = YumakMirmirCat(size: 560)
+                let content = YumakMirmirCat(size: 560, wearsScarf: wearsScarf)
                     .frame(width: 560, height: 560)
                 let renderer = ImageRenderer(content: content)
                 renderer.scale = 1
                 if let image = renderer.uiImage {
                     let texture = SKTexture(image: image)
                     texture.filteringMode = .linear
-                    Self.mirmirSeatedTexture = texture
+                    if wearsScarf {
+                        Self.mirmirSeatedScarfTexture = texture
+                    } else {
+                        Self.mirmirSeatedTexture = texture
+                    }
                     return texture
                 }
             }
@@ -13053,17 +13135,25 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             let cg = context.cgContext
             cg.setAllowsAntialiasing(true)
             if seated {
-                drawSeatedMirmir(cg)
+                drawSeatedMirmir(cg, drawsScarf: wearsScarf)
             } else {
-                drawRunningMirmir(cg)
+                drawRunningMirmir(cg, drawsScarf: wearsScarf)
             }
         }
         let texture = SKTexture(image: image)
         texture.filteringMode = .linear
         if seated {
-            Self.mirmirSeatedTexture = texture
+            if wearsScarf {
+                Self.mirmirSeatedScarfTexture = texture
+            } else {
+                Self.mirmirSeatedTexture = texture
+            }
         } else {
-            Self.mirmirRunningTexture = texture
+            if wearsScarf {
+                Self.mirmirRunningScarfTexture = texture
+            } else {
+                Self.mirmirRunningTexture = texture
+            }
         }
         return texture
     }
@@ -13071,9 +13161,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private func mirmirSpriteNode(
         seated: Bool,
         includeCushion: Bool,
-        celebrating: Bool
+        celebrating: Bool,
+        wearsScarf: Bool = false
     ) -> SKNode? {
-        guard let texture = mirmirTexture(seated: seated) else { return nil }
+        guard let texture = mirmirTexture(seated: seated, wearsScarf: wearsScarf) else { return nil }
 
         let node = SKNode()
         if includeCushion {
@@ -13256,7 +13347,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         return node
     }
 
-    private func drawSeatedMirmir(_ cg: CGContext) {
+    private func drawSeatedMirmir(_ cg: CGContext, drawsScarf: Bool = false) {
         let outline = UIColor(red: 0.22, green: 0.13, blue: 0.09, alpha: 1)
         let cream = UIColor(red: 0.94, green: 0.85, blue: 0.70, alpha: 1)
         let creamLight = UIColor(red: 0.995, green: 0.95, blue: 0.86, alpha: 1)
@@ -13527,64 +13618,66 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             }
         }
 
-        // Knitted scarf.
-        let scarfBand = UIBezierPath()
-        scarfBand.move(to: CGPoint(x: 154, y: 318))
-        scarfBand.addCurve(
-            to: CGPoint(x: 406, y: 326),
-            controlPoint1: CGPoint(x: 224, y: 300),
-            controlPoint2: CGPoint(x: 338, y: 302)
-        )
-        scarfBand.addCurve(
-            to: CGPoint(x: 386, y: 372),
-            controlPoint1: CGPoint(x: 412, y: 350),
-            controlPoint2: CGPoint(x: 396, y: 368)
-        )
-        scarfBand.addCurve(
-            to: CGPoint(x: 174, y: 362),
-            controlPoint1: CGPoint(x: 306, y: 396),
-            controlPoint2: CGPoint(x: 232, y: 392)
-        )
-        scarfBand.addCurve(
-            to: CGPoint(x: 154, y: 318),
-            controlPoint1: CGPoint(x: 158, y: 350),
-            controlPoint2: CGPoint(x: 148, y: 336)
-        )
-        scarfBand.close()
-        mirmirFill(
-            scarfBand,
-            colors: [scarfLight, scarf, UIColor(red: 0.30, green: 0.16, blue: 0.48, alpha: 1)],
-            start: CGPoint(x: 280, y: 310),
-            end: CGPoint(x: 280, y: 382),
-            in: cg
-        )
-        mirmirStroke(scarfBand, color: outline, width: 4, cg: cg)
-
-        for index in 0..<9 {
-            let rib = UIBezierPath()
-            let x = 178 + CGFloat(index) * 26
-            rib.move(to: CGPoint(x: x, y: 322))
-            rib.addQuadCurve(
-                to: CGPoint(x: x + 8, y: 372),
-                controlPoint: CGPoint(x: x - 2, y: 348)
+        if drawsScarf {
+            // Knitted scarf.
+            let scarfBand = UIBezierPath()
+            scarfBand.move(to: CGPoint(x: 154, y: 318))
+            scarfBand.addCurve(
+                to: CGPoint(x: 406, y: 326),
+                controlPoint1: CGPoint(x: 224, y: 300),
+                controlPoint2: CGPoint(x: 338, y: 302)
             )
-            mirmirStroke(rib, color: UIColor.white.withAlphaComponent(0.16), width: 2, cg: cg)
-        }
+            scarfBand.addCurve(
+                to: CGPoint(x: 386, y: 372),
+                controlPoint1: CGPoint(x: 412, y: 350),
+                controlPoint2: CGPoint(x: 396, y: 368)
+            )
+            scarfBand.addCurve(
+                to: CGPoint(x: 174, y: 362),
+                controlPoint1: CGPoint(x: 306, y: 396),
+                controlPoint2: CGPoint(x: 232, y: 392)
+            )
+            scarfBand.addCurve(
+                to: CGPoint(x: 154, y: 318),
+                controlPoint1: CGPoint(x: 158, y: 350),
+                controlPoint2: CGPoint(x: 148, y: 336)
+            )
+            scarfBand.close()
+            mirmirFill(
+                scarfBand,
+                colors: [scarfLight, scarf, UIColor(red: 0.30, green: 0.16, blue: 0.48, alpha: 1)],
+                start: CGPoint(x: 280, y: 310),
+                end: CGPoint(x: 280, y: 382),
+                in: cg
+            )
+            mirmirStroke(scarfBand, color: outline, width: 4, cg: cg)
 
-        let scarfTail = UIBezierPath(roundedRect: CGRect(x: 360, y: 356, width: 58, height: 142), cornerRadius: 24)
-        mirmirFill(
-            scarfTail,
-            colors: [scarfLight, scarf, UIColor(red: 0.30, green: 0.16, blue: 0.48, alpha: 1)],
-            start: CGPoint(x: 360, y: 356),
-            end: CGPoint(x: 420, y: 500),
-            in: cg
-        )
-        mirmirStroke(scarfTail, color: outline, width: 3.4, cg: cg)
-        for index in 0..<4 {
-            let fringe = UIBezierPath()
-            fringe.move(to: CGPoint(x: 370 + CGFloat(index) * 13, y: 496))
-            fringe.addLine(to: CGPoint(x: 368 + CGFloat(index) * 13, y: 524))
-            mirmirStroke(fringe, color: scarf, width: 6, cg: cg)
+            for index in 0..<9 {
+                let rib = UIBezierPath()
+                let x = 178 + CGFloat(index) * 26
+                rib.move(to: CGPoint(x: x, y: 322))
+                rib.addQuadCurve(
+                    to: CGPoint(x: x + 8, y: 372),
+                    controlPoint: CGPoint(x: x - 2, y: 348)
+                )
+                mirmirStroke(rib, color: UIColor.white.withAlphaComponent(0.16), width: 2, cg: cg)
+            }
+
+            let scarfTail = UIBezierPath(roundedRect: CGRect(x: 360, y: 356, width: 58, height: 142), cornerRadius: 24)
+            mirmirFill(
+                scarfTail,
+                colors: [scarfLight, scarf, UIColor(red: 0.30, green: 0.16, blue: 0.48, alpha: 1)],
+                start: CGPoint(x: 360, y: 356),
+                end: CGPoint(x: 420, y: 500),
+                in: cg
+            )
+            mirmirStroke(scarfTail, color: outline, width: 3.4, cg: cg)
+            for index in 0..<4 {
+                let fringe = UIBezierPath()
+                fringe.move(to: CGPoint(x: 370 + CGFloat(index) * 13, y: 496))
+                fringe.addLine(to: CGPoint(x: 368 + CGFloat(index) * 13, y: 524))
+                mirmirStroke(fringe, color: scarf, width: 6, cg: cg)
+            }
         }
 
         // Front paws.
@@ -13623,7 +13716,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         mirmirStroke(rim, color: UIColor.white.withAlphaComponent(0.26), width: 3, cg: cg)
     }
 
-    private func drawRunningMirmir(_ cg: CGContext) {
+    private func drawRunningMirmir(_ cg: CGContext, drawsScarf: Bool = false) {
         let outline = UIColor(red: 0.22, green: 0.13, blue: 0.09, alpha: 1)
         let cream = UIColor(red: 0.94, green: 0.85, blue: 0.70, alpha: 1)
         let creamLight = UIColor(red: 0.995, green: 0.95, blue: 0.86, alpha: 1)
@@ -13802,29 +13895,31 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         cg.addPath(nose.cgPath)
         cg.fillPath()
 
-        // Scarf around the neck, with a trailing end.
-        let scarfBand = UIBezierPath()
-        scarfBand.move(to: CGPoint(x: 456, y: 286))
-        scarfBand.addCurve(to: CGPoint(x: 520, y: 292), controlPoint1: CGPoint(x: 476, y: 266), controlPoint2: CGPoint(x: 504, y: 270))
-        scarfBand.addCurve(to: CGPoint(x: 512, y: 334), controlPoint1: CGPoint(x: 532, y: 312), controlPoint2: CGPoint(x: 524, y: 332))
-        scarfBand.addCurve(to: CGPoint(x: 448, y: 334), controlPoint1: CGPoint(x: 492, y: 352), controlPoint2: CGPoint(x: 464, y: 350))
-        scarfBand.addCurve(to: CGPoint(x: 456, y: 286), controlPoint1: CGPoint(x: 442, y: 318), controlPoint2: CGPoint(x: 446, y: 298))
-        scarfBand.close()
-        mirmirFill(scarfBand, colors: [scarfLight, scarf, UIColor(red: 0.30, green: 0.16, blue: 0.48, alpha: 1)], start: CGPoint(x: 480, y: 280), end: CGPoint(x: 480, y: 340), in: cg)
-        mirmirStroke(scarfBand, color: outline, width: 4, cg: cg)
+        if drawsScarf {
+            // Scarf around the neck, with a trailing end.
+            let scarfBand = UIBezierPath()
+            scarfBand.move(to: CGPoint(x: 456, y: 286))
+            scarfBand.addCurve(to: CGPoint(x: 520, y: 292), controlPoint1: CGPoint(x: 476, y: 266), controlPoint2: CGPoint(x: 504, y: 270))
+            scarfBand.addCurve(to: CGPoint(x: 512, y: 334), controlPoint1: CGPoint(x: 532, y: 312), controlPoint2: CGPoint(x: 524, y: 332))
+            scarfBand.addCurve(to: CGPoint(x: 448, y: 334), controlPoint1: CGPoint(x: 492, y: 352), controlPoint2: CGPoint(x: 464, y: 350))
+            scarfBand.addCurve(to: CGPoint(x: 456, y: 286), controlPoint1: CGPoint(x: 442, y: 318), controlPoint2: CGPoint(x: 446, y: 298))
+            scarfBand.close()
+            mirmirFill(scarfBand, colors: [scarfLight, scarf, UIColor(red: 0.30, green: 0.16, blue: 0.48, alpha: 1)], start: CGPoint(x: 480, y: 280), end: CGPoint(x: 480, y: 340), in: cg)
+            mirmirStroke(scarfBand, color: outline, width: 4, cg: cg)
 
-        let scarfTail = UIBezierPath()
-        scarfTail.move(to: CGPoint(x: 448, y: 304))
-        scarfTail.addCurve(to: CGPoint(x: 332, y: 254), controlPoint1: CGPoint(x: 396, y: 322), controlPoint2: CGPoint(x: 354, y: 300))
-        mirmirStroke(scarfTail, color: outline, width: 30, cg: cg)
-        mirmirStroke(scarfTail, color: scarf, width: 22, cg: cg)
-        mirmirStroke(scarfTail, color: scarfLight.withAlphaComponent(0.55), width: 6, cg: cg)
+            let scarfTail = UIBezierPath()
+            scarfTail.move(to: CGPoint(x: 448, y: 304))
+            scarfTail.addCurve(to: CGPoint(x: 332, y: 254), controlPoint1: CGPoint(x: 396, y: 322), controlPoint2: CGPoint(x: 354, y: 300))
+            mirmirStroke(scarfTail, color: outline, width: 30, cg: cg)
+            mirmirStroke(scarfTail, color: scarf, width: 22, cg: cg)
+            mirmirStroke(scarfTail, color: scarfLight.withAlphaComponent(0.55), width: 6, cg: cg)
 
-        for index in 0..<3 {
-            let fringe = UIBezierPath()
-            fringe.move(to: CGPoint(x: 340 + CGFloat(index) * 10, y: 260 + CGFloat(index) * 5))
-            fringe.addLine(to: CGPoint(x: 316 + CGFloat(index) * 12, y: 238 + CGFloat(index) * 7))
-            mirmirStroke(fringe, color: scarf, width: 6, cg: cg)
+            for index in 0..<3 {
+                let fringe = UIBezierPath()
+                fringe.move(to: CGPoint(x: 340 + CGFloat(index) * 10, y: 260 + CGFloat(index) * 5))
+                fringe.addLine(to: CGPoint(x: 316 + CGFloat(index) * 12, y: 238 + CGFloat(index) * 7))
+                mirmirStroke(fringe, color: scarf, width: 6, cg: cg)
+            }
         }
 
         // Whiskers.
@@ -13943,17 +14038,21 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
     private func mirmirGoalNode(
         includeCushion: Bool = true,
-        celebrating: Bool = true
+        celebrating: Bool = true,
+        wearsScarf: Bool = false
     ) -> SKNode {
         if let illustrated = mirmirSpriteNode(
             seated: true,
             includeCushion: includeCushion,
-            celebrating: celebrating
+            celebrating: celebrating,
+            wearsScarf: wearsScarf
         ) {
+            illustrated.name = "goal-mirmir"
             return illustrated
         }
 
         let cat = SKNode()
+        cat.name = "goal-mirmir"
 
         if includeCushion {
             let cushion = SKShapeNode(ellipseOf: CGSize(width: 166, height: 34))
@@ -14124,30 +14223,32 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             }
         }
 
-        let scarf = SKShapeNode(rectOf: CGSize(width: 94, height: 18), cornerRadius: 9)
-        scarf.position = CGPoint(x: 0, y: 108)
-        scarf.fillColor = YumakInk.scarfPurple
-        scarf.strokeColor = YumakInk.ink.withAlphaComponent(0.50)
-        scarf.lineWidth = 1.8
-        scarf.zPosition = 9
-        cat.addChild(scarf)
+        if wearsScarf {
+            let scarf = SKShapeNode(rectOf: CGSize(width: 94, height: 18), cornerRadius: 9)
+            scarf.position = CGPoint(x: 0, y: 108)
+            scarf.fillColor = YumakInk.scarfPurple
+            scarf.strokeColor = YumakInk.ink.withAlphaComponent(0.50)
+            scarf.lineWidth = 1.8
+            scarf.zPosition = 9
+            cat.addChild(scarf)
 
-        let scarfTail = SKShapeNode(rectOf: CGSize(width: 20, height: 52), cornerRadius: 8)
-        scarfTail.position = CGPoint(x: 39, y: 84)
-        scarfTail.zRotation = -0.18
-        scarfTail.fillColor = YumakInk.scarfPurple
-        scarfTail.strokeColor = YumakInk.ink.withAlphaComponent(0.50)
-        scarfTail.lineWidth = 1.8
-        scarfTail.zPosition = 8
-        cat.addChild(scarfTail)
+            let scarfTail = SKShapeNode(rectOf: CGSize(width: 20, height: 52), cornerRadius: 8)
+            scarfTail.position = CGPoint(x: 39, y: 84)
+            scarfTail.zRotation = -0.18
+            scarfTail.fillColor = YumakInk.scarfPurple
+            scarfTail.strokeColor = YumakInk.ink.withAlphaComponent(0.50)
+            scarfTail.lineWidth = 1.8
+            scarfTail.zPosition = 8
+            cat.addChild(scarfTail)
 
-        for index in 0..<3 {
-            let fringe = SKShapeNode(rectOf: CGSize(width: 2.2, height: 9), cornerRadius: 1.1)
-            fringe.position = CGPoint(x: 34 + CGFloat(index) * 6, y: 54 - CGFloat(index % 2) * 2)
-            fringe.fillColor = YumakInk.ink.withAlphaComponent(0.55)
-            fringe.strokeColor = .clear
-            fringe.zPosition = 8
-            cat.addChild(fringe)
+            for index in 0..<3 {
+                let fringe = SKShapeNode(rectOf: CGSize(width: 2.2, height: 9), cornerRadius: 1.1)
+                fringe.position = CGPoint(x: 34 + CGFloat(index) * 6, y: 54 - CGFloat(index % 2) * 2)
+                fringe.fillColor = YumakInk.ink.withAlphaComponent(0.55)
+                fringe.strokeColor = .clear
+                fringe.zPosition = 8
+                cat.addChild(fringe)
+            }
         }
 
         for side: CGFloat in [-1, 1] {
@@ -14312,7 +14413,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         visual.zPosition = 1
         visual.alpha = 1
         node.alpha = 1
-        node.isHidden = false
+        // The visible Yumak is rendered once in the top-level SwiftUI overlay
+        // so the SpriteKit copy can never double up or disappear. Physics still
+        // runs on this hidden node; only its rendering is disabled.
+        node.isHidden = true
         node.addChild(visual)
         visualNode = visual
 
@@ -14669,6 +14773,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         outline.lineCap = .round
         outline.fillColor = .clear
         outline.zPosition = 44
+        outline.isHidden = true
         worldLayer.addChild(outline)
         tailOutline = outline
 
@@ -14678,6 +14783,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         inner.lineCap = .round
         inner.fillColor = .clear
         inner.zPosition = 45
+        inner.isHidden = true
         worldLayer.addChild(inner)
         tailInner = inner
     }
@@ -15072,6 +15178,12 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
     // MARK: Runtime
 
+    override func didSimulatePhysics() {
+        // Update the SwiftUI Yumak after physics has moved the ball this frame,
+        // so the overlay and the world stay pixel-synchronised with no ghosting.
+        updateBallTracker()
+    }
+
     override func update(_ currentTime: TimeInterval) {
         guard ballNode != nil else { return }
         if lastUpdate == 0 { lastUpdate = currentTime }
@@ -15108,7 +15220,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         // hidden, never fully transparent, and never allowed to leave the
         // viewport. This protects against any state or camera edge case.
         if !didFail, !didComplete, !goalCaptureActive, !finaleStarted, deadTimer <= 0 {
-            ballNode.isHidden = false
+            ballNode.isHidden = true
             ballNode.alpha = 1
             if visualNode.alpha < 0.05 {
                 visualNode.alpha = 1
@@ -15954,21 +16066,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
     private func updateHudPlayer() {
         updateBallTracker()
-        guard let clone = hudPlayer, let ball = ballNode else { return }
-        let live = !didFail && deadTimer <= 0
-        clone.isHidden = !live
-        guard live else { return }
-        clone.position = CGPoint(
-            x: ball.position.x - cameraNode.position.x + worldLayer.position.x,
-            y: ball.position.y - cameraNode.position.y + worldLayer.position.y
-        )
-        clone.alpha = 1
-        clone.xScale = max(0.05, ball.xScale)
-        clone.yScale = max(0.05, ball.yScale)
-        clone.zRotation = ball.zRotation
-        hudPlayerFace?.xScale = max(0.25, squashX)
-        hudPlayerFace?.yScale = max(0.25, squashY)
-        hudPlayerFace?.zRotation = bodyNode?.zRotation ?? 0
     }
 
     private func updateShake(dt: CGFloat) {
@@ -16276,7 +16373,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         controls["control.skipTutorial"] = skip
         hudLayer.addChild(skip)
         tutorialSkip = skip
-        setupHudPlayerFallback()
     }
 
     private func updateTimerHUD() {
@@ -16817,6 +16913,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         pendingComplete = true
         completionDelay = 2.4
         hintChip?.alpha = 0
+        if let goalArt = worldLayer.childNode(withName: "goal")?.childNode(withName: "goal-art") {
+            goalArt.childNode(withName: "goal-mirmir")?.removeFromParent()
+            let cat = mirmirGoalNode(includeCushion: true, celebrating: true, wearsScarf: true)
+            goalArt.addChild(cat)
+        }
         showToast("Atkı iki kalbi bağladı")
         successHaptic()
         YumakAudio.shared.play("win")
@@ -18357,7 +18458,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         if ball.parent == nil {
             worldLayer.addChild(ball)
         }
-        ball.isHidden = false
+        ball.isHidden = true
         if ball.alpha < 0.99 {
             ball.alpha = 1
         }

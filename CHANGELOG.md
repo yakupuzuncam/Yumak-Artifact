@@ -9,6 +9,31 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.1.0] - 2026-12-16
+
+### Tek Yumak, değişen bölümler, temiz dil ve atkı hikâyesi
+
+- **Tek görünen Yumak:** SpriteKit içindeki top görseli ve HUD kopyası
+  gizlendi; fizik gizli düğümde çalışmaya devam ediyor. Görünen tek Yumak,
+  en üst SwiftUI katmanında çiziliyor ve `didSimulatePhysics` sonrasında her
+  karede güncellendiği için artık arkada ikinci bir Yumak/ghost oluşmuyor.
+- **Bölüm çeşitliliği ve zorluk eğrisi:** Sabit 42 hücrelik aynı final ve her
+  bölümde aynı sıradaki köprü kaldırıldı. Erken bölümler daha kısa ve sakin;
+  ilerledikçe final aktı uzuyor, tehlikeler/kıskaçlar/kelebekler artıyor.
+  Köprü üç farklı sırada (sonda, hemen başta, ortada), farklı boşluk
+  genişliği, platform genişliği ve hızıyla geliyor; final bölümünde
+  platformlar bölümün ritmine göre değişiyor. Kontrol noktası her bölümde
+  köprüden önce yerleştiriliyor.
+- **“Örgü” kelimesi kaldırıldı:** Bölüm adı **Yün Atölyesi**, günlük mod
+  **Günün Oyunu**, dev engel adı **Atölye Robotu** oldu; uygulama içinde
+  “örgü/örgüi” geçen metin kalmadı.
+- **Mırmır’ın atkısı:** Hikâye başında ve oyun boyunca Mırmır’ın boynunda atkı
+  yok. 50. bölüm sonundaki finalde Yumak atkıyı örer, Mırmır atkısına kavuşur
+  ve atkı boynunda görünür; final tamamlandıktan sonra ana ekran, yolculuk
+  kartı ve final görselinde de atkı boynunda kalır.
+- Bu sürüm 1.0.8’deki büyük/şeffaf kontrolleri ve önceki tüm düzeltmeleri
+  içerir.
+
 ## [1.0.9] - 2026-12-16
 
 ### SwiftUI katmanında garantili Yumak
@@ -21,7 +46,7 @@ zaman artmalıdır.
   SpriteKit çizim kenar durumları Yumak’ı gizleyemiyor.
 - **Ekran içinde garanti:** Katman konumu ekran kenarlarına kenetleniyor;
   kamera veya dünya koordinatı ne olursa olsun Yumak ekranın içinde kalıyor.
-  Hata kartı, mola ve bitiş ekranında gizleniyor; Ustalık Turu ve Günün Dikişi
+  Hata kartı, mola ve bitiş ekranında gizleniyor; Ustalık Turu ve Günün Oyunu
   dahil tüm bölümlerde aynı şekilde çalışıyor.
 - Bu sürüm ayrıca 1.0.8’deki büyük/şeffaf kontrolleri (76 / 96 / 58 pt) ve
   önceki tüm düzeltmeleri içerir.
@@ -48,11 +73,11 @@ zaman artmalıdır.
 - **Ana ekran:** Sağ sütun üst sağdaki gezinme çubuğuyla (Bölümler / Yumak /
   Hikâye / Nasıl? / Ayarlar) aynı genişlikte; sol “Kendi yolunu ör.” paneli
   kalan alanı alıyor. Yolculuk / Mırmır’ın Dünyaları kartı büyütülmüş yatay
-  düzende, altında aynı genişlikte Günün Dikişi kartı var.
+  düzende, altında aynı genişlikte Günün Oyunu kartı var.
 - **Türkçe karakterler:** Bozulan “Mırmır’ın Dünyaları” ve “50 BÖLÜM”
   metinleri düzeltildi; tüm kaynak dosya bozuk karakter taramasından geçti.
 - **Yumak görünürlüğü:** HUD katmanındaki ekran-uzaylı Yumak kopyası tüm
-  bölümlerde, Ustalık Turu’nda ve Günün Dikişi’nde görünür; bitişte sepete
+  bölümlerde, Ustalık Turu’nda ve Günün Oyunu’nde görünür; bitişte sepete
   kadar topu takip eder, ölçek/dönüşünü eşitler, HUD çiplerinin altında kalır.
   Tüm 50 bölümün başlangıç noktası, zemini ve bitişi statik olarak doğrulandı.
 - **Kelebekler:** Tüm bölümlerde tek `makeButterflyNode` çizimi; yün sargılı ve
@@ -82,7 +107,7 @@ zaman artmalıdır.
   panelle aynı yükseklikte. Sağ tarafta **Yolculuk / Mırmır’ın Dünyaları**
   kartı büyütülüp yatay düzene alındı; solda başlık, atkı ilerlemesi ve taç
   sayacı, sağda animasyonlu Mırmır/Yumak sahnesi var. Altında aynı genişlikte
-  **Günün Dikişi** kartı duruyor. Yükseklikler 568×320 dahil tüm ekranlara göre
+  **Günün Oyunu** kartı duruyor. Yükseklikler 568×320 dahil tüm ekranlara göre
   hesaplanıyor; yeni metinlerin Türkçe karakterleri düzeltildi.
 - **Yumak ekran-uzaylı kopya:** HUD katmanındaki yedek Yumak artık bitiş
   anında sepete kadar takip ediyor, ölçek/dönüşünü dünya topuyla eşitliyor ve
@@ -100,9 +125,9 @@ zaman artmalıdır.
   yerine bölümlerde toplanan iki ilmekli, altın düğümlü yün bağının aynısı
   çizildi. Rehberdeki “Yün topla” görseli de aynı yün bağlarını gösteriyor.
 - **Ana ekran dengelendi:** Soldaki “Kendi yolunu ör.” bölümü cam panele
-  alındı; Yolculuk / Mırmır’ın Dünyaları animasyonu ve Günün Dikişi kartı aynı
+  alındı; Yolculuk / Mırmır’ın Dünyaları animasyonu ve Günün Oyunu kartı aynı
   genişlikte, aynı köşe yarıçapında ve aynı yükseklikte iki komşu kart oldu.
-  Günün Dikişi artık tam boy, ışıltılı bir kart; yükseklikler ekrana göre
+  Günün Oyunu artık tam boy, ışıltılı bir kart; yükseklikler ekrana göre
   hesaplanıyor.
 - **“Meydan Okuma” yerine “Ustalık Turu”:** Ad, ana ekran düğmesinde, rehber
   kartında, bölüm girişinde, ipuçlarında, mekanizma tabelasında, bitiş
@@ -114,9 +139,9 @@ zaman artmalıdır.
   çalışan kontrol artık görünürlük, saydamlık, katman ve kamera sınırlarını
   birlikte onarıyor. Rehberde ustalık turu kartında Yumak görünür.
 - **Bölüm içi tasarım iyileştirildi:** Oyun alanının arkasına bölüm tonuna
-  uygun, kenarları yumuşak sakinleştirme bandı; zemin hattına dikişli vurgu ve
+  uygun, kenarları yumuşak sakinleştirme bandı; zemin hattına ilmekli vurgu ve
   ufuk çizgisi eklendi. Arka plan iplikleri artık oyunun önüne geçmiyor.
-  Zorunlu köprü platformu altın üst şerit, fener direkleri ve dikiş deseniyle
+  Zorunlu köprü platformu altın üst şerit, fener direkleri ve örgü deseniyle
   yeniden çizildi; yaklaşırken “HAREKETLİ KÖPRÜ” tabelası görünüyor.
 
 ## [1.0.4] - 2026-12-15
@@ -141,7 +166,7 @@ zaman artmalıdır.
   tutuyor; top ekran dışına çıkarsa kamera anında geri getiriyor. Açık
   dünyalarda koyu disk + açık/koyu çift halka, koyu makine dünyasında ise
   güçlü açık halka kullanılıyor; Gece skin’i dahil her top net okunuyor.
-- **Günün dikişi düzeltmeleri:** Günün bölümü artık gün içinde ilerleme
+- **Günün oyunu düzeltmeleri:** Günün bölümü artık gün içinde ilerleme
   açtıkça değişmiyor; gün seçimi kalıcı olarak saklanıyor. Günlük koşu
   sonucunda seçilen bölüm ve gün kaydediliyor; “Bölümler”e dönünce günlük
   mod bayrağı sıfırlanıyor.
@@ -229,7 +254,7 @@ zaman artmalıdır.
   kontrast halkaları da gizleniyor.
 - **Yumak seçimi:** “Bu yumakla oyna” artık atölyeye dönmek yerine doğrudan
   sıradaki bölümü başlatıyor.
-- **Sonuç:** Günün dikişi başarı/başarısızlık satırı kompakt ekranlarda da
+- **Sonuç:** Günün oyunu başarı/başarısızlık satırı kompakt ekranlarda da
   gösteriliyor; “Tekrar oyna” ve paylaş dokunma alanları büyütüldü.
 - **Hareket azaltma:** Sayfa geçişleri, bölüm kaydırma, ana ekran kahramanı,
   sonuç kutlaması, hikâye geçişleri ve arka plan sürüklenmeleri Reduce Motion
@@ -370,7 +395,7 @@ zaman artmalıdır.
 ### Değişti
 
 - **Tek kanatlı paraşüt:** Üç panelli görünüm kaldırıldı. Tek parça mor
-  kanat, altın dikiş ve daha net iplerle sadeleşti; bir kez ZIPLA ile açılma
+  kanat, altın örgü ve daha net iplerle sadeleşti; bir kez ZIPLA ile açılma
   ve inişe kadar açık kalma korundu.
 - **İp Gücü görünür oldu:** Yumak’ın üzerinde iki parçalı güç göstergesi
   beliriyor. İlk yünde bir parça dolar; ikinci yünde büyük “İp Gücü” afişi,
@@ -509,7 +534,7 @@ zaman artmalıdır.
 
 ### Değişti
 
-- **İpek kozası:** Sedef gövdeli, katmanlı ipek, altın dikiş, kanat
+- **İpek kozası:** Sedef gövdeli, katmanlı ipek, altın örgü, kanat
   penceresi ve minimal lavanta kurdeleli ince ipek kozası.
 - **Bölüm sonu sepeti:** Arkada ışıklı portal, asılı “DOKUMA” tabelası,
   kurdeleli sap, yan fiyonklar ve sepet çevresinde dönen renkli yün
@@ -535,9 +560,9 @@ zaman artmalıdır.
 ### Değişti
 
 - **Koza yeniden tasarlandı:** Kalın halkalı civciv/kozadan çok daha ince bir
-  **ipek kozası**: sedef gövde, katmanlı ipek, altın dikiş çizgisi, yarı
+  **ipek kozası**: sedef gövde, katmanlı ipek, altın örgü çizgisi, yarı
   saydam kanat penceresi, minimal lavanta kurdele ve ince antenler. Üstüne
-  atlayınca kozanın dikişi açılıyor ve güve uçuyor.
+  atlayınca kozanın örgüi açılıyor ve güve uçuyor.
 - **Güvenli yerleşim:** Doğum noktası ve sepet çevresindeki iğne/düşman/yay
   temizliği ile platform altına bakan yaylar otomatik ayıklanıyor; her
   mekanik daha okunaklı ve adil yerlerde duruyor.
@@ -642,7 +667,7 @@ zaman artmalıdır.
 - **Oyun içi dünyalar:** Dünyaya göre atölye pencereleri/rafları, sera ve
   bahçe, makara katmanları, çatı/makine siluetleri ve balon gökyüzü eklendi.
   Eski genel siluet katmanı kaldırıldı.
-- **Platform tasarımı:** Bölüm dünyasına göre dikiş yamaları, düğme delikleri,
+- **Platform tasarımı:** Bölüm dünyasına göre örgü yamaları, düğme delikleri,
   iplik bantları, perçinler ve bulut pufları eklendi.
 - **Ana ekran:** Kayma yapan dönen ışınlar kaldırıldı; sabit yörünge
   parıltıları ve nefes alan altın halka getirildi.
@@ -814,7 +839,7 @@ zaman artmalıdır.
   animasyonu. Dokunarak geçilebiliyor; hareket azaltma açıksa atlanıyor.
 - **Sayfa geçişleri:** Ana ekran, bölümler, seçim ve bitiş ekranları arasında
   yumuşak fade/scale geçişi.
-- **Ana ekran vitrini:** Günün Dikişi kartı gradyan poster oldu; arka planda
+- **Ana ekran vitrini:** Günün Oyunu kartı gradyan poster oldu; arka planda
   yüzen iplik ışıkları ve kart üzerinde yavaş bir ışık süpürmesi var.
 - **Yeni özellik rozeti:** Ana ekranda “Yün Paraşütü + Meydan Okuma” etiketi.
 - **Paraşüt görevi:** Paraşütlü bölümlerde kesintisiz süzülmek bonus açıyor.
@@ -838,7 +863,7 @@ zaman artmalıdır.
 - **Oyun içi arka planlar baştan yazıldı:** Atölye fotoğrafı/penceresi
   kaldırıldı. Yerine dünya renkli modern kemer, güneş halkası, ipek
   şeritler, makara/düğme çiçeği/dişli/balon siluetleri ve çelenkler geldi.
-- **Ana ekran:** Günün Dikişi kartı mor-teal gradyanlı bir postere dönüştü;
+- **Ana ekran:** Günün Oyunu kartı mor-teal gradyanlı bir postere dönüştü;
   arka planda yüzen iplik ışıkları ve “Yeni: Yün Paraşütü + Meydan Okuma”
   rozeti var.
 - **Lavanta civcivleri artık uçuyor:** Kanat çırpıyor, iplik izi bırakıyor ve
@@ -865,7 +890,7 @@ zaman artmalıdır.
   ve kaçış/salıncak/paraşüt/meydan okuma rozetleri var.
 - **Daha okunaklı bölüm satırları:** Dünya renkli sütun başlıkları, ince
   ilerleme çubukları ve mevcut bölüm için vurgulu satır.
-- **Arka plan siluetleri:** Dikiş Odası’na makaralar ve bulutlar, Düğmeler
+- **Arka plan siluetleri:** Yün Atölyesi’na makaralar ve bulutlar, Düğmeler
   Diyarı’na düğme çiçekleri, İplik Fabrikası’na makara kuleleri, Dev Makine’ye
   dişliler ve yıldızlar, Büyük Sepet’e balonlar eklendi.
 - **Oyun şeridi ayrımı:** Arka plan siluetleri ve süsler yumuşak bir perdeyle
@@ -979,7 +1004,7 @@ zaman artmalıdır.
 - **Düğme Golemi yerine Düğme Örümceği:** Üç üst üste düğmeden oluşan yığın
   gitti; yerine ipek bacaklı, iğne antenli ve dokuma ağlı **Düğme Örümceği**
   geldi.
-- Dikiş Odası bölümlerinde düz çizilmiş atölye dekoru yerine illüstratif
+- Yün Atölyesi bölümlerinde düz çizilmiş atölye dekoru yerine illüstratif
   atölye arka planı kullanılıyor; Yumak'ın çevresine ince bir ışık halkası
   eklendi. Amaç karakterin arka planla karışmaması.
 
@@ -996,7 +1021,7 @@ zaman artmalıdır.
 
 ### Değişti
 
-- Dikiş Odası arka planına düşük opaklıkta illüstratif atölye katmanı eklendi.
+- Yün Atölyesi arka planına düşük opaklıkta illüstratif atölye katmanı eklendi.
 - Sert inişlerde darbe hızına göre toz, kısa halka ve hafif dokunsal geri
   bildirim eklendi.
 
@@ -1004,7 +1029,7 @@ zaman artmalıdır.
 
 ### Değişti
 
-- **Atölye arka planı:** Dikiş Odası bölümlerinde, mevcut çizilmiş dekorun
+- **Atölye arka planı:** Yün Atölyesi bölümlerinde, mevcut çizilmiş dekorun
   arkasına yumuşak bir illüstratif atölye katmanı eklendi. Amaç oyunun
   cream/teal paletini bozmadan derinlik ve sıcaklık vermek.
 - **İniş hissi:** Sert inişlerde toz miktarı darbe hızına göre ölçekleniyor,
@@ -1037,9 +1062,9 @@ zaman artmalıdır.
 ### Eklendi
 
 - **Beş dünyalık kampanya:** 25 bölüm; her dünyada dört parkur ve bir boss
-  bölümü. Dikiş Odası, Düğmeler Diyarı, İplik Fabrikası, Dev Makine ve Büyük
+  bölümü. Yün Atölyesi, Düğmeler Diyarı, İplik Fabrikası, Dev Makine ve Büyük
   Sepet.
-- **Dört boss:** Dev Makas, Dev Düğme Golemi, Makara Canavarı ve Dikiş
+- **Dört boss:** Dev Makas, Dev Düğme Golemi, Makara Canavarı ve Örgü
   Makinesi Robotu. Her boss üç mekanizma etkinleştirilerek durduruluyor;
   mekanizmalar tamamlanana kadar sepet açılmıyor.
 - **Final sinematiği:** Mırmır ile Final bölümünden sonra üç aşamalı kapanış:
@@ -1183,7 +1208,7 @@ zaman artmalıdır.
 
 - **Ana ekran baştan tasarlandı:** koyu teal atmosfer, yumuşak ışık küreleri,
   iplik çizgileri, cam kartlar, büyük serif başlık ve üst navigasyon.
-- Atkı ilerlemesi, yıldız/dokuma/onarım metrikleri ve Günün Dikişi tek ve
+- Atkı ilerlemesi, yıldız/dokuma/onarım metrikleri ve Günün Oyunu tek ve
   sade bir akışta toplandı.
 - **Nasıl oynanır?** ekranı dört görselli mini sahneyle yenilendi:
   yuvarla/zıpla, yün topla, iplik civcivini çöz, bayrak ve sepet.
@@ -1324,7 +1349,7 @@ zaman artmalıdır.
 ### Eklendi
 
 - Sevilen kedi kulaklı mint yün yumağı logosu geri getirildi; mint gradyan,
-  lavanta atkı, altın atkı düğmesi ve ince dikiş halkasıyla rafine edildi. Yeni
+  lavanta atkı, altın atkı düğmesi ve ince örgü halkasıyla rafine edildi. Yeni
   ikon, splash, BrandMark ve mağaza tanıtım görseli.
 - Atölye dokuması: ana menüde dokuma ilerlemesi, duvar tezgâhı ve 30 gizli
   dokuma ipiyle renklenen yeni meta hedef.
@@ -1359,10 +1384,10 @@ zaman artmalıdır.
 
 - Üç bölüm grubunda toplam 30 bölüm: Atölye, Bahçe ve Çatı.
 - Altı yeni bölüm: İkinci İlmek, Düğüm Atölyesi, Gizli Bahçe, Sarmaşık Yolu,
-  Fener Nöbeti ve Gece Dikişi.
+  Fener Nöbeti ve Gece Örgüi.
 - Final bölümü için uyanan, atkılı Mırmır çizimi; minder, sallanan pati ve
   kalp animasyonu.
-- Final sonuç ekranında dikişli kart, güneş ışınları ve yeni Mırmır portresi.
+- Final sonuç ekranında ilmekli kart, güneş ışınları ve yeni Mırmır portresi.
 - Uygulama içi ayarlarda sürüm ve build numarası.
 - `version.json`, sürüm senkron script'i, changelog ve CI build numarası.
 
@@ -1389,5 +1414,5 @@ zaman artmalıdır.
 ### Eklendi
 
 - İlk iPhone sürümü: 24 bölüm, üç yıldız hedefi, renkli ipler, sökükler,
-  otomatik checkpoint, günün dikişi, top görünümleri ve atkı ilerlemesi.
+  otomatik checkpoint, günün oyunu, top görünümleri ve atkı ilerlemesi.
 - Marka ikonu, splash ve mağaza kiti.
