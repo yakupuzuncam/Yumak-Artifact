@@ -9,6 +9,38 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.4.0] - 2026-12-16
+
+### Bölüm Kimliği: 50 bölümün her biri kendi yıldızı, gökyüzünde görsel sürprizler
+
+- **Her bölüme zorunlu bir imza mekanik:** 50 bölüm baştan yazıldı; artık her
+  bölüm “yay → köprü → tehlike” iskeletini tekrarlamıyor. Klasik koşu (1), iğne
+  koridoru + tek köprü (2), asansör hazinesi + H4 gökyüzü tahtası (3), makas
+  slalomu + yay (4), çift yaylı gökyüzü yolu (5), salıncak feribotu + ada (6),
+  fırtına denemesi (7), iki katlı tahta yol (8), asansör + köprü kaçışı (9) gibi
+  her bölümün kendi ritmi var.
+- **Tekrar ciddi biçimde azaldı:** Yay bulunan bölüm sayısı 45’ten 25’e, toplam
+  yay hücresi 51’den 32’ye, hareketli platform sayısı 47’den 40’a indi. 18 normal
+  bölümde hiç hareketli platform yok. 25 bölümde yay, 21’inde köprü, 15’inde
+  asansör, 12’sinde salıncak, 4’ünde çift yay var; 33 bölümde yükseltilmiş tahta
+  yolları kullanılıyor. Normal bölümler 50–101 karo ve 9–18 yün (boss arenaları
+  46–52 karo, 7–8 yün) içeriyor.
+- **Yeni kimlikler:** Dünya 2’de 8 kelebekli festival (14), 12 karo salıncaklı
+  feribot (15) ve çift köprü (11); Dünya 3’te üçlü tahta tünel (22), çift hızlı
+  köprü (24), boşluk üstünde salıncak kestirmesi (29); Dünya 4’te zıplayan tepe
+  sırası (35), çift yaylı gökyüzü hattı (36) ve saf tehlike koridoru (39); Dünya
+  5’te dokuz kelebekli festival (45), salıncak feribotu (46), çift yay koşusu (48)
+  ve Mırmır finali (50) öne çıkıyor.
+- **Gökyüzünde görsel sürprizler:** Yeni `addLevelSurprise()` sistemiyle her
+  bölümün gökyüzüne sekiz dekor ailesinden biri geliyor: renkli bayrak flamaları,
+  dönen rüzgâr gülleri, sarkan yıldız fenerleri, düğme çiçekleri, halkalı yün
+  gezegenleri, süzülen bulut kümeleri ve dalgalanan gökyüzü kurdeleleri. Hepsi
+  oynanışın arkasında, çarpışmasız ve okunurluğu bozmadan hareket ediyor.
+- **Stabilite korundu:** Altı boş ada, yaylı platoda tehlike, sabit olmayan
+  kamera ve kontrolsüz yay davranışı yok. 50/50 bölüm doğrulayıcıdan **hatasız
+  ve uyarısız** geçti; 32 yay hücresinin tamamı güvenli zemine indi; süzülme
+  bölümleri gerçekten paraşüt istiyor. Ayrıntılı harita: `design/level-map.md`.
+
 ## [1.3.2] - 2026-12-16
 
 ### Klasik Yumak, makas görünümü, HUD ferahlığı, bölüm ekranı ve hikâye düzeltmeleri
