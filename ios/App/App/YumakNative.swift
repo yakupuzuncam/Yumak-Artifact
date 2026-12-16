@@ -9286,14 +9286,14 @@ private struct YumakGameView: View {
             scene.isPaused = true
         } label: {
             Image(systemName: "pause.fill")
-                .font(.system(size: 19, weight: .black))
-                .foregroundColor(YumakPalette.paper)
-                .frame(width: 54, height: 54)
-                .background(Circle().fill(YumakPalette.ink.opacity(0.42)))
+                .font(.system(size: 20, weight: .black))
+                .foregroundColor(YumakPalette.paper.opacity(0.94))
+                .frame(width: 58, height: 58)
+                .background(Circle().fill(YumakPalette.ink.opacity(0.30)))
                 .overlay(
                     Circle().strokeBorder(
-                        YumakPalette.paper.opacity(0.58),
-                        lineWidth: 1.6
+                        YumakPalette.paper.opacity(0.48),
+                        lineWidth: 1.4
                     )
                 )
                 .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
@@ -9331,7 +9331,7 @@ private struct YumakTouchControls: View {
             }
             .padding(.leading, 16 + safe.left)
             .padding(.trailing, 16 + safe.right)
-            .padding(.bottom, 4 + safe.bottom)
+            .padding(.bottom, 6 + safe.bottom)
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .bottom)
         }
         .ignoresSafeArea()
@@ -9346,22 +9346,22 @@ private struct YumakTouchControls: View {
     }
 
     private var directionPads: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             YumakControlPad(
                 symbol: "chevron.left",
                 label: nil,
-                fill: YumakPalette.ink.opacity(0.46),
-                tint: YumakPalette.paper.opacity(0.86),
-                size: 64,
+                fill: YumakPalette.ink.opacity(0.30),
+                tint: YumakPalette.paper.opacity(0.82),
+                size: 76,
                 pressed: feedback.left
             )
             .accessibilityLabel("Sola git")
             YumakControlPad(
                 symbol: "chevron.right",
                 label: nil,
-                fill: YumakPalette.ink.opacity(0.46),
-                tint: YumakPalette.paper.opacity(0.86),
-                size: 64,
+                fill: YumakPalette.ink.opacity(0.30),
+                tint: YumakPalette.paper.opacity(0.82),
+                size: 76,
                 pressed: feedback.right
             )
             .accessibilityLabel("Sağa git")
@@ -9372,9 +9372,9 @@ private struct YumakTouchControls: View {
         YumakControlPad(
             symbol: "arrow.up",
             label: "ZIPLA",
-            fill: YumakPalette.gold.opacity(0.68),
+            fill: YumakPalette.gold.opacity(0.50),
             tint: YumakPalette.ink,
-            size: 80,
+            size: 96,
             pressed: feedback.jump,
             glideHint: glideLevel
         )
@@ -9396,13 +9396,18 @@ private struct YumakControlPad: View {
                 .fill(fill)
                 .overlay(
                     Circle().strokeBorder(
-                        tint.opacity(pressed ? 0.95 : 0.66),
-                        lineWidth: pressed ? 3 : 2
+                        tint.opacity(pressed ? 0.92 : 0.52),
+                        lineWidth: pressed ? 2.8 : 1.8
                     )
+                )
+                .overlay(
+                    Circle()
+                        .strokeBorder(Color.white.opacity(pressed ? 0.24 : 0.12), lineWidth: 1)
+                        .padding(4)
                 )
                 .brightness(pressed ? 0.06 : 0)
                 .shadow(
-                    color: .black.opacity(pressed ? 0.12 : 0.20),
+                    color: .black.opacity(pressed ? 0.10 : 0.16),
                     radius: pressed ? 3 : 7,
                     y: pressed ? 1 : 3
                 )
@@ -9529,7 +9534,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private var titleLabel: SKLabelNode?
     private let hudChipHeight: CGFloat = 36
     private let hudTitleWidth: CGFloat = 190
-    private let hudLivesWidth: CGFloat = 122
+    private let hudLivesWidth: CGFloat = 118
     private let hudYarnWidth: CGFloat = 86
     private let hudTimerWidth: CGFloat = 58
     private let hudChipGap: CGFloat = 4
@@ -15990,7 +15995,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         for index in 0..<3 {
             let heart = SKShapeNode(path: heartPath(radius: 10))
-            heart.position = CGPoint(x: -31 + CGFloat(index) * 31, y: -0.5)
+            heart.position = CGPoint(x: -29 + CGFloat(index) * 29, y: -0.5)
             heart.fillColor = YumakInk.rose
             heart.strokeColor = YumakInk.white.withAlphaComponent(0.88)
             heart.lineWidth = 1.6
@@ -16283,7 +16288,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         titleChip?.position = CGPoint(x: titleLeft + hudTitleWidth / 2, y: topY)
         livesChip?.position = CGPoint(x: 0, y: topY)
 
-        let pauseLeftEdge = width / 2 - (12 + 54) - safeInsets.right
+        let pauseLeftEdge = width / 2 - (12 + 58) - safeInsets.right
         let statsRightEdge = pauseLeftEdge - 8
         let statsWidth = hudYarnWidth + hudChipGap + hudTimerWidth
         let preferredStatsLeft = statsRightEdge - statsWidth
@@ -18486,9 +18491,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         // circle around the LEFT arrow also covered the left half of the RIGHT
         // arrow, so pressing the right arrow often registered as "left".
         let sidePadding: CGFloat = 16
-        let jumpSize: CGFloat = 80
-        let directionSize: CGFloat = 64
-        let gap: CGFloat = 8
+        let jumpSize: CGFloat = 96
+        let directionSize: CGFloat = 76
+        let gap: CGFloat = 10
         let jumpCenterX = leftHanded
             ? -halfWidth + sidePadding + safeInsets.left + jumpSize / 2
             : halfWidth - sidePadding - safeInsets.right - jumpSize / 2
@@ -18497,7 +18502,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             : -halfWidth + sidePadding + safeInsets.left
         let leftCenterX = directionsStart + directionSize / 2
         let rightCenterX = directionsStart + directionSize + gap + directionSize / 2
-        let jumpCenterY = -halfHeight + 4 + safeInsets.bottom + jumpSize / 2
+        let jumpCenterY = -halfHeight + 6 + safeInsets.bottom + jumpSize / 2
 
         func withinJump(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat) -> Bool {
             let dx = point.x - x
@@ -18505,7 +18510,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             return dx * dx + dy * dy <= radius * radius
         }
 
-        if withinJump(jumpCenterX, jumpCenterY, 80) { return "control.jump" }
+        if withinJump(jumpCenterX, jumpCenterY, 96) { return "control.jump" }
 
         let directionMidX = (leftCenterX + rightCenterX) / 2
         if leftHanded {

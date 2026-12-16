@@ -9,6 +9,21 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.0.8] - 2026-12-16
+
+### Daha büyük ve daha şeffaf kontroller
+
+- **Oyun içi pedler:** Sol/sağ yön okları 64 → **76 pt**, zıpla düğmesi 80 →
+  **96 pt**, duraklat 54 → **58 pt**.
+- **Daha şeffaf dolgular:** Yön pedleri koyu mürekkep %46 → **%30**, zıpla
+  altın %68 → **%50**, duraklat %42 → **%30**; kenarlıklar ve gölgeler
+  yumuşatıldı, içeride ince cam parlaması eklendi.
+- **Dokunma alanları:** Görünmeyen ekran-altı yedek dokunma bölgeleri de yeni
+  boyutlara (76 / 96 / 10 pt boşluk, 6 pt alt pay) göre güncellendi.
+- Bu sürüm ayrıca 1.0.6/1.0.7’deki Yumak HUD kopyası, tek tip kelebek ve sağ
+  panel düzeltmelerini içerir; önceki mirror commit’leri push edilmediği için
+  telefonda hâlâ eski sürüm görünüyor olabilir.
+
 ## [1.0.7] - 2026-12-16
 
 ### Yayın sürümü: sağ panel hizası, Türkçe metinler ve Yumak güvencesi
