@@ -9,6 +9,37 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.3.1] - 2026-12-16
+
+### Oynanış stabilizasyonu: görünür Yumak, sabit kamera, güvenli yaylar
+
+- **Yumak artık gerçekten görünür ve sade:** Varsayılan Yumak tamamen yerel
+  şekillerle yeniden çizildi: tek parlak renkli gövde, ince tek kenarlık, yumuşak
+  parlama, yün bandı ve iki gözlü gülen yüz. Dış görsel dosyaya bağımlılık yok.
+  Gövde her zaman dünyanın en üstünde; her canlı karede görünürlük zorlanıyor.
+- **Kalın çemberler kaldırıldı:** Yumak’ın etrafındaki koyu arka disk, çift kalın
+  çerçeve, altın konum halkası ve ekstra ışıma katmanları tamamen silindi.
+  Yalnızca gövdenin ince kenarlığı ve başlangıçta bir kez beliren kısa süreli
+  başlangıç işareti kaldı. Koruma halkası ve hız halkası da inceltildi.
+- **Zemin artık kaybolmuyor:** Kamera dikeyde zıplamıyor veya yukarı kaymıyor.
+  Telefonda dünya hafifçe uzaklaştırılarak tüm oyun yüksekliği (zemin, H3/H4
+  yolları ve zıplamaları) ekrana sığdırılıyor; kamera yalnızca yatayda takip
+  ediyor. Yüksel, zıpla veya asansöre bin; zemin her zaman ekranda kalıyor.
+- **Yay (trambolin) sorunu bitti:** Yay artık çarpışan bir engel değil, sensör.
+  Yumak yaya takılmıyor, kaymıyor; yay onu tek seferde ileri (solda basılıysa
+  sola) 360 pt/sn yatay ve 1080 pt/sn dikey hızla fırlatıyor. Yerinde tekrar tekrar
+  zıplama döngüsü yok. 51 yay hücresinin tamamı için gerçek yörünge simüle edildi;
+  hepsi güvenli platoya/tahtaya indi. Yay platolarındaki tehlikeler kaldırıldı.
+- **Bölümler sadeleştirildi ve güvenli hale getirildi:** Hareketli platform sayısı
+  80’den 47’ye indirildi; normal bölümlerde en fazla bir, ustalık turlarında iki
+  hareketli platform var. Fazla köprüler/asansörler güvenli düzlüğe çevrildi,
+  asansördeki gizli ipler düzlükte erişilebilir kaldı. 24 adet “altı boş” ada
+  kaldırıldı; yükseltilmiş tahtaların altında artık zemin var. H4 gizli ipleri
+  HUD rafının altında kalmaması için bir karo indirildi.
+- **Doğrulama:** 50/50 bölüm hatasız ve uyarısız geçti; Swift verisi birebir
+  eşleşiyor, `swiftc -parse` temiz, sürüm ve kod hijyeni kontrolleri tamam.
+  Ayrıntılı bölüm haritası: `design/level-map.md`.
+
 ## [1.3.0] - 2026-12-16
 
 ### Görünür Yumak, baştan tasarlanan dinamik 50 bölüm ve HUD cilası
