@@ -16051,7 +16051,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             ballTracker?.visible = false
             return
         }
-        let live = !didFail && deadTimer <= 0 && !didComplete
+        // Keep the visible Yumak on screen through the basket capture and the
+        // completion celebration; hide it only while falling/failed. The
+        // SpriteKit copy is always hidden, so hiding here would leave the
+        // basket empty during the 3-second finish beat.
+        let live = !didFail && deadTimer <= 0
         tracker.visible = live
         guard live else { return }
         let w = max(1, size.width)

@@ -17,6 +17,8 @@ zaman artmalıdır.
   gizlendi; fizik gizli düğümde çalışmaya devam ediyor. Görünen tek Yumak,
   en üst SwiftUI katmanında çiziliyor ve `didSimulatePhysics` sonrasında her
   karede güncellendiği için artık arkada ikinci bir Yumak/ghost oluşmuyor.
+  Yumak bitiş sepetine girerken ve bölüm kutlaması boyunca görünür kalıyor;
+  yalnızca düşerken/hata anında gizleniyor.
 - **Bölüm çeşitliliği ve zorluk eğrisi:** Sabit 42 hücrelik aynı final ve her
   bölümde aynı sıradaki köprü kaldırıldı. Erken bölümler daha kısa ve sakin;
   ilerledikçe final aktı uzuyor, tehlikeler/kıskaçlar/kelebekler artıyor.
