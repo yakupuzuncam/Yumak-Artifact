@@ -9,6 +9,26 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.0.7] - 2026-12-16
+
+### Yayın sürümü: sağ panel hizası, Türkçe metinler ve Yumak güvencesi
+
+- **Ana ekran:** Sağ sütun üst sağdaki gezinme çubuğuyla (Bölümler / Yumak /
+  Hikâye / Nasıl? / Ayarlar) aynı genişlikte; sol “Kendi yolunu ör.” paneli
+  kalan alanı alıyor. Yolculuk / Mırmır’ın Dünyaları kartı büyütülmüş yatay
+  düzende, altında aynı genişlikte Günün Dikişi kartı var.
+- **Türkçe karakterler:** Bozulan “Mırmır’ın Dünyaları” ve “50 BÖLÜM”
+  metinleri düzeltildi; tüm kaynak dosya bozuk karakter taramasından geçti.
+- **Yumak görünürlüğü:** HUD katmanındaki ekran-uzaylı Yumak kopyası tüm
+  bölümlerde, Ustalık Turu’nda ve Günün Dikişi’nde görünür; bitişte sepete
+  kadar topu takip eder, ölçek/dönüşünü eşitler, HUD çiplerinin altında kalır.
+  Tüm 50 bölümün başlangıç noktası, zemini ve bitişi statik olarak doğrulandı.
+- **Kelebekler:** Tüm bölümlerde tek `makeButterflyNode` çizimi; yün sargılı ve
+  özgür kelebekler aynı tasarım ve boyutta; küçük dekoratif arka plan
+  kelebekleri kaldırıldı.
+- **Build yönetimi:** Önceki 1.0.6 build 59 ve 60 hiç yüklenemedi (GitHub
+  Actions macOS runner kuyruğunda iptal); sürüm 1.0.7 / build 61'e yükseltildi.
+
 ## [1.0.6] - 2026-12-15
 
 ### Ekran-uzaylı Yumak yedeği ve tek tip kelebekler
