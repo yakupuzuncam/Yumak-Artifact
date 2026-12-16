@@ -4290,6 +4290,7 @@ struct YumakRootView: View {
     @State private var tutorialRun = false
     @State private var sharePresented = false
     @State private var showFinale = false
+    @State private var gameSession = 0
     @State private var levelChapter = 0
     @State private var levelLockedNotice: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -4455,7 +4456,7 @@ struct YumakRootView: View {
                                 tutorialSeen = true
                             }
                         )
-                        .id(currentLevel)
+                        .id(gameSession)
                     case .complete:
                         completion(size: geometry.size)
                     }
@@ -4570,10 +4571,10 @@ struct YumakRootView: View {
                         .foregroundColor(YumakPalette.ink.opacity(0.62))
                     Spacer(minLength: 8)
                     Button {
-                        isDailyRun = false
-                        tutorialRun = !tutorialSeen && progress.rows == 0
-                        currentLevel = min(progress.unlockedIndex, YumakLevels.all.count - 1)
-                        page = .game
+                        beginGame(
+                            level: min(progress.unlockedIndex, YumakLevels.all.count - 1),
+                            tutorial: !tutorialSeen && progress.rows == 0
+                        )
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "arrow.right")
@@ -4896,6 +4897,19 @@ struct YumakRootView: View {
         }
     }
 
+    /// Starts every level, trial and daily run with a brand-new view identity.
+    /// Reusing a previous game host could preserve stale scene state in some
+    /// navigation paths (notably challenges and the daily run), leaving Yumak
+    /// hidden; bumping `gameSession` guarantees a clean scene every single time.
+    private func beginGame(level: Int, daily: Bool = false, tutorial: Bool = false) {
+        gameSession &+= 1
+        isDailyRun = daily
+        tutorialRun = tutorial
+        currentLevel = level
+        showFinale = false
+        page = .game
+    }
+
     private func openLevels(at index: Int? = nil) {
         isDailyRun = false
         tutorialRun = false
@@ -4977,12 +4991,12 @@ struct YumakRootView: View {
 
     private func modernPlayButton(compact: Bool) -> some View {
         Button {
-            isDailyRun = false
-            tutorialRun = !tutorialSeen && progress.rows == 0
             // Mark the tutorial as seen only when it is finished or skipped.
             // Exiting early should bring the short guide back next time.
-            currentLevel = min(progress.unlockedIndex, YumakLevels.all.count - 1)
-            page = .game
+            beginGame(
+                level: min(progress.unlockedIndex, YumakLevels.all.count - 1),
+                tutorial: !tutorialSeen && progress.rows == 0
+            )
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: "play.fill")
@@ -5030,10 +5044,7 @@ struct YumakRootView: View {
     private func modernTrialButton(compact: Bool) -> some View {
         Button {
             guard let trial = progress.nextTrialIndex else { return }
-            isDailyRun = false
-            tutorialRun = false
-            currentLevel = trial
-            page = .game
+            beginGame(level: trial)
         } label: {
             HStack(spacing: compact ? 6 : 7) {
                 Image(systemName: "crown.fill")
@@ -5181,10 +5192,7 @@ struct YumakRootView: View {
 
         return Button {
             guard !done else { return }
-            isDailyRun = true
-            tutorialRun = false
-            currentLevel = dailyIndex
-            page = .game
+            beginGame(level: dailyIndex, daily: true)
         } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: corner, style: .continuous)
@@ -5417,11 +5425,7 @@ struct YumakRootView: View {
 
         return Button {
             guard !done else { return }
-            isDailyRun = true
-            tutorialRun = false
-
-            currentLevel = dailyIndex
-            page = .game
+            beginGame(level: dailyIndex, daily: true)
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: dailyGoal.symbol)
@@ -5634,10 +5638,10 @@ struct YumakRootView: View {
             if allDone {
                 page = .home
             } else {
-                isDailyRun = false
-                tutorialRun = !tutorialSeen && progress.rows == 0 && index == 0
-                currentLevel = index
-                page = .game
+                beginGame(
+                    level: index,
+                    tutorial: !tutorialSeen && progress.rows == 0 && index == 0
+                )
             }
         } label: {
             HStack(spacing: 10) {
@@ -5853,10 +5857,10 @@ struct YumakRootView: View {
                 }
                 return
             }
-            isDailyRun = false
-            tutorialRun = !tutorialSeen && progress.rows == 0 && index == 0
-            currentLevel = index
-            page = .game
+            beginGame(
+                level: index,
+                tutorial: !tutorialSeen && progress.rows == 0 && index == 0
+            )
         } label: {
             GeometryReader { geo in
                 let side = max(1, min(geo.size.width, geo.size.height))
@@ -6593,10 +6597,7 @@ struct YumakRootView: View {
                     tutorialRun = false
                     page = .home
                 } else {
-                    isDailyRun = false
-                    tutorialRun = false
-                    currentLevel = min(progress.totalRows - 1, level + 1)
-                    page = .game
+                    beginGame(level: min(progress.totalRows - 1, level + 1))
                 }
             } label: {
                 HStack(spacing: 7) {
@@ -6628,10 +6629,10 @@ struct YumakRootView: View {
                 .buttonStyle(YumakCardButtonStyle())
 
                 Button {
-                    isDailyRun = lastDailyAttempted && !lastDailySuccess
-                    tutorialRun = false
-                    currentLevel = level
-                    page = .game
+                    beginGame(
+                        level: level,
+                        daily: lastDailyAttempted && !lastDailySuccess
+                    )
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "arrow.counterclockwise")
@@ -18054,11 +18055,14 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
     private func ensureBallVisible() {
         guard let ball = ballNode, size.width > 2, size.height > 2 else { return }
-        if ball.parent == nil {
+        if ball.parent !== worldLayer {
             worldLayer.addChild(ball)
         }
         ball.isHidden = false
         ball.alpha = 1
+        if visualNode.parent !== ball {
+            ball.addChild(visualNode)
+        }
         if visualNode.isHidden || visualNode.alpha < 0.99 {
             visualNode.isHidden = false
             visualNode.alpha = 1

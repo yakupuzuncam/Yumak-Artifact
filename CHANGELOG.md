@@ -9,6 +9,23 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.4.2] - 2026-12-16
+
+### Bazı bölümler, Ustalık Turu ve Günün Oyunu’nda kaybolan Yumak düzeltildi
+
+- **Her oyuna girişte yepyeni sahne kimliği:** `YumakGameView` artık yalnızca
+  bölüm numarasına göre değil, her başlatmada artan bir `gameSession` kimliğine
+  göre oluşturuluyor. Aynı bölümü tekrar oynama, sonraki bölüme geçme, Ustalık
+  Turu ve Günün Oyunu gibi girişlerde SwiftUI eski oyun ev sahibini/durumu tekrar
+  kullanamıyor; her seferinde temiz sahne, yeni dünya ve görünür Yumak kuruluyor.
+- **Tüm başlatma yolları tek kapıdan geçiyor:** Ana ekrandaki Oyna, bölüm kartı,
+  sıradaki bölüm, sonuç ekranındaki tekrar oyna/sıradaki bölüm, Ustalık Turu ve
+  Günün Oyunu artık `beginGame(...)` çağırıyor; günlük mod, öğretici ve bölüm
+  indeksi aynı anda tutarlı biçimde ayarlanıyor.
+- **Görünürlük güvencesi güçlendirildi:** `ensureBallVisible()` her canlı karede
+  topu ve görsel katmanını worldLayer’a yeniden bağlıyor, gizliliği ve saydamlığı
+  sıfırlıyor, kamera çerçevesi dışında kalırsa odağı geri alıyor.
+
 ## [1.4.1] - 2026-12-16
 
 ### Bölüm ekranı sadeleşti, sıradaki bölüm kartı kompaktlaştı, Yumak büyüdü
