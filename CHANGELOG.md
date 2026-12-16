@@ -9,6 +9,28 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.4.3] - 2026-12-16
+
+### Ana ekran sadeleşti: sabit, modern ve duruma göre değişmeyen düzen
+
+- **Duruma göre değişen “ATKI TAMAM / USTALIK” yazıları kaldırıldı:** Ana ekran
+  artık ilk açılışta da, ilerledikçe de aynı düzeni ve aynı başlıkları gösteriyor.
+  Sol kahraman panelinde sabit “EL YAPIMI YÜN DÜNYASI” etiketi, modern yuvarlak
+  yazıyla “Kendi yolunu ör.” başlığı ve sabit tanıtım cümlesi var.
+- **Ustalık Turu kısayolu ana ekrandan kaldırıldı:** Daha önce yalnızca belirli
+  bölümler açılınca görünen küçük “Ustalık Turu” düğmesi ana ekran düzenini
+  değiştiriyordu. Ustalık bölümleri Bölümler ekranından oynanmaya devam ediyor;
+  ana ekran artık her zaman aynı.
+- **Modern istatistik kartları:** Küçük yıldız/taç etiketleri yerine üç eşit
+  genişlikte cam kart geldi: **BÖLÜM**, **YILDIZ**, **DOKUMA**. Altında tam
+  genişlikte, altın geçişli tek “Oyna” düğmesi duruyor.
+- **Sağdaki dünya kartı yenilendi:** “Mırmır’ın Dünyaları” yuvarlak modern
+  başlıkla yazılıyor; sabit “5 DÜNYA • 50 BÖLÜM” etiketi, “TAMAMLANAN” ilerleme
+  sayacı, yıldız sayacı, ilerleme çubuğu ve dünya noktaları korunuyor. “ATKI” ve
+  taç sayaçları kaldırıldı.
+- **Oyun düğmesi sabit:** “Başla / Oyna” durum değişimi kaldırıldı; düğme her
+  zaman “Oyna” diyor.
+
 ## [1.4.2] - 2026-12-16
 
 ### Bazı bölümler, Ustalık Turu ve Günün Oyunu’nda kaybolan Yumak düzeltildi

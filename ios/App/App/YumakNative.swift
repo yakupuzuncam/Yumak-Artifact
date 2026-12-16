@@ -4646,7 +4646,6 @@ struct YumakRootView: View {
 
     private func home(size: CGSize) -> some View {
         let compact = size.height < 360
-        let scarfDone = progress.isCompleted(progress.totalRows - 1)
         let chapterCounts = YumakChapter.allCases.map {
             progress.completedCount(chapter: $0.rawValue)
         }
@@ -4692,10 +4691,7 @@ struct YumakRootView: View {
                 // Two equal columns: editorial panel on the left and an
                 // enlarged, symmetric journey + daily stack on the right.
                 HStack(alignment: .top, spacing: columnGap) {
-                    homeHeroPanel(
-                        compact: compact,
-                        scarfDone: scarfDone
-                    )
+                    homeHeroPanel(compact: compact)
                     .frame(width: leftWidth, height: contentHeight)
 
                     VStack(spacing: stackGap) {
@@ -4708,8 +4704,8 @@ struct YumakRootView: View {
                             totalRows: progress.totalRows,
                             chapterCounts: chapterCounts,
                             chapterTotal: yumakLevelsPerChapter,
-                            trialSeals: progress.trialClearedCount,
-                            trialTotal: progress.totalTrialLevels
+                            earnedStars: progress.earnedStars,
+                            totalStars: progress.totalStars
                         )
 
                         modernDailyCard(compact: compact, height: dailyHeight)
@@ -4725,83 +4721,86 @@ struct YumakRootView: View {
         }
     }
 
-    private func homeHeroPanel(
-        compact: Bool,
-        scarfDone: Bool
-    ) -> some View {
+    private func homeHeroPanel(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: compact ? 6 : 10) {
             HStack(spacing: 6) {
                 Circle()
                     .fill(YumakPalette.gold)
                     .frame(width: 5, height: 5)
-                Text(scarfDone ? "ATKI TAMAM • USTALIK" : "YOLCULUK • 5 DÜNYA")
+                Text("EL YAPIMI YÜN DÜNYASI")
                     .font(.system(size: compact ? 7.6 : 9, weight: .heavy, design: .rounded))
-                    .tracking(1.1)
+                    .tracking(1.25)
                     .foregroundColor(YumakPalette.gold.opacity(0.92))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Spacer(minLength: 4)
-                Text("\(progress.rows)/\(progress.totalRows)")
-                    .font(.system(size: compact ? 8.5 : 10, weight: .heavy, design: .rounded))
-                    .foregroundColor(YumakPalette.paper.opacity(0.82))
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2.5)
-                    .background(Capsule().fill(Color.white.opacity(0.09)))
-                    .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.8))
             }
 
             Text("Kendi yolunu ör.")
-                .font(.system(size: compact ? 30 : 39, weight: .bold, design: .serif))
-                .foregroundColor(YumakPalette.paper)
+                .font(.system(size: compact ? 29 : 39, weight: .heavy, design: .rounded))
+                .tracking(-0.5)
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [
+                            YumakPalette.paper,
+                            Color(red: 1.00, green: 0.93, blue: 0.79)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
                 .lineLimit(1)
                 .minimumScaleFactor(0.62)
+                .shadow(color: YumakPalette.gold.opacity(0.16), radius: 6, y: 2)
 
             heroThreadUnderline
-                .frame(width: compact ? 140 : 190, height: 9)
+                .frame(width: compact ? 140 : 196, height: 9)
 
-            Text(scarfDone
-                 ? "Atkı tamam. Şimdi yıldızları topla, dokumayı renklendir, ustalaş."
-                 : "Mırmır’ın atkısı parçalandı. İpliği topla, parçaları birleştir, gerçeği ortaya çıkar.")
+            Text("Mırmır’ın atkısını yeniden ör. Bölümleri tamamla, yıldızları topla, atölyenin sırrını keşfet.")
                 .font(.system(size: compact ? 11.0 : 13, weight: .medium, design: .rounded))
                 .foregroundColor(YumakPalette.paper.opacity(0.76))
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 430, alignment: .leading)
 
-            HStack(spacing: 6) {
-                homeFeaturePill(
-                    symbol: "star.fill",
-                    text: "\(progress.earnedStars)/\(progress.totalStars) yıldız",
+            HStack(spacing: compact ? 5 : 8) {
+                homeStatTile(
+                    symbol: "square.grid.2x2.fill",
+                    title: "BÖLÜM",
+                    value: "\(progress.rows)/\(progress.totalRows)",
                     tint: YumakPalette.gold,
                     compact: compact
                 )
-                homeFeaturePill(
-                    symbol: "crown.fill",
-                    text: "\(progress.trialClearedCount)/\(progress.totalTrialLevels) taç",
-                    tint: YumakPalette.lavender,
+                homeStatTile(
+                    symbol: "star.fill",
+                    title: "YILDIZ",
+                    value: "\(progress.earnedStars)/\(progress.totalStars)",
+                    tint: YumakPalette.gold,
+                    compact: compact
+                )
+                homeStatTile(
+                    symbol: "circle.hexagongrid.fill",
+                    title: "DOKUMA",
+                    value: "\(progress.buttonCount)/\(progress.totalButtons)",
+                    tint: YumakPalette.mint,
                     compact: compact
                 )
             }
 
             Spacer(minLength: 0)
 
-            HStack(spacing: 8) {
-                modernPlayButton(compact: compact)
-                if progress.nextTrialIndex != nil {
-                    modernTrialButton(compact: compact)
-                }
-            }
+            modernPlayButton(compact: compact, fullWidth: true)
         }
         .padding(.horizontal, compact ? 10 : 16)
         .padding(.vertical, compact ? 8 : 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(
             ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(
                         LinearGradient(
                             colors: [
-                                Color.white.opacity(0.085),
+                                Color.white.opacity(0.10),
                                 Color.white.opacity(0.035)
                             ],
                             startPoint: .topLeading,
@@ -4809,41 +4808,61 @@ struct YumakRootView: View {
                         )
                     )
                 Circle()
-                    .fill(YumakPalette.gold.opacity(0.10))
+                    .fill(YumakPalette.gold.opacity(0.12))
+                    .frame(width: 170)
+                    .blur(radius: 40)
+                    .offset(x: 48, y: -64)
+                Circle()
+                    .fill(YumakPalette.scarfPurple.opacity(0.16))
                     .frame(width: 150)
-                    .blur(radius: 36)
-                    .offset(x: 44, y: -58)
+                    .blur(radius: 42)
+                    .offset(x: -70, y: 90)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.13), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
                 .allowsHitTesting(false)
         )
-        .shadow(color: Color.black.opacity(0.18), radius: 14, y: 8)
+        .shadow(color: Color.black.opacity(0.20), radius: 16, y: 8)
     }
 
-    private func homeFeaturePill(
+    private func homeStatTile(
         symbol: String,
-        text: String,
+        title: String,
+        value: String,
         tint: Color,
         compact: Bool
     ) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol)
-                .font(.system(size: compact ? 8 : 9, weight: .bold))
-                .foregroundColor(tint)
-            Text(text)
-                .font(.system(size: compact ? 9 : 10, weight: .bold, design: .rounded))
-                .foregroundColor(YumakPalette.paper.opacity(0.86))
+        VStack(alignment: .leading, spacing: compact ? 2 : 3) {
+            HStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: compact ? 8.5 : 9.5, weight: .bold))
+                    .foregroundColor(tint)
+                Text(title)
+                    .font(.system(size: compact ? 6.6 : 7.4, weight: .heavy, design: .rounded))
+                    .tracking(0.7)
+                    .foregroundColor(YumakPalette.paper.opacity(0.55))
+                    .lineLimit(1)
+            }
+            Text(value)
+                .font(.system(size: compact ? 15 : 18, weight: .heavy, design: .rounded))
+                .foregroundColor(YumakPalette.paper.opacity(0.96))
                 .lineLimit(1)
-                .minimumScaleFactor(0.78)
+                .minimumScaleFactor(0.7)
         }
-        .padding(.horizontal, compact ? 8 : 10)
-        .padding(.vertical, compact ? 4 : 5)
-        .background(Capsule().fill(Color.white.opacity(0.075)))
-        .overlay(Capsule().stroke(Color.white.opacity(0.11), lineWidth: 0.8))
+        .padding(.horizontal, compact ? 7 : 9)
+        .padding(.vertical, compact ? 5 : 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.white.opacity(0.065))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.8)
+        )
     }
 
     private var heroThreadUnderline: some View {
@@ -4989,7 +5008,7 @@ struct YumakRootView: View {
         .buttonStyle(YumakNavButtonStyle())
     }
 
-    private func modernPlayButton(compact: Bool) -> some View {
+    private func modernPlayButton(compact: Bool, fullWidth: Bool = false) -> some View {
         Button {
             // Mark the tutorial as seen only when it is finished or skipped.
             // Exiting early should bring the short guide back next time.
@@ -4998,15 +5017,20 @@ struct YumakRootView: View {
                 tutorial: !tutorialSeen && progress.rows == 0
             )
         } label: {
-            HStack(spacing: 7) {
+            HStack(spacing: 8) {
                 Image(systemName: "play.fill")
-                    .font(.system(size: compact ? 11 : 12, weight: .black))
-                Text(progress.rows == 0 ? "Başla" : "Oyna")
+                    .font(.system(size: compact ? 11 : 12.5, weight: .black))
+                Text("Oyna")
+                if fullWidth {
+                    Spacer(minLength: 0)
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: compact ? 11 : 12.5, weight: .black))
+                }
             }
-            .font(.system(size: compact ? 13 : 15, weight: .heavy, design: .rounded))
+            .font(.system(size: compact ? 13.5 : 15, weight: .heavy, design: .rounded))
             .foregroundColor(YumakPalette.ink)
-            .padding(.horizontal, compact ? 12 : 21)
-            .frame(minHeight: compact ? 44 : 48)
+            .padding(.horizontal, compact ? 14 : 19)
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: compact ? 44 : 48)
             .background(
                 Capsule().fill(
                     LinearGradient(
@@ -5016,8 +5040,8 @@ struct YumakRootView: View {
                     )
                 )
             )
-            .overlay(Capsule().stroke(Color.white.opacity(0.35), lineWidth: 1))
-            .shadow(color: YumakPalette.gold.opacity(0.24), radius: 10, y: 5)
+            .overlay(Capsule().stroke(Color.white.opacity(0.42), lineWidth: 1))
+            .shadow(color: YumakPalette.gold.opacity(0.26), radius: 10, y: 5)
         }
         .buttonStyle(YumakCardButtonStyle())
     }
@@ -5039,37 +5063,6 @@ struct YumakRootView: View {
             .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 1))
         }
         .buttonStyle(.plain)
-    }
-
-    private func modernTrialButton(compact: Bool) -> some View {
-        Button {
-            guard let trial = progress.nextTrialIndex else { return }
-            beginGame(level: trial)
-        } label: {
-            HStack(spacing: compact ? 6 : 7) {
-                Image(systemName: "crown.fill")
-                    .font(.system(size: compact ? 10 : 12, weight: .bold))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Ustalık Turu")
-                        .font(.system(size: compact ? 10.5 : 12.5, weight: .heavy, design: .rounded))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(compact ? "Tek kişilik • taç" : "Tek kişilik • taç kazan")
-                        .font(.system(size: compact ? 7.2 : 8.2, weight: .semibold, design: .rounded))
-                        .opacity(0.82)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-            }
-            .foregroundColor(YumakPalette.lavender)
-            .padding(.horizontal, compact ? 8 : 13)
-            .frame(minHeight: compact ? 44 : 48)
-            .background(Capsule().fill(YumakPalette.lavender.opacity(0.12)))
-            .overlay(Capsule().stroke(YumakPalette.lavender.opacity(0.46), lineWidth: 1))
-        }
-        .buttonStyle(YumakCardButtonStyle())
-        .accessibilityLabel("Ustalık Turu")
-        .accessibilityHint("Tek kişilik, çevrimdışı ekstra zorlu tur. Bitirince taç kazan.")
     }
 
     private func modernProgressPanel(compact: Bool, restoredCount: Int) -> some View {
@@ -8307,8 +8300,8 @@ private struct YumakHomeHero: View {
     let totalRows: Int
     let chapterCounts: [Int]
     let chapterTotal: Int
-    let trialSeals: Int
-    let trialTotal: Int
+    let earnedStars: Int
+    let totalStars: Int
 
     @State private var float = false
     @State private var reveal = false
@@ -8328,7 +8321,6 @@ private struct YumakHomeHero: View {
         let mint = YumakPalette.mint
         let paper = YumakPalette.paper
         let ink = YumakPalette.ink
-        let lavender = YumakPalette.lavender
         let corner: CGFloat = compact ? 18 : 22
 
         return ZStack {
@@ -8394,18 +8386,19 @@ private struct YumakHomeHero: View {
 
                     Text("Mırmır'ın Dünyaları")
                         .font(.system(
-                            size: compact ? 13.5 : (h < 185 ? 15.0 : 17.5),
-                            weight: .bold,
-                            design: .serif
+                            size: compact ? 14 : (h < 185 ? 15.5 : 18),
+                            weight: .heavy,
+                            design: .rounded
                         ))
+                        .tracking(-0.2)
                         .foregroundColor(paper.opacity(0.96))
                         .lineLimit(2)
                         .minimumScaleFactor(0.70)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("\(totalRows) BÖLÜM")
-                        .font(.system(size: compact ? 6.8 : 7.6, weight: .heavy, design: .rounded))
-                        .tracking(0.8)
+                    Text("5 DÜNYA • \(totalRows) BÖLÜM")
+                        .font(.system(size: compact ? 6.6 : 7.4, weight: .heavy, design: .rounded))
+                        .tracking(0.7)
                         .foregroundColor(paper.opacity(0.82))
                         .lineLimit(1)
                         .padding(.horizontal, compact ? 6 : 8)
@@ -8418,8 +8411,8 @@ private struct YumakHomeHero: View {
                     VStack(alignment: .leading, spacing: compact ? 4 : 5) {
                         HStack(alignment: .center, spacing: 4) {
                             VStack(alignment: .leading, spacing: 0) {
-                                Text("ATKI")
-                                    .font(.system(size: compact ? 6.8 : 7.6, weight: .heavy, design: .rounded))
+                                Text("TAMAMLANAN")
+                                    .font(.system(size: compact ? 6.5 : 7.2, weight: .heavy, design: .rounded))
                                     .tracking(0.9)
                                     .foregroundColor(paper.opacity(0.62))
                                 Text("\(rows) / \(totalRows)")
@@ -8436,19 +8429,19 @@ private struct YumakHomeHero: View {
                             Spacer(minLength: 2)
 
                             HStack(spacing: 3) {
-                                Image(systemName: "crown.fill")
-                                    .font(.system(size: compact ? 7 : 8, weight: .bold))
-                                    .foregroundColor(lavender)
-                                Text("\(trialSeals)/\(trialTotal)")
-                                    .font(.system(size: compact ? 7.4 : 8.4, weight: .heavy, design: .rounded))
+                                Image(systemName: "star.fill")
+                                    .font(.system(size: compact ? 7.5 : 8.5, weight: .bold))
+                                    .foregroundColor(gold)
+                                Text("\(earnedStars)/\(totalStars)")
+                                    .font(.system(size: compact ? 7.8 : 8.8, weight: .heavy, design: .rounded))
                                     .foregroundColor(paper.opacity(0.92))
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.7)
                             }
                             .padding(.horizontal, compact ? 5 : 7)
                             .padding(.vertical, compact ? 3 : 4)
-                            .background(Capsule().fill(lavender.opacity(0.14)))
-                            .overlay(Capsule().stroke(lavender.opacity(0.28), lineWidth: 0.8))
+                            .background(Capsule().fill(gold.opacity(0.14)))
+                            .overlay(Capsule().stroke(gold.opacity(0.30), lineWidth: 0.8))
                         }
 
                         GeometryReader { geo in
