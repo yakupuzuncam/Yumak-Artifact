@@ -9162,6 +9162,7 @@ private struct YumakGameView: View {
     let onTutorialDismissed: () -> Void
     @State private var scene: YumakGameScene
     @StateObject private var controlFeedback: YumakControlFeedback
+    @State private var ballTracker: YumakBallTracker
     @State private var paused = false
     @AppStorage("yumak.leftHanded") private var leftHanded = false
     @Environment(\.scenePhase) private var scenePhase
@@ -9187,9 +9188,12 @@ private struct YumakGameView: View {
         let screen = UIScreen.main.bounds.size
         let landscape = CGSize(width: max(screen.width, screen.height), height: min(screen.width, screen.height))
         let feedback = YumakControlFeedback()
+        let tracker = YumakBallTracker()
         let scene = YumakGameScene(size: landscape)
         scene.controlFeedback = feedback
+        scene.ballTracker = tracker
         _controlFeedback = StateObject(wrappedValue: feedback)
+        _ballTracker = State(initialValue: tracker)
         scene.scaleMode = .resizeFill
         scene.levelIndex = levelIndex
         scene.skin = skin
@@ -9221,6 +9225,19 @@ private struct YumakGameView: View {
                         scene.isPaused = true
                     }
                 }
+
+            // Final visibility guarantee: Yumak is drawn again as a top-level
+            // SwiftUI overlay, completely outside SpriteKit's node graph, so no
+            // level background, veil or scene-layer edge case can hide it.
+            if !paused, !controlFeedback.failed {
+                TimelineView(.animation) { _ in
+                    YumakBallOverlay(tracker: ballTracker, skin: skin)
+                }
+                .allowsHitTesting(false)
+                .ignoresSafeArea()
+                .transition(.opacity)
+                .zIndex(2)
+            }
 
             if !paused, !controlFeedback.failed {
                 YumakTouchControls(
@@ -9300,6 +9317,59 @@ private struct YumakGameView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Molaya al")
+    }
+}
+
+private final class YumakBallTracker {
+    var point: CGPoint = .zero
+    var visible = false
+    var scaleX: CGFloat = 1
+    var scaleY: CGFloat = 1
+    var rotation: Double = 0
+}
+
+private struct YumakBallOverlay: View {
+    let tracker: YumakBallTracker
+    let skin: YumakSkin
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = max(1, geo.size.width)
+            let h = max(1, geo.size.height)
+            let x = min(max(tracker.point.x, 34), max(34, w - 34))
+            let y = min(max(tracker.point.y, 34), max(34, h - 34))
+            let ink = Color(uiColor: YumakInk.ink)
+            let paper = Color(uiColor: YumakInk.paper)
+            let gold = YumakPalette.gold
+
+            ZStack {
+                Circle()
+                    .fill(ink.opacity(0.30))
+                    .frame(width: 68, height: 68)
+                Circle()
+                    .fill(ink.opacity(0.22))
+                    .overlay(Circle().stroke(ink.opacity(0.55), lineWidth: 3))
+                    .frame(width: 61, height: 61)
+                Circle()
+                    .fill(paper.opacity(0.10))
+                    .overlay(Circle().stroke(paper.opacity(0.90), lineWidth: 3))
+                    .frame(width: 58, height: 58)
+                YumakBallMark(size: 48, skin: skin)
+                Circle()
+                    .stroke(ink.opacity(0.80), lineWidth: 3)
+                    .frame(width: 54, height: 54)
+                Circle()
+                    .stroke(gold.opacity(0.58), lineWidth: 2)
+                    .frame(width: 82, height: 82)
+            }
+            .scaleEffect(x: max(0.15, tracker.scaleX), y: max(0.15, tracker.scaleY))
+            .rotationEffect(.degrees(tracker.rotation))
+            .position(x: x, y: y)
+            .opacity(tracker.visible ? 1 : 0)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -9464,6 +9534,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     var crowns = 0
     var tutorial = false
     var dreamModifier: YumakDreamModifier?
+    var ballTracker: YumakBallTracker?
     weak var controlFeedback: YumakControlFeedback?
     var onSecretFound: ((Int) -> Void)?
     var onComplete: ((YumakRunResult) -> Void)?
@@ -15863,7 +15934,26 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         hudLayer.addChild(clone)
     }
 
+    private func updateBallTracker() {
+        guard let tracker = ballTracker, let ball = ballNode else {
+            ballTracker?.visible = false
+            return
+        }
+        let live = !didFail && deadTimer <= 0 && !didComplete
+        tracker.visible = live
+        guard live else { return }
+        let w = max(1, size.width)
+        let h = max(1, size.height)
+        let rawX = ball.position.x - cameraNode.position.x + worldLayer.position.x + w / 2
+        let rawY = h / 2 - (ball.position.y - cameraNode.position.y + worldLayer.position.y)
+        tracker.point = CGPoint(x: rawX, y: rawY)
+        tracker.scaleX = max(0.15, ball.xScale * squashX)
+        tracker.scaleY = max(0.15, ball.yScale * squashY)
+        tracker.rotation = Double(ball.zRotation + (bodyNode?.zRotation ?? 0))
+    }
+
     private func updateHudPlayer() {
+        updateBallTracker()
         guard let clone = hudPlayer, let ball = ballNode else { return }
         let live = !didFail && deadTimer <= 0
         clone.isHidden = !live

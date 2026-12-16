@@ -9,6 +9,23 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.0.9] - 2026-12-16
+
+### SwiftUI katmanında garantili Yumak
+
+- **Yumak artık SpriteKit’in tamamen dışında, en üst SwiftUI katmanında da
+  çiziliyor:** Sahne her karede topun ekran koordinatını, ölçeğini ve dönüşünü
+  hafif bir takip nesnesine yazıyor; `TimelineView(.animation)` ile çizilen
+  SwiftUI Yumak katmanı bu konumu okuyup topu doğrudan `SpriteView`’in üzerine
+  çiziyor. Böylece level arka planı, sahne z-sırası, perde/katman veya
+  SpriteKit çizim kenar durumları Yumak’ı gizleyemiyor.
+- **Ekran içinde garanti:** Katman konumu ekran kenarlarına kenetleniyor;
+  kamera veya dünya koordinatı ne olursa olsun Yumak ekranın içinde kalıyor.
+  Hata kartı, mola ve bitiş ekranında gizleniyor; Ustalık Turu ve Günün Dikişi
+  dahil tüm bölümlerde aynı şekilde çalışıyor.
+- Bu sürüm ayrıca 1.0.8’deki büyük/şeffaf kontrolleri (76 / 96 / 58 pt) ve
+  önceki tüm düzeltmeleri içerir.
+
 ## [1.0.8] - 2026-12-16
 
 ### Daha büyük ve daha şeffaf kontroller
