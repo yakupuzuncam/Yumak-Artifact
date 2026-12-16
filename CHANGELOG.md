@@ -9,6 +9,26 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.2.1] - 2026-12-16
+
+### Görünürlük, platform ve kontrol düzeltmeleri
+
+- **Hareketli platformlar zemine sıfırlandı:** Platform üstü artık bulunduğu
+  zeminle aynı hizada; kenardaki 18 pt'lik basamak kalktı. Zeminden platforma
+  yuvarlanarak binilebiliyor, karşı zemine kesintisiz geçiliyor. Asansörler
+  üst katla tam hizalanıyor. Platformlar sol/alt uçtan başlıyor, altın köprü
+  görünümü ve ilk yaklaşımda “Bin • dur • karşıya geç” / “Üstüne bin • bekle”
+  ipucu veriyor.
+- **Paraşüt ve koruma halkası görünür:** SpriteKit topu tek görünür Yumak için
+  gizlendiğinden paraşüt kanopisi ve dokunulmazlık halkası kaybolmuştu. İkisi de
+  artık en üstteki SwiftUI Yumak katmanında çiziliyor.
+- **Dev Makas arenası:** İkinci mekanizma, zıplayınca güvenle dokunulacak
+  şekilde tepenin iniş bölgesine alındı; yünü de o bölgeye taşındı.
+- **İkinci dünya açılışı:** İğneli koridor/ilk köprü bölümündeki tepe ve
+  yünler sağa basılı tutan oyuncunun iniş alanına göre yeniden yerleştirildi.
+- **Gizli saray ve süzülme:** Saray merdiveninin ilk iki basamağı genişletildi;
+  süzülme yün yayları ve ipuçları korundu. 50 bölümün tamamı yeniden doğrulandı.
+
 ## [1.2.0] - 2026-12-16
 
 ### 50 bölüm baştan tasarlandı: öğret, geliştir, döndür, ustalaştır

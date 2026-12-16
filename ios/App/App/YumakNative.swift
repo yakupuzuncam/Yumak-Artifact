@@ -919,7 +919,7 @@ private enum YumakLevels {
                 "...................*......................",
                 "..........................................",
                 "..........................................",
-                "....................mo....................",
+                ".....................mo...................",
                 ".........mo.......#####...................",
                 "..P..o.####.x.m.o.#####.....o..B..o..G....",
                 "##########################################",
@@ -1274,7 +1274,7 @@ private enum YumakLevels {
                 "##############################################.........#############"
             ],
             movers: [
-                YumakMoverSpec(x: 10, y: 9, width: 2, axis: .vertical, distance: 3.7, speed: 55),
+                YumakMoverSpec(x: 10, y: 9, width: 2, axis: .vertical, distance: 4, speed: 55),
                 YumakMoverSpec(x: 46, y: 9, width: 4, axis: .horizontal, distance: 5, speed: 110)
             ]
         ),
@@ -1369,7 +1369,7 @@ private enum YumakLevels {
                 "##############################################..........##############"
             ],
             movers: [
-                YumakMoverSpec(x: 22, y: 9, width: 2, axis: .vertical, distance: 3.7, speed: 60),
+                YumakMoverSpec(x: 22, y: 9, width: 2, axis: .vertical, distance: 4, speed: 60),
                 YumakMoverSpec(x: 46, y: 9, width: 4, axis: .horizontal, distance: 6, speed: 120)
             ]
         ),
@@ -1536,7 +1536,7 @@ private enum YumakLevels {
                 "###############################################..........###############"
             ],
             movers: [
-                YumakMoverSpec(x: 7, y: 9, width: 2, axis: .vertical, distance: 3.7, speed: 60),
+                YumakMoverSpec(x: 7, y: 9, width: 2, axis: .vertical, distance: 4, speed: 60),
                 YumakMoverSpec(x: 47, y: 9, width: 4, axis: .horizontal, distance: 6, speed: 115)
             ]
         ),
@@ -9430,6 +9430,21 @@ private final class YumakBallTracker {
     var scaleX: CGFloat = 1
     var scaleY: CGFloat = 1
     var rotation: Double = 0
+    var gliding = false
+    var invulnerable = false
+}
+
+private struct YumakCanopyShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.addQuadCurve(
+            to: CGPoint(x: rect.maxX, y: rect.maxY),
+            control: CGPoint(x: rect.midX, y: rect.minY - rect.height * 0.35)
+        )
+        path.closeSubpath()
+        return path
+    }
 }
 
 private struct YumakBallOverlay: View {
@@ -9447,27 +9462,61 @@ private struct YumakBallOverlay: View {
             let gold = YumakPalette.gold
 
             ZStack {
-                Circle()
-                    .fill(ink.opacity(0.30))
-                    .frame(width: 68, height: 68)
-                Circle()
-                    .fill(ink.opacity(0.22))
-                    .overlay(Circle().stroke(ink.opacity(0.55), lineWidth: 3))
-                    .frame(width: 61, height: 61)
-                Circle()
-                    .fill(paper.opacity(0.10))
-                    .overlay(Circle().stroke(paper.opacity(0.90), lineWidth: 3))
-                    .frame(width: 58, height: 58)
-                YumakBallMark(size: 48, skin: skin)
-                Circle()
-                    .stroke(ink.opacity(0.80), lineWidth: 3)
-                    .frame(width: 54, height: 54)
-                Circle()
-                    .stroke(gold.opacity(0.58), lineWidth: 2)
-                    .frame(width: 82, height: 82)
+                // SpriteKit's canopy lives on the hidden physics node, so the
+                // visible overlay draws the parachute while gliding.
+                if tracker.gliding {
+                    ZStack {
+                        YumakCanopyShape()
+                            .fill(
+                                LinearGradient(
+                                    colors: [YumakPalette.scarfPurple, YumakPalette.scarfDeep],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .frame(width: 68, height: 28)
+                            .overlay(
+                                YumakCanopyShape().stroke(gold.opacity(0.88), lineWidth: 2)
+                            )
+                        HStack(spacing: 18) {
+                            Capsule().fill(paper.opacity(0.82)).frame(width: 1.5, height: 22)
+                                .rotationEffect(.degrees(18))
+                            Capsule().fill(paper.opacity(0.82)).frame(width: 1.5, height: 22)
+                            Capsule().fill(paper.opacity(0.82)).frame(width: 1.5, height: 22)
+                                .rotationEffect(.degrees(-18))
+                        }
+                        .offset(y: 22)
+                    }
+                    .offset(y: -54)
+                }
+                if tracker.invulnerable {
+                    Circle()
+                        .stroke(gold.opacity(0.88), lineWidth: 3)
+                        .frame(width: 64, height: 64)
+                }
+                ZStack {
+                    Circle()
+                        .fill(ink.opacity(0.30))
+                        .frame(width: 68, height: 68)
+                    Circle()
+                        .fill(ink.opacity(0.22))
+                        .overlay(Circle().stroke(ink.opacity(0.55), lineWidth: 3))
+                        .frame(width: 61, height: 61)
+                    Circle()
+                        .fill(paper.opacity(0.10))
+                        .overlay(Circle().stroke(paper.opacity(0.90), lineWidth: 3))
+                        .frame(width: 58, height: 58)
+                    YumakBallMark(size: 48, skin: skin)
+                    Circle()
+                        .stroke(ink.opacity(0.80), lineWidth: 3)
+                        .frame(width: 54, height: 54)
+                    Circle()
+                        .stroke(gold.opacity(0.58), lineWidth: 2)
+                        .frame(width: 82, height: 82)
+                }
+                .scaleEffect(x: max(0.15, tracker.scaleX), y: max(0.15, tracker.scaleY))
+                .rotationEffect(.degrees(tracker.rotation))
             }
-            .scaleEffect(x: max(0.15, tracker.scaleX), y: max(0.15, tracker.scaleY))
-            .rotationEffect(.degrees(tracker.rotation))
             .position(x: x, y: y)
             .opacity(tracker.visible ? 1 : 0)
         }
@@ -10220,7 +10269,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         buildTerrain(grid: grid, width: width)
         addAutoCheckpointIfNeeded(grid: grid, width: width)
         for mover in spec.movers {
-            addMover(spec: mover)
+            addMover(spec: mover, isBridge: true)
         }
         if goalCell == nil {
             let fallbackCol = max(2, width - 3)
@@ -14036,9 +14085,13 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private func addMover(spec: YumakMoverSpec, isBridge: Bool = false) {
         let width = CGFloat(spec.width) * cell
         let brightChapter = chapter != .giantMachine
+        // Top of the platform sits flush with the floor it serves. This makes
+        // boarding and stepping off seamless (no 18 pt lip that could stop a
+        // rolling ball at the edge) and makes a vertical lift land exactly at
+        // the upper floor height.
         let base = CGPoint(
             x: CGFloat(spec.x) * cell + width / 2,
-            y: cellBottom(row: spec.y) + 9
+            y: cellBottom(row: spec.y) - 9
         )
         let end = CGPoint(
             x: base.x + (spec.axis == .horizontal ? spec.distance * cell : 0),
@@ -15096,7 +15149,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
            ballNode.position.x < bridgeHintX - 30 {
             didShowBridgeHint = true
             let vertical = spec.movers.first?.axis == .vertical
-            showToast(vertical ? "Asansöre bin • yukarı çık" : "Platforma bin • karşıya geç")
+            showToast(vertical ? "Asansöre bin • bekle • yukarı çık" : "Platforma bin • dur • karşıya geç")
         }
 
         updateSwingAvailability()
@@ -15800,7 +15853,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         // basket empty during the 3-second finish beat.
         let live = !didFail && deadTimer <= 0
         tracker.visible = live
-        guard live else { return }
+        guard live else {
+            tracker.gliding = false
+            tracker.invulnerable = false
+            return
+        }
         let w = max(1, size.width)
         let h = max(1, size.height)
         let rawX = ball.position.x - cameraNode.position.x + worldLayer.position.x + w / 2
@@ -15809,6 +15866,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         tracker.scaleX = max(0.15, ball.xScale * squashX)
         tracker.scaleY = max(0.15, ball.yScale * squashY)
         tracker.rotation = Double(ball.zRotation + (bodyNode?.zRotation ?? 0))
+        tracker.gliding = wasGliding && !goalCaptureActive && !didComplete && !finaleStarted
+        tracker.invulnerable = invulnerableTimer > 0 && !goalCaptureActive && !didComplete && !finaleStarted
     }
 
     private func updateHudPlayer() {
@@ -19360,11 +19419,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             return
         } else if spec.movers.contains(where: { $0.axis == .vertical }) {
             title = "ASANSÖR"
-            subtitle = "Üstüne bin • yukarı çık"
+            subtitle = "Üstüne bin • bekle • çık"
             tint = YumakInk.gold
         } else if !spec.movers.isEmpty {
             title = "HAREKETLİ"
-            subtitle = "Platforma bin • karşıya geç"
+            subtitle = "Bin • dur • karşıya geç"
             tint = YumakInk.gold
         } else {
             return
