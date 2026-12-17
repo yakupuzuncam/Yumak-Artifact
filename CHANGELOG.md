@@ -9,6 +9,42 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.6.1] - 2026-12-17
+
+### Arayüz ve mola ekranı
+
+- **Oyna düğmesi büyütüldü:** Ana ekrandaki altın “Oyna” düğmesi kompakt
+  düzende 124×48, geniş düzende 148×52 boyutuna ve daha okunaklı bir yazıya
+  kavuştu; hâlâ her ekrana sığan kompakt bir düğme.
+- **Mola ekranı sadeleşti:** Molada artık ses/kontrol ayarları ve mekanik
+  açıklamaları yok. Yalnızca “Mola” başlığı, kapat düğmesi, o an oynanan
+  bölüm/mode bilgisi ve **Sürdür / Baştan / Çıkış** düğmeleri var.
+- **Hangi bölümdeyim?** Mola ekranı kampanyada “Bölüm 46 • Balon Geçidi”
+  gibi bölüm numarası ve adını; günlük modda “Günün Oyunu • Özel etap” ve
+  etap adını; Kafa Dağıt’ta mod ve bölüm adını gösteriyor.
+
+### Görünürlük ve kararlılık
+
+- **Üst HUD yazıları garanti altında:** HUD katmanının başlangıçta saydam
+  başlayıp sonradan belirmesine yol açan animasyon kaldırıldı; üst raf artık
+  her karede görünür ve opak tutuluyor, güvenli alan kaynaklı kaymalara karşı
+  ekran içine sınırlandı. 46. bölümde eksik kalan üst yazılar için bu yol
+  kapatıldı.
+- **Yumak her zaman görünür:** Yumak’ın giriş animasyonu artık saydamlıktan
+  başlamıyor; ilk kareden itibaren görünür ve canlı oyunda her karede
+  görünürlük/ölçek güvencesi denetleniyor. 45. bölümdeki kaybolma şüphesine
+  karşı görünürlük zinciri sağlamlaştırıldı.
+- **Tüm 50 bölüm denetlendi:** Doğuş noktası zemini, doğuş alanında tehlike
+  veya hareketli platform çakışması, satır genişlikleri, HUD başlık sığması ve
+  cihaz bazlı doğuş görünürlüğü 50/50 bölümde hatasız doğrulandı.
+
+### Kelebek tutarlılığı
+
+- **Özgür kalan kelebek artık aynı aileden:** Kırmızı-mercan kelebeğin üstüne
+  zıplanınca uçan mor-yeşil pastel kelebek kaldırıldı. Özgür kelebek de aynı
+  yuvarlak kanat silueti, mercan-amber-kanarya paleti ve yumuşak yüzüyle
+  çiziliyor; yalnızca saran yün, uyarı ışığı ve yıldızı kalmıyor.
+
 ## [1.6.0] - 2026-12-17
 
 ### Oyun hissi ve yumuşak animasyonlar
