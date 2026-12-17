@@ -9,6 +9,58 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.5.0] - 2026-12-17
+
+### Günün Oyunu kendi özel bölümleriyle ayrı bir mod oldu
+
+- **Kampanya bölümleri artık Günün Oyunu olarak açılmıyor:** Günlük mod için
+  kampanyadaki 50 bölümden tamamen bağımsız dört özel etap eklendi:
+  **Bulut Bahçesi** (Hafif Yün), **İkiz Kuleler** (Çift İp), **Mıknatıs
+  Çarşısı** (Yün Mıknatısı) ve **Altın Çilek Avı** (Altın İp). Her gün bir
+  özel etap ve ona eşlik eden rüya kuralı seçiliyor; etap adı, gökyüzü,
+  altın günlük madalyonu, HUD başlığı, açılış kartı ve sonuç ekranı bu moda
+  özel. Günlük turlar kampanya ilerlemesine, yıldızlarına veya gizli
+  düğmelerine yazılmıyor; yalnızca günlük seri ve günlük en iyi puanı tutuluyor.
+- **Eski günlük kaydı onarılıyor:** Önceki sürümden kalan kampanya indeksi
+  geçersiz sayılıp güvenli biçimde özel günlük etabına çevriliyor.
+
+### Ana ekran sadeleşti ve “Kafa Dağıt” turları eklendi
+
+- **Kocaman Oyna düğmesi kaldırıldı:** Yerine kompakt altın “Oyna” düğmesi ve
+  yanında “Kaldığın yer: Bölüm X • Ad” bilgisi geldi.
+- **Üç yeni hızlı tur:** **Sakin Tur** (tuzaklar zararsız, düşünce can
+  kaybı yok), **Hızlı Tur** (hedef süreye karşı) ve **Rastgele** (açık normal
+  bölümlerden karışık seçim). Sakin ve Hızlı turlar kampanya ilerlemesine
+  yazılmaz; kendi sonuç ekranı, tekrar oynama ve ana ekrana dönüş akışıyla
+  gelir.
+
+### Yumak hiçbir bölümde kaybolmuyor
+
+- **Yüksek rotalarda kamera artık yukarı kayıyor:** Sabit dikey çerçeve
+  yüzünden H4/H6 platformlarından yapılan zıplamalar, yay fırlatışları ve
+  günlük çift zıplama Yumak’ı ekranın üstünden çıkarabiliyordu. Kamera zemin
+  çerçevesini koruyor, ancak Yumak üst sınıra yaklaşınca yalnızca gerektiği
+  kadar yukarı kayıp düşüşte yumuşakça geri iniyor.
+- **Doğum noktası ve dış hat:** Sol sahne payı 340 dünya puanına çıkarıldı;
+  Yumak en solda bile yön tuşlarının altında kalmıyor. Klasik Yumak’ın ince
+  mürekkep konturu korunuyor; görünürlük nöbetçisi artık sarsıntı ofsetini de
+  hesaba katıyor, ölçek/saydamlık sıfırlanmasını ve 44 pt güvenli ekran payını
+  denetliyor.
+
+### 50 bölümün kimlik geçişi tamamlandı
+
+- **Tekrar eden 12 bölüm yeniden yazıldı:** 13 (Gizli Düğme Sarayı), 21
+  (Dönen Makaralar), 25 (Rüzgâr Tüneli), 31 (Dişli Köprüleri), 34 (Büyük Makine
+  Kaçışı), 36 (Dişli Rüzgârı), 37 (Gölge Dişlisi), 41 (Sepete Giden Yol), 42
+  (Balonların Şehri), 44 (Son Büyük Kaçış), 48 (Son Sıçrayış) ve 49 (Son Işık)
+  artık aynı blok zincirini paylaşmıyor. Yeni dağılım: 18 normal bölümde hiç
+  hareketli platform yok; 29 bölümde yay (34 yay hücresi), 23 bölümde yatay
+  köprü/platform, 16 bölümde asansör, 11 bölümde salıncak var; toplam 42
+  hareketli platform. Beş süzülme bölümünün her biri farklı bir süzülme
+  senaryosu sunuyor.
+- **Doğrulama:** 50/50 kampanya bölümü hatasız/uyarısız, 34/34 yay güvenli
+  iniş, dört günlük özel etap hatasız/uyarısız doğrulandı.
+
 ## [1.4.4] - 2026-12-17
 
 ### 44–46, Ustalık ve Günün Oyunu görünürlüğü düzeltildi
