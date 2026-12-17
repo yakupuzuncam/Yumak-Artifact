@@ -4344,21 +4344,43 @@ struct YumakRootView: View {
         Calendar.current.ordinality(of: .day, in: .era, for: Date()) ?? 0
     }
 
+    /// Daily runs are always ordinary levels: mastery trials and dev-obstacle
+    /// arenas belong to their own tiles and must never appear as "Günün Oyunu".
+    private func isDailyEligible(_ index: Int) -> Bool {
+        guard YumakLevels.all.indices.contains(index) else { return false }
+        let spec = YumakLevels.all[index]
+        return !spec.trial && spec.boss == nil
+    }
+
+    private var dailyEligibleIndices: [Int] {
+        let total = YumakLevels.all.count
+        guard total > 0 else { return [] }
+        let maxIndex = max(0, min(total - 1, progress.unlockedIndex))
+        let unlocked = (0...maxIndex).filter { isDailyEligible($0) }
+        return unlocked.isEmpty ? [0] : unlocked
+    }
+
+    private func storedDailyIndexIsValid() -> Bool {
+        YumakLevels.all.indices.contains(dailyLevelIndex)
+            && isDailyEligible(dailyLevelIndex)
+            && dailyLevelIndex <= progress.unlockedIndex
+    }
+
     private var dailyIndex: Int {
-        let total = max(1, YumakLevels.all.count)
-        if dailyLevelDay == todayNumber {
+        if dailyLevelDay == todayNumber, storedDailyIndexIsValid() {
             // Keep the day's pick stable even as the player unlocks levels.
-            return max(0, min(dailyLevelIndex, min(total - 1, progress.unlockedIndex)))
+            return dailyLevelIndex
         }
-        let candidate = abs(todayNumber) % total
-        return max(0, min(candidate, min(total - 1, progress.unlockedIndex)))
+        let eligible = dailyEligibleIndices
+        guard !eligible.isEmpty else { return 0 }
+        return eligible[abs(todayNumber) % eligible.count]
     }
 
     private func prepareDailyLevel() {
-        guard dailyLevelDay != todayNumber else { return }
-        let total = max(1, YumakLevels.all.count)
-        let candidate = abs(todayNumber) % total
-        dailyLevelIndex = max(0, min(candidate, min(total - 1, progress.unlockedIndex)))
+        if dailyLevelDay == todayNumber, storedDailyIndexIsValid() { return }
+        let eligible = dailyEligibleIndices
+        guard !eligible.isEmpty else { return }
+        dailyLevelIndex = eligible[abs(todayNumber) % eligible.count]
         dailyLevelDay = todayNumber
     }
 
@@ -6418,7 +6440,11 @@ struct YumakRootView: View {
             cheer = "Tamamlandı!"
         }
         let context: String
-        if finalLevel {
+        if lastDailyAttempted {
+            context = lastDailySuccess
+                ? "Günün oyunu tamam! Seri \(dailyStreak)."
+                : "Günün oyunu denemesi kaydedildi."
+        } else if finalLevel {
             context = "Atkı tamamlandı!"
         } else if let boss = YumakLevels.all[level].boss {
             context = "\(boss.displayTitle) durdu!"
@@ -9627,11 +9653,21 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         YumakLevels.all[max(0, min(levelIndex, YumakLevels.all.count - 1))]
     }
 
+    /// Daily runs always carry a dream modifier; normal and mastery runs do not.
+    /// Keep the daily presentation distinct even if an old saved daily index
+    /// happens to point at a trial tile from a previous build.
+    private var isDailyMode: Bool { dreamModifier != nil }
+    private var isTrialLevel: Bool { spec.trial && !isDailyMode }
+
     private var chapter: YumakChapter {
         YumakChapter(rawValue: spec.chapter) ?? .sewingRoom
     }
     private var isBossLevel: Bool { spec.boss != nil }
     private var bossKind: YumakBossKind? { spec.boss }
+
+    /// Extra world-space margin shown to the left of every stage so Yumak's
+    /// spawn sits clear of the touch pads instead of underneath the left pad.
+    private let backdropLeftOverscan: CGFloat = 260
     private let bossMechanismsNeeded = 3
     private var bossMechanismsActivated = 0
     private var bossMechanismBuilt = 0
@@ -9934,7 +9970,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             .run { [weak self] in self?.ensureBallVisible() }
         ]))
         if let dream = dreamModifier {
-            showToast("Rüya • \(dream.title)")
+            showToast(isDailyMode ? "Günün Oyunu • \(dream.title)" : "Rüya • \(dream.title)")
         }
     }
 
@@ -14540,6 +14576,18 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         sparkle.strokeColor = .clear
         sparkle.zPosition = 3
         body.addChild(sparkle)
+
+        // Same crisp ink contour as the menu Yumak mark. The glyph used to
+        // cover the base circle's stroke, leaving only a hairline rim that
+        // vanished on pale garden skies. This single attached outline keeps the
+        // classic look readable without adding any detached rings or halos.
+        let contour = SKShapeNode(circleOfRadius: radius)
+        contour.name = "player-contour"
+        contour.fillColor = .clear
+        contour.strokeColor = skin.ink
+        contour.lineWidth = 2.0
+        contour.zPosition = 4
+        body.addChild(contour)
     }
 
     private func makeBallBody(in visual: SKNode, radius: CGFloat) -> SKNode {
@@ -15587,8 +15635,13 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 targetX += min(64, max(0, (520 - remaining) * 0.14))
             }
         }
-        let maxX = max(halfWidth, worldWidth - halfWidth)
-        targetX = min(max(targetX, halfWidth), maxX)
+        // Leave a small piece of the backdrop visible to the left of the start
+        // so Yumak's spawn is framed beside the arrow pads, never underneath
+        // them. Without this inset the left pad sits directly on top of Yumak
+        // at the beginning of every run.
+        let minX = max(0, halfWidth - backdropLeftOverscan)
+        let maxX = max(minX, worldWidth - halfWidth)
+        targetX = min(max(targetX, minX), maxX)
         let targetY = gameplayCameraCenterY(zoom: zoom)
 
         if abs(cameraNode.xScale - zoom) > 0.001 || abs(cameraNode.yScale - zoom) > 0.001 {
@@ -15665,9 +15718,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         // risk to Yumak's readability on bright levels. The backdrops already
         // provide depth, so gameplay stays completely unobstructed.
 
-        let accentTint: UIColor = spec.trial
-            ? YumakInk.lavender
-            : (spec.boss != nil ? YumakInk.gold : chapter.accent)
+        let accentTint: UIColor = isDailyMode
+            ? YumakInk.gold
+            : (isTrialLevel
+                ? YumakInk.lavender
+                : (spec.boss != nil ? YumakInk.gold : chapter.accent))
 
         let title = SKShapeNode(
             rectOf: CGSize(width: hudTitleWidth, height: hudChipHeight),
@@ -16101,11 +16156,18 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func updateHUD() {
-        let titleText = (spec.trial ? "✦  " : "") + String(format: "%02d", levelIndex + 1) + "  " + spec.name
+        let titleText: String
+        if isDailyMode {
+            titleText = "Günün Oyunu • \(spec.name)"
+        } else {
+            titleText = (isTrialLevel ? "✦  " : "") + String(format: "%02d", levelIndex + 1) + "  " + spec.name
+        }
         titleLabel?.text = titleText
         // Long level names scale down instead of clipping inside the compact
         // title chip, leaving room for the centred hearts and right-hand stats.
-        if titleText.count > 26 {
+        if titleText.count > 31 {
+            titleLabel?.fontSize = 8.8
+        } else if titleText.count > 26 {
             titleLabel?.fontSize = 9.6
         } else if titleText.count > 22 {
             titleLabel?.fontSize = 10.6
@@ -16539,9 +16601,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let width: CGFloat = 360
         let height: CGFloat = 120
         let variant = levelIndex % 8
-        let specialTint: UIColor = spec.boss != nil
+        let specialTint: UIColor = isDailyMode
             ? YumakInk.gold
-            : (spec.trial ? YumakInk.lavender : (spec.glide ? YumakInk.mint : levelTint))
+            : (spec.boss != nil
+                ? YumakInk.gold
+                : (isTrialLevel ? YumakInk.lavender : (spec.glide ? YumakInk.mint : levelTint)))
         let card = SKNode()
         // Keep the card above the spawn point so it never hides Yumak while
         // the player reads the level name.
@@ -16551,12 +16615,12 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         card.setScale(0.94)
 
         let bg = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: 26)
-        bg.fillColor = YumakInk.ink.withAlphaComponent(spec.trial ? 0.84 : 0.78)
+        bg.fillColor = YumakInk.ink.withAlphaComponent(isTrialLevel ? 0.84 : 0.78)
         bg.strokeColor = specialTint.withAlphaComponent(0.58)
         bg.lineWidth = 1.6
         card.addChild(bg)
 
-        if spec.trial || spec.boss != nil || spec.glide {
+        if isTrialLevel || spec.boss != nil || spec.glide || isDailyMode {
             let ribbon = SKShapeNode(rectOf: CGSize(width: width - 26, height: 3), cornerRadius: 1.5)
             ribbon.position = CGPoint(x: 0, y: height / 2 - 8)
             ribbon.fillColor = specialTint.withAlphaComponent(0.82)
@@ -16569,9 +16633,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         card.addChild(emblem)
 
         let eyebrow = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        let trialTag = spec.trial ? "  •  Ustalık turu" : ""
+        let trialTag = isTrialLevel ? "  •  Ustalık turu" : ""
+        let dailyTag = isDailyMode ? "Günün Oyunu  •  " : ""
         let glideTag = spec.glide ? "  •  Paraşüt" : ""
-        eyebrow.text = "Bölüm \(String(format: "%02d", levelIndex + 1))  •  \(chapter.title)\(bossKind == nil ? "" : "  •  Dev engel")\(trialTag)\(glideTag)"
+        eyebrow.text = "\(dailyTag)Bölüm \(String(format: "%02d", levelIndex + 1))  •  \(chapter.title)\(bossKind == nil ? "" : "  •  Dev engel")\(trialTag)\(glideTag)"
         eyebrow.fontSize = 9.5
         eyebrow.fontColor = specialTint.withAlphaComponent(0.95)
         eyebrow.horizontalAlignmentMode = .left
@@ -16589,7 +16654,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         card.addChild(title)
 
         let subtitle = SKLabelNode(fontNamed: "AvenirNext-Medium")
-        if spec.trial {
+        if isDailyMode {
+            let dream = dreamModifier
+            subtitle.text = "\(dream?.title ?? "Günün hedefi") • \(dream?.detail ?? "Tek kişilik günlük hedef")"
+        } else if isTrialLevel {
             if spec.glide, spec.hasSwing {
                 subtitle.text = "Tek kişilik ustalık turu • salıncak + paraşüt"
             } else if spec.glide {
@@ -16720,7 +16788,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             }
         }
 
-        if spec.boss != nil || spec.trial {
+        if spec.boss != nil || isTrialLevel {
             let crownPath = CGMutablePath()
             crownPath.move(to: CGPoint(x: 6, y: 7))
             crownPath.addLine(to: CGPoint(x: 6, y: 12))
@@ -16731,7 +16799,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             crownPath.addLine(to: CGPoint(x: 14, y: 7))
             crownPath.closeSubpath()
             let crown = SKShapeNode(path: crownPath)
-            crown.fillColor = spec.trial ? YumakInk.lavender : YumakInk.gold
+            crown.fillColor = isTrialLevel ? YumakInk.lavender : YumakInk.gold
             crown.strokeColor = YumakInk.ink.withAlphaComponent(0.38)
             crown.lineWidth = 0.7
             crown.zPosition = 2
@@ -16745,7 +16813,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let node = SKNode()
         node.zPosition = 2
 
-        if spec.boss != nil || spec.trial {
+        if spec.boss != nil || isTrialLevel {
             let crownPath = CGMutablePath()
             crownPath.move(to: CGPoint(x: -10, y: -5))
             crownPath.addLine(to: CGPoint(x: -10, y: 5))
@@ -16756,7 +16824,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             crownPath.addLine(to: CGPoint(x: 10, y: -5))
             crownPath.closeSubpath()
             let crown = SKShapeNode(path: crownPath)
-            crown.fillColor = spec.trial ? YumakInk.lavender : YumakInk.gold
+            crown.fillColor = isTrialLevel ? YumakInk.lavender : YumakInk.gold
             crown.strokeColor = YumakInk.ink.withAlphaComponent(0.38)
             crown.lineWidth = 1
             node.addChild(crown)
@@ -16943,13 +17011,19 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             ]))
             return
         }
-        hintLabel?.text = spec.glide
-            ? "Havadayken bir kez ZIPLA • paraşüt inişe kadar açık"
-            : (levelIndex == 3
-               ? "Dönen makaslara dikkat • zıplayarak geç"
-               : (spec.trial
-                  ? "Ustalık turu • tek kişilik • taç kazan"
-                  : "Hedef: \(goalWord)"))
+        let hintText: String
+        if isDailyMode {
+            hintText = "Günün Oyunu • \(dreamModifier?.title ?? "Bugünün hedefi")"
+        } else if spec.glide {
+            hintText = "Havadayken bir kez ZIPLA • paraşüt inişe kadar açık"
+        } else if levelIndex == 3 {
+            hintText = "Dönen makaslara dikkat • zıplayarak geç"
+        } else if isTrialLevel {
+            hintText = "Ustalık turu • tek kişilik • taç kazan"
+        } else {
+            hintText = "Hedef: \(goalWord)"
+        }
+        hintLabel?.text = hintText
         hintChip?.run(.sequence([
             .wait(forDuration: 6.0),
             .fadeOut(withDuration: 0.7)
@@ -17638,11 +17712,13 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             showCompletionChip()
         }
 
-        if isFinalLevel {
+        if isDailyMode {
+            showToast("Günün oyunu tamamlandı")
+        } else if isFinalLevel {
             showToast("Atkı tamamlandı")
         } else if let boss = spec.boss {
             showToast("\(boss.displayTitle) durdu")
-        } else if spec.trial {
+        } else if isTrialLevel {
             showToast("Ustalık turu tamam • taç kazanıldı")
         } else if levelIndex % yumakLevelsPerChapter == yumakLevelsPerChapter - 1 {
             showToast("\(chapter.title) bölümü tamam")
@@ -17651,11 +17727,13 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
     private func showCompletionChip() {
         let titleText: String
-        if isFinalLevel {
+        if isDailyMode {
+            titleText = "Günün oyunu"
+        } else if isFinalLevel {
             titleText = "Atkı tamam"
         } else if let boss = spec.boss {
             titleText = "\(boss.displayTitle) durdu"
-        } else if spec.trial {
+        } else if isTrialLevel {
             titleText = "Ustalık turu"
         } else if levelIndex % yumakLevelsPerChapter == yumakLevelsPerChapter - 1 {
             titleText = "\(chapter.displayName) tamam"
@@ -18701,8 +18779,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func addBackdrop() {
-        let base = SKShapeNode(rectOf: CGSize(width: worldWidth, height: worldHeight))
-        base.position = CGPoint(x: worldWidth / 2, y: worldHeight / 2)
+        let extendedWidth = worldWidth + backdropLeftOverscan
+        let extendedCenterX = (worldWidth - backdropLeftOverscan) / 2
+        let base = SKShapeNode(rectOf: CGSize(width: extendedWidth, height: worldHeight))
+        base.position = CGPoint(x: extendedCenterX, y: worldHeight / 2)
         base.fillColor = chapter.backdrop
         base.strokeColor = .clear
         base.zPosition = -200
@@ -18710,8 +18790,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         let sky = levelSky
         let upper = SKSpriteNode(texture: verticalGradientTexture(top: sky.top, bottom: sky.bottom))
-        upper.size = CGSize(width: worldWidth, height: worldHeight * 0.56)
-        upper.position = CGPoint(x: worldWidth / 2, y: worldHeight * 0.72)
+        upper.size = CGSize(width: extendedWidth, height: worldHeight * 0.56)
+        upper.position = CGPoint(x: extendedCenterX, y: worldHeight * 0.72)
         upper.zPosition = -199
         worldLayer.addChild(upper)
 
@@ -18719,15 +18799,15 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let levelVariant = levelIndex % 8
         let variantProgress = CGFloat(variant) / 5.0
 
-        let veil = SKShapeNode(rectOf: CGSize(width: worldWidth, height: worldHeight * 0.56))
+        let veil = SKShapeNode(rectOf: CGSize(width: extendedWidth, height: worldHeight * 0.56))
         veil.position = upper.position
         veil.fillColor = levelTint.withAlphaComponent(0.055)
         veil.strokeColor = .clear
         veil.zPosition = -198.5
         worldLayer.addChild(veil)
 
-        let mood = SKShapeNode(rectOf: CGSize(width: worldWidth, height: worldHeight))
-        mood.position = CGPoint(x: worldWidth / 2, y: worldHeight / 2)
+        let mood = SKShapeNode(rectOf: CGSize(width: extendedWidth, height: worldHeight))
+        mood.position = CGPoint(x: extendedCenterX, y: worldHeight / 2)
         mood.fillColor = levelTint.withAlphaComponent(0.060)
         mood.strokeColor = .clear
         mood.zPosition = -198.4
@@ -18787,10 +18867,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         }
 
         let lane = SKShapeNode(
-            rectOf: CGSize(width: worldWidth, height: worldHeight * 0.52),
+            rectOf: CGSize(width: extendedWidth, height: worldHeight * 0.52),
             cornerRadius: 64
         )
-        lane.position = CGPoint(x: worldWidth / 2, y: worldHeight * 0.48)
+        lane.position = CGPoint(x: extendedCenterX, y: worldHeight * 0.48)
         let laneTint = chapter == .giantMachine ? YumakInk.paper : chapter.backdrop
         lane.fillColor = laneTint.withAlphaComponent(chapter == .giantMachine ? 0.10 : 0.12)
         lane.strokeColor = .clear
@@ -19259,23 +19339,25 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     /// edge that matches the atelier identity.
     private func addPlayStageWash() {
         let w = worldWidth
+        let extendedWidth = w + backdropLeftOverscan
+        let extendedCenterX = (w - backdropLeftOverscan) / 2
         let center: UIColor
         if chapter == .giantMachine {
             center = YumakInk.ink.withAlphaComponent(0.40)
         } else {
-            center = YumakInk.paper.withAlphaComponent(spec.trial ? 0.34 : 0.27)
+            center = YumakInk.paper.withAlphaComponent(isTrialLevel ? 0.34 : 0.27)
         }
         let wash = SKSpriteNode(
             texture: fadeBandTexture(center: center, edge: center.withAlphaComponent(0))
         )
-        wash.size = CGSize(width: w, height: 360)
-        wash.position = CGPoint(x: w / 2, y: 248)
+        wash.size = CGSize(width: extendedWidth, height: 360)
+        wash.position = CGPoint(x: extendedCenterX, y: 248)
         wash.zPosition = -178.5
         worldLayer.addChild(wash)
 
-        let accent = spec.trial ? YumakInk.lavender : chapter.accent
+        let accent = isTrialLevel ? YumakInk.lavender : chapter.accent
         let horizon = CGMutablePath()
-        horizon.move(to: CGPoint(x: 26, y: 410))
+        horizon.move(to: CGPoint(x: -backdropLeftOverscan + 26, y: 410))
         horizon.addLine(to: CGPoint(x: w - 26, y: 410))
         let horizonLine = SKShapeNode(path: horizon)
         horizonLine.strokeColor = accent.withAlphaComponent(0.14)
@@ -19286,13 +19368,13 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         worldLayer.addChild(horizonLine)
 
         let stitchPath = CGMutablePath()
-        var x: CGFloat = 48
+        var x: CGFloat = -backdropLeftOverscan + 21
         while x < w - 44 {
             stitchPath.addRect(CGRect(x: x - 7, y: 120.2, width: 14, height: 1.8))
             x += 27
         }
         let stitches = SKShapeNode(path: stitchPath)
-        stitches.fillColor = accent.withAlphaComponent(spec.trial ? 0.42 : 0.32)
+        stitches.fillColor = accent.withAlphaComponent(isTrialLevel ? 0.42 : 0.32)
         stitches.strokeColor = .clear
         stitches.zPosition = -169.4
         worldLayer.addChild(stitches)
@@ -19604,7 +19686,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             title = "KELEBEK"
             subtitle = "Üstüne zıpla • özgür bırak"
             tint = YumakInk.lavender
-        } else if spec.trial {
+        } else if isTrialLevel {
             title = "USTALIK TURU"
             subtitle = "Tek kişilik • taç kazan"
             tint = YumakInk.lavender
@@ -20458,6 +20540,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private func addEditorialBackdrop(variant: Int) {
         let w = worldWidth
         let h = worldHeight
+        let extendedWidth = w + backdropLeftOverscan
+        let extendedCenterX = (w - backdropLeftOverscan) / 2
         let tint = levelTint
         let accent = chapter.accent
         let paper = YumakInk.paper
@@ -20466,15 +20550,15 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         // Restrained, oversized shapes give each level a poster-like
         // composition without competing with the playable lane.
-        let topBand = SKShapeNode(rectOf: CGSize(width: w, height: 54))
-        topBand.position = CGPoint(x: w / 2, y: h * 0.55)
+        let topBand = SKShapeNode(rectOf: CGSize(width: extendedWidth, height: 54))
+        topBand.position = CGPoint(x: extendedCenterX, y: h * 0.55)
         topBand.fillColor = accent.withAlphaComponent(0.045)
         topBand.strokeColor = .clear
         topBand.zPosition = -193
         worldLayer.addChild(topBand)
 
-        let bottomBand = SKShapeNode(rectOf: CGSize(width: w, height: 86))
-        bottomBand.position = CGPoint(x: w / 2, y: 43)
+        let bottomBand = SKShapeNode(rectOf: CGSize(width: extendedWidth, height: 86))
+        bottomBand.position = CGPoint(x: extendedCenterX, y: 43)
         bottomBand.fillColor = tint.withAlphaComponent(0.05)
         bottomBand.strokeColor = .clear
         bottomBand.zPosition = -193
@@ -20670,7 +20754,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         for index in 0..<3 {
             let path = CGMutablePath()
             let y = h * (0.24 + CGFloat(index) * 0.17)
-            path.move(to: CGPoint(x: -30, y: y))
+            path.move(to: CGPoint(x: -backdropLeftOverscan - 30, y: y))
+            path.addLine(to: CGPoint(x: -30, y: y))
             path.addCurve(
                 to: CGPoint(x: w + 30, y: y + h * 0.06),
                 control1: CGPoint(x: w * 0.30, y: y + h * 0.12),
@@ -22108,8 +22193,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         for index in 0..<3 {
             let y = 256 + CGFloat(index) * 76
             let path = CGMutablePath()
-            path.move(to: CGPoint(x: -80, y: y))
-            var x: CGFloat = -80
+            path.move(to: CGPoint(x: -backdropLeftOverscan - 80, y: y))
+            var x: CGFloat = -backdropLeftOverscan - 80
             while x < worldWidth + 140 {
                 path.addQuadCurve(
                     to: CGPoint(x: x + 190, y: y),

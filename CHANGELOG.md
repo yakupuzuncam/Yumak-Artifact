@@ -9,6 +9,33 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.4.4] - 2026-12-17
+
+### 44–46, Ustalık ve Günün Oyunu görünürlüğü düzeltildi
+
+- **Açık bahçe zeminlerinde Yumak’ın dış hattı güçlendirildi:** Klasik
+  `YarnGlyph` çizimi topun taban çemberini neredeyse tamamen örtüyor, geriye
+  yalnızca saç teli kadar bir kenarlık kalıyordu. Büyük Sepet ve Düğmeler
+  Diyarı gibi açık pastel zeminlerde bu ince kenarlık kayboluyordu. Menüdeki
+  Yumak işaretiyle aynı şekilde, glyph’in üstüne tek ve ince mürekkep dış
+  konturu eklendi. Ekstra kalın halka, ışıma veya ayrı çember yok; topun
+  kendi siluetinin bir parçası.
+- **Yumak doğumda yön tuşunun altında kalmıyor:** Büyük dokunmatik pedler
+  telefonda sol yön tuşunu doğum noktasının tam üstüne getiriyordu. Kamera
+  başlangıç çerçevesine 260 dünya puanı sol sahne payı eklendi; zemin, gökyüzü
+  gradyanı, atmosfer bandı, sahne yıkaması ve şeritler bu payı kapsayacak
+  şekilde uzatıldı. Yumak artık bölüm açılır açılmaz pedlerin sağında ve net
+  görünüyor.
+- **Günün Oyunu artık ustalık veya dev engel bölümü seçmiyor:** Günlük seçim
+  yalnızca normal bölümler arasından yapılıyor; ustalık turları ve boss
+  arenaları günlük seçime girmiyor. Önceki sürümden kalan geçersiz günlük
+  indeksi (ustalık bölümünü gösteren kayıt) açılışta otomatik onarılıyor.
+- **Günlük mod etiketleri ayrıştırıldı:** Günün Oyunu’nda HUD başlığı, bölüm
+  açılış kartı, ipucu, rüya bildirimi, bitiş bildirimi ve sonuç ekranı
+  “Ustalık turu” yerine “Günün Oyunu” diyor. Günlük hedefi ve rüya kuralı
+  korunuyor; ustalık turları yalnızca kendi bölüm karolarından normal
+  davranışıyla açılıyor.
+
 ## [1.4.3] - 2026-12-16
 
 ### Ana ekran sadeleşti: sabit, modern ve duruma göre değişmeyen düzen
