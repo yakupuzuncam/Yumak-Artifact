@@ -21,6 +21,10 @@ private enum YumakPalette {
     static let scarfDeep = Color(red: 0.30, green: 0.16, blue: 0.48)
     static let wood = Color(red: 0.55, green: 0.35, blue: 0.22)
     static let woodDark = Color(red: 0.28, green: 0.18, blue: 0.12)
+    static let danger = Color(red: 0.88, green: 0.14, blue: 0.12)
+    static let dangerDeep = Color(red: 0.40, green: 0.04, blue: 0.07)
+    static let dangerHot = Color(red: 1.00, green: 0.50, blue: 0.14)
+    static let dangerLight = Color(red: 1.00, green: 0.78, blue: 0.68)
 }
 
 private enum YumakInk {
@@ -38,6 +42,13 @@ private enum YumakInk {
     static let wood = UIColor(red: 0.55, green: 0.35, blue: 0.22, alpha: 1)
     static let woodDark = UIColor(red: 0.28, green: 0.18, blue: 0.12, alpha: 1)
     static let white = UIColor(red: 0.99, green: 1.00, blue: 0.97, alpha: 1)
+    // Shared danger palette for enemies and hazards. Saturated crimson and hot
+    // orange stay unmistakably different from every pastel Yumak skin and from
+    // the gold/mint yarn pickups.
+    static let danger = UIColor(red: 0.88, green: 0.14, blue: 0.12, alpha: 1)
+    static let dangerDeep = UIColor(red: 0.40, green: 0.04, blue: 0.07, alpha: 1)
+    static let dangerHot = UIColor(red: 1.00, green: 0.50, blue: 0.14, alpha: 1)
+    static let dangerLight = UIColor(red: 1.00, green: 0.78, blue: 0.68, alpha: 1)
 }
 
 private enum YumakVersion {
@@ -1793,10 +1804,13 @@ private enum YumakDailyGoal {
     }
 }
 
-/// Four bespoke daily-exclusive stages. They never appear on the campaign
-/// board and are not stored in YumakProgress; each one is paired with one of
-/// the four daily dream rules so "Günün Oyunu" always feels like its own mode.
+/// Seven bespoke daily-exclusive stages — one for each day of the week.
+/// They never appear on the campaign board and are not stored in
+/// YumakProgress; each stage is paired with its daily dream rule so
+/// "Günün Oyunu" always feels like its own mode.
 private enum YumakDailyLevels {
+    static let dreams: [YumakDreamModifier] = [.floaty, .doubleJump, .magnet, .goldRush, .floaty, .doubleJump, .goldRush]
+
     static let all: [YumakLevelSpec] = [
         // Daily stage 1 — floaty
         YumakLevelSpec(
@@ -1875,6 +1889,64 @@ private enum YumakDailyLevels {
                 "..P...oo######.oS....########.o.^^o.o.o..######.oS....#########.....................o.e.oe........G...",
                 "######################################################################################################",
                 "######################################################################################################"
+            ]
+        ),
+        // Daily stage 5 — floaty
+        YumakLevelSpec(
+            name: "Fener Yolu", chapter: 2,
+            rows: [
+                ".........................................................................................",
+                ".........................................................................................",
+                ".........................................................................................",
+                ".........................................................................................",
+                "...........hj.h..............*...........................................................",
+                "..........................o..o..o...............o.eo...o.....o...........................",
+                ".........................########..............======.====..====.........................",
+                ".........................########...........................................o^o..........",
+                ".........................########.........................................######.........",
+                "..P...o............oS....########...^^o..o.........................ox..o..######.....G...",
+                "########..........#######################################################################",
+                "########..........#######################################################################"
+            ],
+            movers: [
+                YumakMoverSpec(x: 8, y: 9, width: 4, axis: .horizontal, distance: 6, speed: 110),
+                YumakMoverSpec(x: 45, y: 9, width: 2, axis: .vertical, distance: 4, speed: 92)
+            ]
+        ),
+        // Daily stage 6 — doubleJump
+        YumakLevelSpec(
+            name: "Kurdele Tepesi", chapter: 1,
+            rows: [
+                ".......................................................................................................",
+                ".......................................................................................................",
+                ".......................................................................................................",
+                ".......................................................................................................",
+                ".......................................................................................................",
+                ".......................................................................................................",
+                "..........*................................o..o..o..o.....o.....o......................................",
+                "...................o.....o......o.........########.====..====..====.......................o.o..........",
+                ".........o.o^o...=====..====..=====.......########......................................######.........",
+                "..P...oo######.......................S....########...................o.e.oe....^^o..o...######.....G...",
+                "#######################################################################################################",
+                "#######################################################################################################"
+            ]
+        ),
+        // Daily stage 7 — goldRush
+        YumakLevelSpec(
+            name: "Yıldız Yağmuru", chapter: 4,
+            rows: [
+                "...................................................................................................",
+                "...................................................................................................",
+                "...................................................................................................",
+                "...................................................................................................",
+                ".................*.................................................................................",
+                "..............o..o..o..............................................................................",
+                ".............########............................................o..o..o...........................",
+                ".............########....o.....o.....o..........................########..............o.o..........",
+                ".............########...====..====..====............o.oeo.......########............######.........",
+                "..P...ooS....########.o..................oo.xo..o..######.oS....########...^^o..o...######.....G...",
+                "###################################################################################################",
+                "###################################################################################################"
             ]
         )
     ]
@@ -4504,8 +4576,9 @@ struct YumakRootView: View {
     }
 
     private var dailyDream: YumakDreamModifier {
-        let modifiers = YumakDreamModifier.allCases
-        return modifiers[min(dailyIndex, modifiers.count - 1)]
+        guard !YumakDailyLevels.dreams.isEmpty else { return .floaty }
+        let index = max(0, min(dailyIndex, YumakDailyLevels.dreams.count - 1))
+        return YumakDailyLevels.dreams[index]
     }
 
     private var unlockedNormalIndices: [Int] {
@@ -6451,8 +6524,8 @@ struct YumakRootView: View {
                         guideCard(
                             kind: .stomp,
                             number: "03",
-                            title: "Kelebeği özgür bırak",
-                            text: "Yünle sarılmış kelebekler yerde gezinir; hepsi aynı görünür. Üstüne inince sargı çözülür, kelebek uçup gider.",
+                            title: "Kırmızı kelebeği ez",
+                            text: "Kırmızı-turuncu dikenli kelebekler yerde gezinir; çarparsan yanarsın. Üstüne inince sargı çözülür, kelebek özgür kalır.",
                             height: cardHeight,
                             compact: compact
                         )
@@ -8133,45 +8206,52 @@ private struct YumakGuideArtView: View {
                 .foregroundColor(YumakPalette.paper.opacity(0.88))
                 .position(x: s * 0.47, y: s * 0.40)
 
-            // Same mint/lavender wings as the ground butterfly in every level.
+            // Same crimson/orange danger butterfly as the ground hazard in every level.
             Ellipse()
-                .fill(YumakPalette.lavender.opacity(0.82))
+                .fill(YumakPalette.danger.opacity(0.96))
                 .frame(width: s * 0.26, height: s * 0.18)
+                .overlay(Ellipse().stroke(YumakPalette.dangerDeep.opacity(0.8), lineWidth: max(1, s * 0.012)))
                 .rotationEffect(.degrees(-24))
                 .position(x: s * 0.35, y: s * 0.68)
             Ellipse()
-                .fill(YumakPalette.mint.opacity(0.82))
+                .fill(YumakPalette.dangerHot.opacity(0.96))
                 .frame(width: s * 0.24, height: s * 0.17)
+                .overlay(Ellipse().stroke(YumakPalette.dangerDeep.opacity(0.8), lineWidth: max(1, s * 0.012)))
                 .rotationEffect(.degrees(24))
                 .position(x: s * 0.61, y: s * 0.68)
 
             ZStack {
                 Capsule()
-                    .fill(YumakPalette.paper)
+                    .fill(YumakPalette.ink)
                     .frame(width: s * 0.105, height: s * 0.24)
-                    .overlay(Capsule().stroke(YumakPalette.ink.opacity(0.24), lineWidth: 0.8))
+                    .overlay(Capsule().stroke(YumakPalette.dangerHot.opacity(0.78), lineWidth: max(0.8, s * 0.012)))
 
                 Circle()
-                    .fill(YumakPalette.gold)
+                    .fill(YumakPalette.danger)
                     .frame(width: s * 0.09)
                     .offset(y: -s * 0.135)
                     .overlay(
                         Circle()
-                            .stroke(YumakPalette.ink.opacity(0.22), lineWidth: 0.7)
+                            .stroke(YumakPalette.dangerDeep, lineWidth: max(0.7, s * 0.010))
                             .offset(y: -s * 0.135)
                     )
 
                 ForEach(0..<2, id: \.self) { index in
                     Circle()
-                        .fill(YumakPalette.ink)
-                        .frame(width: s * 0.018)
+                        .fill(YumakPalette.paper)
+                        .frame(width: s * 0.030)
+                        .overlay(
+                            Circle()
+                                .fill(YumakPalette.ink)
+                                .frame(width: s * 0.015)
+                        )
                         .offset(
                             x: CGFloat(index == 0 ? -1 : 1) * s * 0.022,
                             y: -s * 0.145
                         )
 
                     Capsule()
-                        .fill(YumakPalette.gold.opacity(0.80))
+                        .fill(YumakPalette.dangerHot)
                         .frame(width: s * 0.008, height: s * 0.085)
                         .rotationEffect(.degrees(index == 0 ? -22 : 22))
                         .offset(
@@ -8183,8 +8263,8 @@ private struct YumakGuideArtView: View {
                 ForEach(0..<3, id: \.self) { index in
                     Capsule()
                         .fill(index == 0
-                              ? YumakPalette.rose
-                              : (index == 1 ? YumakPalette.gold : YumakPalette.lavender))
+                              ? YumakPalette.dangerHot
+                              : (index == 1 ? YumakPalette.danger : YumakPalette.dangerLight))
                         .frame(width: s * 0.36, height: s * 0.017)
                         .rotationEffect(.degrees(index == 0 ? -10 : (index == 1 ? 8 : -4)))
                         .offset(y: CGFloat(index - 1) * s * 0.058)
@@ -11243,53 +11323,75 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         node.position = CGPoint(x: CGFloat(col) * cell + cell / 2, y: cellBottom(row: row))
         node.zPosition = 20
 
-        let glow = SKShapeNode(ellipseOf: CGSize(width: 64, height: 24))
-        glow.position = CGPoint(x: 0, y: 7)
-        glow.fillColor = YumakInk.rose.withAlphaComponent(0.12)
-        glow.strokeColor = .clear
-        glow.zPosition = -1
+        let danger = YumakInk.danger
+        let hot = YumakInk.dangerHot
+        let deep = YumakInk.dangerDeep
+        let ink = YumakInk.ink
+
+        // Pulsing warning halo and striped base share the red-orange danger
+        // language with the thorn butterflies and scissors.
+        let glow = SKShapeNode(ellipseOf: CGSize(width: 70, height: 30))
+        glow.position = CGPoint(x: 0, y: 12)
+        glow.fillColor = danger.withAlphaComponent(0.16)
+        glow.strokeColor = hot.withAlphaComponent(0.36)
+        glow.lineWidth = 1.2
+        glow.zPosition = -2
         node.addChild(glow)
         glow.run(.repeatForever(.sequence([
-            .fadeAlpha(to: 0.45, duration: 1.1),
-            .fadeAlpha(to: 1.0, duration: 1.1)
+            .group([.fadeAlpha(to: 0.45, duration: 0.95), .scale(to: 1.05, duration: 0.95)]),
+            .group([.fadeAlpha(to: 1.0, duration: 0.95), .scale(to: 0.96, duration: 0.95)])
         ])))
 
-        let base = SKShapeNode(ellipseOf: CGSize(width: 52, height: 16))
+        let base = SKShapeNode(rectOf: CGSize(width: 54, height: 15), cornerRadius: 7)
         base.position = CGPoint(x: 0, y: 7)
-        base.fillColor = YumakInk.rose.withAlphaComponent(0.62)
-        base.strokeColor = YumakInk.rose.withAlphaComponent(0.55)
-        base.lineWidth = 1.2
+        base.fillColor = deep
+        base.strokeColor = danger
+        base.lineWidth = 1.6
+        base.zPosition = 0
         node.addChild(base)
 
-        for index in 0..<3 {
-            let x = CGFloat(index - 1) * 14
-            let path = CGMutablePath()
-            path.move(to: CGPoint(x: x, y: 5))
-            path.addLine(to: CGPoint(x: x, y: 31))
-            let needle = SKShapeNode(path: path)
-            needle.strokeColor = UIColor(red: 0.66, green: 0.73, blue: 0.72, alpha: 1)
-            needle.lineWidth = 2.4
-            needle.lineCap = .round
-            needle.fillColor = .clear
-            node.addChild(needle)
-
-            let head = SKShapeNode(circleOfRadius: 3.4)
-            head.position = CGPoint(x: x, y: 31)
-            head.fillColor = YumakInk.gold
-            head.strokeColor = YumakInk.woodDark
-            head.lineWidth = 1
-            node.addChild(head)
+        for index in -2...2 {
+            let stripe = SKShapeNode(rectOf: CGSize(width: 4.2, height: 11), cornerRadius: 1.2)
+            stripe.position = CGPoint(x: CGFloat(index) * 10, y: 0)
+            stripe.zRotation = -0.55
+            stripe.fillColor = hot.withAlphaComponent(0.86)
+            stripe.strokeColor = .clear
+            stripe.zPosition = 0.2
+            base.addChild(stripe)
         }
 
-        let thread = CGMutablePath()
-        thread.move(to: CGPoint(x: -14, y: 33))
-        thread.addQuadCurve(to: CGPoint(x: 0, y: 38), control: CGPoint(x: -7, y: 39))
-        thread.addQuadCurve(to: CGPoint(x: 14, y: 33), control: CGPoint(x: 7, y: 39))
-        let threadNode = SKShapeNode(path: thread)
-        threadNode.strokeColor = YumakInk.rose.withAlphaComponent(0.8)
-        threadNode.lineWidth = 1.2
-        threadNode.fillColor = .clear
-        node.addChild(threadNode)
+        for index in 0..<3 {
+            let x = CGFloat(index - 1) * 15
+            let spikePath = CGMutablePath()
+            spikePath.move(to: CGPoint(x: x - 4.4, y: 4))
+            spikePath.addLine(to: CGPoint(x: x + 4.4, y: 4))
+            spikePath.addLine(to: CGPoint(x: x + 1.5, y: 29))
+            spikePath.addLine(to: CGPoint(x: x, y: 35))
+            spikePath.addLine(to: CGPoint(x: x - 1.5, y: 29))
+            spikePath.closeSubpath()
+            let spike = SKShapeNode(path: spikePath)
+            spike.fillColor = danger
+            spike.strokeColor = deep
+            spike.lineWidth = 1.5
+            spike.lineJoin = .round
+            spike.zPosition = 1
+            node.addChild(spike)
+
+            let shine = SKShapeNode(rectOf: CGSize(width: 1.7, height: 21), cornerRadius: 0.85)
+            shine.position = CGPoint(x: x - 0.9, y: 18)
+            shine.fillColor = hot.withAlphaComponent(0.92)
+            shine.strokeColor = .clear
+            shine.zPosition = 1.2
+            node.addChild(shine)
+
+            let tip = SKShapeNode(circleOfRadius: 2.4)
+            tip.position = CGPoint(x: x, y: 34)
+            tip.fillColor = hot
+            tip.strokeColor = ink.withAlphaComponent(0.55)
+            tip.lineWidth = 0.8
+            tip.zPosition = 1.4
+            node.addChild(tip)
+        }
 
         let body = SKPhysicsBody(rectangleOf: CGSize(width: 38, height: 26), center: CGPoint(x: 0, y: 17))
         body.isDynamic = false
@@ -11301,37 +11403,73 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         worldLayer.addChild(node)
     }
 
+
     private func addScissorHazard(col: Int, row: Int) {
         let node = SKNode()
         node.position = CGPoint(x: CGFloat(col) * cell + cell / 2, y: cellBottom(row: row))
         node.zPosition = 21
 
-        let base = SKShapeNode(ellipseOf: CGSize(width: 44, height: 12))
+        let danger = YumakInk.danger
+        let hot = YumakInk.dangerHot
+        let deep = YumakInk.dangerDeep
+
+        let base = SKShapeNode(rectOf: CGSize(width: 48, height: 13), cornerRadius: 6.5)
         base.position = CGPoint(x: 0, y: 5)
-        base.fillColor = YumakInk.woodDark.withAlphaComponent(0.88)
-        base.strokeColor = YumakInk.ink.withAlphaComponent(0.30)
-        base.lineWidth = 1
+        base.fillColor = YumakInk.woodDark.withAlphaComponent(0.92)
+        base.strokeColor = danger.withAlphaComponent(0.82)
+        base.lineWidth = 1.4
         node.addChild(base)
 
-        let glow = SKShapeNode(circleOfRadius: 28)
+        for index in -2...2 {
+            let stripe = SKShapeNode(rectOf: CGSize(width: 3.8, height: 9), cornerRadius: 1)
+            stripe.position = CGPoint(x: CGFloat(index) * 9, y: 0)
+            stripe.zRotation = -0.55
+            stripe.fillColor = hot.withAlphaComponent(0.72)
+            stripe.strokeColor = .clear
+            stripe.zPosition = 0.2
+            base.addChild(stripe)
+        }
+
+        let glow = SKShapeNode(circleOfRadius: 31)
         glow.position = CGPoint(x: 0, y: 30)
-        glow.fillColor = YumakInk.rose.withAlphaComponent(0.10)
-        glow.strokeColor = .clear
-        glow.zPosition = -1
+        glow.fillColor = danger.withAlphaComponent(0.17)
+        glow.strokeColor = hot.withAlphaComponent(0.38)
+        glow.lineWidth = 1.3
+        glow.zPosition = -2
         node.addChild(glow)
         glow.run(.repeatForever(.sequence([
-            .fadeAlpha(to: 0.45, duration: 0.9),
-            .fadeAlpha(to: 1.0, duration: 0.9)
+            .group([.fadeAlpha(to: 0.45, duration: 0.9), .scale(to: 1.05, duration: 0.9)]),
+            .group([.fadeAlpha(to: 1.0, duration: 0.9), .scale(to: 0.96, duration: 0.9)])
         ])))
 
         let rotor = SKNode()
         rotor.position = CGPoint(x: 0, y: 28)
         node.addChild(rotor)
 
-        let steel = UIColor(red: 0.84, green: 0.89, blue: 0.90, alpha: 1)
-        let steelDeep = UIColor(red: 0.62, green: 0.70, blue: 0.73, alpha: 1)
-        let handle = YumakInk.rose
-        let outline = YumakInk.ink.withAlphaComponent(0.62)
+        // Two rotating warning arcs make the spinning blades read as a hazard
+        // even before the player is close enough to see the red handles.
+        for index in 0..<2 {
+            let start = CGFloat(index) * .pi + 0.35
+            let arcPath = CGMutablePath()
+            arcPath.addArc(
+                center: .zero,
+                radius: 32,
+                startAngle: start,
+                endAngle: start + 1.05,
+                clockwise: false
+            )
+            let arc = SKShapeNode(path: arcPath)
+            arc.strokeColor = hot.withAlphaComponent(0.62)
+            arc.lineWidth = 2.2
+            arc.lineCap = .round
+            arc.fillColor = .clear
+            arc.zPosition = -1.4
+            rotor.addChild(arc)
+        }
+
+        let steel = UIColor(red: 0.88, green: 0.92, blue: 0.93, alpha: 1)
+        let outline = deep
+        let handle = danger
 
         for side: CGFloat in [-1, 1] {
             // Each rigid half carries one pointed blade above the pivot and one
@@ -11342,36 +11480,51 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             rotor.addChild(half)
 
             let bladePath = CGMutablePath()
-            bladePath.move(to: CGPoint(x: -3.2, y: 1.5))
-            bladePath.addLine(to: CGPoint(x: 3.2, y: 1.5))
-            bladePath.addLine(to: CGPoint(x: 2.1, y: 15.5))
-            bladePath.addLine(to: CGPoint(x: 0.0, y: 27.0))
-            bladePath.addLine(to: CGPoint(x: -2.1, y: 15.5))
+            bladePath.move(to: CGPoint(x: -3.4, y: 1.5))
+            bladePath.addLine(to: CGPoint(x: 3.4, y: 1.5))
+            bladePath.addLine(to: CGPoint(x: 2.2, y: 15.5))
+            bladePath.addLine(to: CGPoint(x: 0.0, y: 27.5))
+            bladePath.addLine(to: CGPoint(x: -2.2, y: 15.5))
             bladePath.closeSubpath()
             let blade = SKShapeNode(path: bladePath)
             blade.fillColor = steel
             blade.strokeColor = outline
-            blade.lineWidth = 1.6
+            blade.lineWidth = 1.8
             blade.lineJoin = .round
             blade.zPosition = 1
             half.addChild(blade)
 
             let edgePath = CGMutablePath()
-            edgePath.move(to: CGPoint(x: -1.1, y: 5.5))
-            edgePath.addLine(to: CGPoint(x: 0.0, y: 21.5))
+            edgePath.move(to: CGPoint(x: -1.3, y: 5.5))
+            edgePath.addLine(to: CGPoint(x: 0.0, y: 23.0))
             let edge = SKShapeNode(path: edgePath)
-            edge.strokeColor = steelDeep.withAlphaComponent(0.75)
-            edge.lineWidth = 1.1
+            edge.strokeColor = hot
+            edge.lineWidth = 1.8
             edge.lineCap = .round
             edge.fillColor = .clear
-            edge.zPosition = 1.1
+            edge.zPosition = 1.2
             half.addChild(edge)
+
+            let tipGlow = SKShapeNode(circleOfRadius: 3.4)
+            tipGlow.position = CGPoint(x: 0, y: 26.8)
+            tipGlow.fillColor = hot.withAlphaComponent(0.48)
+            tipGlow.strokeColor = .clear
+            tipGlow.zPosition = 0.8
+            half.addChild(tipGlow)
+
+            let tip = SKShapeNode(circleOfRadius: 1.7)
+            tip.position = CGPoint(x: 0, y: 26.8)
+            tip.fillColor = hot
+            tip.strokeColor = deep
+            tip.lineWidth = 0.6
+            tip.zPosition = 1.4
+            half.addChild(tip)
 
             let shankPath = CGMutablePath()
             shankPath.move(to: CGPoint(x: 0, y: -2.5))
             shankPath.addLine(to: CGPoint(x: 0, y: -13.5))
             let shankInk = SKShapeNode(path: shankPath)
-            shankInk.strokeColor = outline
+            shankInk.strokeColor = deep
             shankInk.lineWidth = 6.4
             shankInk.lineCap = .round
             shankInk.fillColor = .clear
@@ -11388,7 +11541,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             let loopInk = SKShapeNode(ellipseOf: CGSize(width: 16, height: 11.5))
             loopInk.position = CGPoint(x: 0, y: -19)
             loopInk.fillColor = .clear
-            loopInk.strokeColor = outline
+            loopInk.strokeColor = deep
             loopInk.lineWidth = 6.2
             loopInk.zPosition = 0.4
             half.addChild(loopInk)
@@ -11401,15 +11554,15 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             half.addChild(loop)
         }
 
-        let pivot = SKShapeNode(circleOfRadius: 4.4)
-        pivot.fillColor = YumakInk.gold
-        pivot.strokeColor = YumakInk.ink.withAlphaComponent(0.62)
-        pivot.lineWidth = 1.2
+        let pivot = SKShapeNode(circleOfRadius: 4.6)
+        pivot.fillColor = hot
+        pivot.strokeColor = deep
+        pivot.lineWidth = 1.3
         pivot.zPosition = 3
         rotor.addChild(pivot)
 
         let screw = SKShapeNode(circleOfRadius: 1.4)
-        screw.fillColor = YumakInk.ink.withAlphaComponent(0.55)
+        screw.fillColor = deep
         screw.strokeColor = .clear
         screw.zPosition = 3.1
         rotor.addChild(screw)
@@ -11425,6 +11578,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         worldLayer.addChild(node)
     }
+
 
     /// Compact version of the two-loop yarn bow used by collectibles. Shared
     /// by the HUD counter so the icon always matches what Yumak actually picks
@@ -11706,46 +11860,257 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     /// size whether it is still tangled in yarn or flying free.
     private func makeButterflyNode(wrapped: Bool) -> SKNode {
         let node = SKNode()
-        let pearl = UIColor(red: 0.98, green: 0.95, blue: 0.89, alpha: 1)
-        let mint = UIColor(red: 0.70, green: 0.87, blue: 0.81, alpha: 1)
-        let lavender = YumakInk.lavender
-        let rose = YumakInk.rose
-        let gold = YumakInk.gold
         let ink = YumakInk.ink
+        let paper = YumakInk.paper
 
         if wrapped {
-            let glow = SKShapeNode(ellipseOf: CGSize(width: 72, height: 56))
+            // Dangerous garden butterfly: saturated crimson/orange wings, sharp
+            // silhouettes, dark outline and warning chevrons. Deliberately far
+            // from every pastel Yumak colour and from the gold/mint yarn pickups.
+            let danger = YumakInk.danger
+            let hot = YumakInk.dangerHot
+            let deep = YumakInk.dangerDeep
+            let light = YumakInk.dangerLight
+
+            let glow = SKShapeNode(ellipseOf: CGSize(width: 78, height: 60))
             glow.position = CGPoint(x: 0, y: 2)
-            glow.fillColor = gold.withAlphaComponent(0.14)
-            glow.strokeColor = .clear
+            glow.fillColor = danger.withAlphaComponent(0.16)
+            glow.strokeColor = hot.withAlphaComponent(0.34)
+            glow.lineWidth = 1.2
             glow.zPosition = -5
             node.addChild(glow)
             glow.run(.repeatForever(.sequence([
-                .fadeAlpha(to: 0.42, duration: 1.3),
-                .fadeAlpha(to: 1.0, duration: 1.3)
+                .group([.fadeAlpha(to: 0.42, duration: 1.1), .scale(to: 1.06, duration: 1.1)]),
+                .group([.fadeAlpha(to: 1.0, duration: 1.1), .scale(to: 0.96, duration: 1.1)])
             ])))
 
             let threadPath = CGMutablePath()
             threadPath.move(to: CGPoint(x: 10, y: -18))
             threadPath.addQuadCurve(
-                to: CGPoint(x: 18, y: -36),
-                control: CGPoint(x: 24, y: -26)
+                to: CGPoint(x: 20, y: -37),
+                control: CGPoint(x: 26, y: -25)
             )
             let looseThread = SKShapeNode(path: threadPath)
-            looseThread.strokeColor = lavender.withAlphaComponent(0.72)
-            looseThread.lineWidth = 1.7
+            looseThread.strokeColor = hot.withAlphaComponent(0.88)
+            looseThread.lineWidth = 2.0
             looseThread.lineCap = .round
             looseThread.fillColor = .clear
             looseThread.zPosition = -1
             looseThread.run(.repeatForever(.sequence([
-                .rotate(byAngle: 0.10, duration: 1.5),
-                .rotate(byAngle: -0.10, duration: 1.5)
+                .rotate(byAngle: 0.10, duration: 1.4),
+                .rotate(byAngle: -0.10, duration: 1.4)
             ])))
             node.addChild(looseThread)
+
+            let bodyNode = SKNode()
+            bodyNode.name = "enemy-body"
+            node.addChild(bodyNode)
+            bodyNode.run(.repeatForever(.sequence([
+                .rotate(toAngle: 0.055, duration: 1.0),
+                .rotate(toAngle: -0.055, duration: 1.0)
+            ])))
+
+            let shadow = SKShapeNode(ellipseOf: CGSize(width: 46, height: 10))
+            shadow.position = CGPoint(x: 0, y: -27)
+            shadow.fillColor = ink.withAlphaComponent(0.20)
+            shadow.strokeColor = .clear
+            shadow.zPosition = -3
+            bodyNode.addChild(shadow)
+
+            for side: CGFloat in [-1, 1] {
+                let upperPath = CGMutablePath()
+                upperPath.move(to: CGPoint(x: side * 3, y: 9))
+                upperPath.addLine(to: CGPoint(x: side * 16, y: 29))
+                upperPath.addLine(to: CGPoint(x: side * 32, y: 21))
+                upperPath.addLine(to: CGPoint(x: side * 29, y: 7))
+                upperPath.addLine(to: CGPoint(x: side * 16, y: 1))
+                upperPath.closeSubpath()
+                let upper = SKShapeNode(path: upperPath)
+                upper.fillColor = danger
+                upper.strokeColor = deep
+                upper.lineWidth = 2.0
+                upper.lineJoin = .round
+                upper.zPosition = -2
+                bodyNode.addChild(upper)
+
+                let upperPatch = SKShapeNode(ellipseOf: CGSize(width: 13, height: 9))
+                upperPatch.position = CGPoint(x: side * 20, y: 14)
+                upperPatch.zRotation = side * 0.42
+                upperPatch.fillColor = hot.withAlphaComponent(0.92)
+                upperPatch.strokeColor = .clear
+                upperPatch.zPosition = -1.7
+                upper.addChild(upperPatch)
+
+                let chevron = CGMutablePath()
+                chevron.move(to: CGPoint(x: side * 13, y: 17))
+                chevron.addLine(to: CGPoint(x: side * 19, y: 21))
+                chevron.addLine(to: CGPoint(x: side * 14, y: 25))
+                let mark = SKShapeNode(path: chevron)
+                mark.strokeColor = paper.withAlphaComponent(0.94)
+                mark.lineWidth = 2.0
+                mark.lineCap = .round
+                mark.lineJoin = .round
+                mark.fillColor = .clear
+                mark.zPosition = 0.3
+                upper.addChild(mark)
+
+                let lowerPath = CGMutablePath()
+                lowerPath.move(to: CGPoint(x: side * 3, y: -2))
+                lowerPath.addLine(to: CGPoint(x: side * 23, y: -5))
+                lowerPath.addLine(to: CGPoint(x: side * 27, y: -18))
+                lowerPath.addLine(to: CGPoint(x: side * 13, y: -23))
+                lowerPath.addLine(to: CGPoint(x: side * 4, y: -13))
+                lowerPath.closeSubpath()
+                let lower = SKShapeNode(path: lowerPath)
+                lower.fillColor = deep
+                lower.strokeColor = hot
+                lower.lineWidth = 1.6
+                lower.lineJoin = .round
+                lower.zPosition = -2.1
+                bodyNode.addChild(lower)
+
+                let lowerGlow = SKShapeNode(ellipseOf: CGSize(width: 10, height: 6))
+                lowerGlow.position = CGPoint(x: side * 15, y: -13)
+                lowerGlow.zRotation = side * 0.5
+                lowerGlow.fillColor = hot.withAlphaComponent(0.74)
+                lowerGlow.strokeColor = .clear
+                lowerGlow.zPosition = 0.2
+                lower.addChild(lowerGlow)
+
+                upper.run(.repeatForever(.sequence([
+                    .scaleY(to: 0.70, duration: 0.24),
+                    .scaleY(to: 1.0, duration: 0.24)
+                ])))
+            }
+
+            let body = SKShapeNode(ellipseOf: CGSize(width: 19, height: 31))
+            body.fillColor = ink
+            body.strokeColor = hot.withAlphaComponent(0.72)
+            body.lineWidth = 1.4
+            body.zPosition = 0.2
+            bodyNode.addChild(body)
+
+            for offset in [CGFloat(-7), CGFloat(0), CGFloat(7)] {
+                let band = SKShapeNode(rectOf: CGSize(width: 13, height: 2.4), cornerRadius: 1.2)
+                band.position = CGPoint(x: 0, y: offset)
+                band.fillColor = (offset == 0 ? hot : danger).withAlphaComponent(0.86)
+                band.strokeColor = .clear
+                band.zPosition = 0.35
+                body.addChild(band)
+            }
+
+            let head = SKShapeNode(circleOfRadius: 8.4)
+            head.position = CGPoint(x: 0, y: 17)
+            head.fillColor = danger
+            head.strokeColor = deep
+            head.lineWidth = 1.4
+            head.zPosition = 0.5
+            bodyNode.addChild(head)
+
+            for side: CGFloat in [-1, 1] {
+                let eye = SKShapeNode(circleOfRadius: 2.4)
+                eye.position = CGPoint(x: side * 3.1, y: 17.5)
+                eye.fillColor = paper
+                eye.strokeColor = deep
+                eye.lineWidth = 0.7
+                eye.zPosition = 0.7
+                bodyNode.addChild(eye)
+
+                let pupil = SKShapeNode(circleOfRadius: 1.15)
+                pupil.position = CGPoint(x: side * 3.1 + side * 0.4, y: 17.1)
+                pupil.fillColor = ink
+                pupil.strokeColor = .clear
+                pupil.zPosition = 0.8
+                bodyNode.addChild(pupil)
+
+                let browPath = CGMutablePath()
+                browPath.move(to: CGPoint(x: side * 1.1, y: 21.5))
+                browPath.addLine(to: CGPoint(x: side * 5.4, y: 19.9))
+                let brow = SKShapeNode(path: browPath)
+                brow.strokeColor = ink
+                brow.lineWidth = 1.3
+                brow.lineCap = .round
+                brow.fillColor = .clear
+                brow.zPosition = 0.9
+                bodyNode.addChild(brow)
+
+                let antennaPath = CGMutablePath()
+                antennaPath.move(to: CGPoint(x: side * 3.4, y: 23.5))
+                antennaPath.addQuadCurve(
+                    to: CGPoint(x: side * 11, y: 34),
+                    control: CGPoint(x: side * 11, y: 27)
+                )
+                let antenna = SKShapeNode(path: antennaPath)
+                antenna.strokeColor = hot
+                antenna.lineWidth = 1.5
+                antenna.lineCap = .round
+                antenna.fillColor = .clear
+                antenna.zPosition = 1
+                bodyNode.addChild(antenna)
+
+                let tipPath = CGMutablePath()
+                tipPath.move(to: CGPoint(x: side * 11, y: 37))
+                tipPath.addLine(to: CGPoint(x: side * 8.4, y: 32.4))
+                tipPath.addLine(to: CGPoint(x: side * 13.6, y: 32.4))
+                tipPath.closeSubpath()
+                let tip = SKShapeNode(path: tipPath)
+                tip.fillColor = hot
+                tip.strokeColor = deep
+                tip.lineWidth = 0.8
+                tip.zPosition = 1.1
+                bodyNode.addChild(tip)
+            }
+
+            let loopColors = [hot, danger, light]
+            for index in 0..<3 {
+                let path = CGMutablePath()
+                let yStart = 12 - CGFloat(index) * 10
+                path.move(to: CGPoint(x: -25, y: yStart))
+                path.addQuadCurve(
+                    to: CGPoint(x: 24, y: yStart - 4),
+                    control: CGPoint(x: 0, y: yStart + 14)
+                )
+                let loop = SKShapeNode(path: path)
+                loop.strokeColor = loopColors[index].withAlphaComponent(0.95)
+                loop.lineWidth = 2.4
+                loop.lineCap = .round
+                loop.fillColor = .clear
+                loop.zPosition = 2
+                bodyNode.addChild(loop)
+            }
+
+            let knot = SKShapeNode(circleOfRadius: 3.8)
+            knot.position = CGPoint(x: 22, y: -2)
+            knot.fillColor = deep
+            knot.strokeColor = hot
+            knot.lineWidth = 1.3
+            knot.zPosition = 2.2
+            bodyNode.addChild(knot)
+
+            let warning = SKShapeNode(path: starPath(radius: 4.0))
+            warning.position = CGPoint(x: 21, y: 25)
+            warning.fillColor = hot
+            warning.strokeColor = deep
+            warning.lineWidth = 0.8
+            warning.zPosition = 2.4
+            bodyNode.addChild(warning)
+            warning.run(.repeatForever(.sequence([
+                .fadeAlpha(to: 0.35, duration: 0.65),
+                .fadeAlpha(to: 1.0, duration: 0.65)
+            ])))
+
+            return node
         }
 
+        // Freed butterfly: gentle pastel mint/paper wings once the danger shell
+        // has been unwrapped by a stomp. It is purely a celebration effect.
+        let pearl = UIColor(red: 0.98, green: 0.95, blue: 0.89, alpha: 1)
+        let mint = UIColor(red: 0.70, green: 0.87, blue: 0.81, alpha: 1)
+        let lavender = YumakInk.lavender
+        let gold = YumakInk.gold
+
         let bodyNode = SKNode()
-        bodyNode.name = wrapped ? "enemy-body" : "butterfly-body"
+        bodyNode.name = "butterfly-body"
         node.addChild(bodyNode)
         bodyNode.run(.repeatForever(.sequence([
             .rotate(toAngle: 0.05, duration: 1.05),
@@ -11764,14 +12129,14 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             upper.position = CGPoint(x: side * 14, y: 7)
             upper.zRotation = side * 0.34
             upper.fillColor = (side < 0 ? lavender : mint).withAlphaComponent(0.84)
-            upper.strokeColor = YumakInk.paper.withAlphaComponent(0.66)
+            upper.strokeColor = paper.withAlphaComponent(0.66)
             upper.lineWidth = 1.1
             upper.zPosition = -2
             bodyNode.addChild(upper)
 
             let spot = SKShapeNode(circleOfRadius: 3.0)
             spot.position = CGPoint(x: 0, y: 2)
-            spot.fillColor = YumakInk.paper.withAlphaComponent(0.62)
+            spot.fillColor = paper.withAlphaComponent(0.62)
             spot.strokeColor = .clear
             spot.zPosition = 0.2
             upper.addChild(spot)
@@ -11780,7 +12145,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             lower.position = CGPoint(x: side * 11, y: -8)
             lower.zRotation = side * 0.52
             lower.fillColor = (side < 0 ? mint : lavender).withAlphaComponent(0.72)
-            lower.strokeColor = YumakInk.paper.withAlphaComponent(0.42)
+            lower.strokeColor = paper.withAlphaComponent(0.42)
             lower.lineWidth = 0.8
             lower.zPosition = -2.1
             bodyNode.addChild(lower)
@@ -11798,13 +12163,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         body.zPosition = 0.2
         bodyNode.addChild(body)
 
-        let bodyShade = SKShapeNode(ellipseOf: CGSize(width: 10, height: 22))
-        bodyShade.position = CGPoint(x: 0, y: -2)
-        bodyShade.fillColor = gold.withAlphaComponent(0.20)
-        bodyShade.strokeColor = .clear
-        bodyShade.zPosition = 0.3
-        bodyNode.addChild(bodyShade)
-
         let head = SKShapeNode(circleOfRadius: 8)
         head.position = CGPoint(x: 0, y: 16)
         head.fillColor = gold.withAlphaComponent(0.94)
@@ -11820,13 +12178,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             eye.strokeColor = .clear
             eye.zPosition = 0.7
             bodyNode.addChild(eye)
-
-            let shine = SKShapeNode(circleOfRadius: 0.55)
-            shine.position = CGPoint(x: side * 2.8 - 0.5, y: 17.6)
-            shine.fillColor = YumakInk.paper.withAlphaComponent(0.92)
-            shine.strokeColor = .clear
-            shine.zPosition = 0.8
-            bodyNode.addChild(shine)
 
             let antennaPath = CGMutablePath()
             antennaPath.move(to: CGPoint(x: side * 3, y: 22))
@@ -11851,46 +12202,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             bodyNode.addChild(tip)
         }
 
-        if wrapped {
-            let loopColors = [rose, gold, lavender]
-            for index in 0..<3 {
-                let path = CGMutablePath()
-                let yStart = 12 - CGFloat(index) * 10
-                path.move(to: CGPoint(x: -25, y: yStart))
-                path.addQuadCurve(
-                    to: CGPoint(x: 24, y: yStart - 4),
-                    control: CGPoint(x: 0, y: yStart + 14)
-                )
-                let loop = SKShapeNode(path: path)
-                loop.strokeColor = loopColors[index].withAlphaComponent(0.88)
-                loop.lineWidth = 2.2
-                loop.lineCap = .round
-                loop.fillColor = .clear
-                loop.zPosition = 2
-                bodyNode.addChild(loop)
-            }
-
-            let knot = SKShapeNode(circleOfRadius: 3.2)
-            knot.position = CGPoint(x: 22, y: -2)
-            knot.fillColor = rose
-            knot.strokeColor = ink.withAlphaComponent(0.18)
-            knot.lineWidth = 0.6
-            knot.zPosition = 2.2
-            bodyNode.addChild(knot)
-
-            let sparkle = SKShapeNode(path: starPath(radius: 2.8))
-            sparkle.position = CGPoint(x: 21, y: 25)
-            sparkle.fillColor = gold.withAlphaComponent(0.9)
-            sparkle.strokeColor = .clear
-            sparkle.zPosition = 2.4
-            bodyNode.addChild(sparkle)
-            sparkle.run(.repeatForever(.sequence([
-                .fadeAlpha(to: 0.18, duration: 0.9),
-                .fadeAlpha(to: 1.0, duration: 0.9)
-            ])))
-        }
         return node
     }
+
 
     private func addEnemy(col: Int, row: Int) {
         let x = CGFloat(col) * cell + cell / 2
@@ -17958,7 +18272,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func spawnFreedMoth(at point: CGPoint) {
-        // Same butterfly as the wrapped enemy, same size; only the yarn is gone.
+        // A gentle pastel butterfly appears once the red danger shell is
+        // unwrapped, making the rescue visually obvious.
         let moth = makeButterflyNode(wrapped: false)
         moth.position = point
         moth.zPosition = 64
@@ -19508,7 +19823,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         case 3:
             let xs: [CGFloat] = [0.12, 0.34, 0.60, 0.86]
             for (i, frac) in xs.enumerated() {
-                addButtonFlower(
+                addHangingLeafSpray(
                     at: CGPoint(x: w * frac, y: 308 + CGFloat(i % 2) * 56),
                     tint: palette[(i + 3) % palette.count],
                     size: CGFloat(26 + (i % 2) * 7),
@@ -19683,68 +19998,58 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         worldLayer.addChild(node)
     }
 
-    private func addButtonFlower(at point: CGPoint, tint: UIColor, size: CGFloat, sway: Double) {
+    private func addHangingLeafSpray(at point: CGPoint, tint: UIColor, size: CGFloat, sway: Double) {
         let node = SKNode()
         node.position = point
         node.zPosition = -171
 
-        let stemLength = max(90, point.y - 140)
+        let leafGreen = UIColor(red: 0.36, green: 0.58, blue: 0.38, alpha: 1)
+
         let stemPath = CGMutablePath()
-        stemPath.move(to: CGPoint(x: 0, y: -size * 0.2))
+        stemPath.move(to: CGPoint(x: 0, y: size * 0.9))
         stemPath.addQuadCurve(
-            to: CGPoint(x: 4, y: -stemLength),
-            control: CGPoint(x: -6, y: -70)
+            to: CGPoint(x: 5, y: -size * 2.6),
+            control: CGPoint(x: -7, y: -size * 1.1)
         )
         let stem = SKShapeNode(path: stemPath)
-        stem.strokeColor = YumakInk.mint.withAlphaComponent(0.38)
-        stem.lineWidth = 3.2
+        stem.strokeColor = leafGreen.withAlphaComponent(0.34)
+        stem.lineWidth = 2.6
         stem.lineCap = .round
         stem.fillColor = .clear
         node.addChild(stem)
 
-        let leaf = SKShapeNode(ellipseOf: CGSize(width: size * 0.52, height: size * 0.24))
-        leaf.position = CGPoint(x: -size * 0.24, y: -size * 0.85)
-        leaf.zRotation = 0.6
-        leaf.fillColor = YumakInk.mint.withAlphaComponent(0.34)
-        leaf.strokeColor = .clear
-        node.addChild(leaf)
-
-        let head = SKNode()
-        head.zPosition = 1
-        node.addChild(head)
         for index in 0..<6 {
-            let angle = CGFloat(index) / 6 * .pi * 2
-            let petal = SKShapeNode(ellipseOf: CGSize(width: size * 0.56, height: size * 0.44))
-            petal.position = CGPoint(x: cos(angle) * size * 0.56, y: sin(angle) * size * 0.56)
-            petal.zRotation = angle
-            petal.fillColor = tint.withAlphaComponent(0.42)
-            petal.strokeColor = YumakInk.paper.withAlphaComponent(0.28)
-            petal.lineWidth = 1.0
-            head.addChild(petal)
+            let t = CGFloat(index) / 5.0
+            let side: CGFloat = index % 2 == 0 ? -1 : 1
+            let leafPath = CGMutablePath()
+            leafPath.move(to: CGPoint(x: 0, y: 0))
+            leafPath.addQuadCurve(
+                to: CGPoint(x: side * size * 0.72, y: size * 0.18),
+                control: CGPoint(x: side * size * 0.34, y: size * 0.42)
+            )
+            leafPath.addQuadCurve(
+                to: CGPoint(x: 0, y: 0),
+                control: CGPoint(x: side * size * 0.30, y: -size * 0.18)
+            )
+            leafPath.closeSubpath()
+            let leaf = SKShapeNode(path: leafPath)
+            leaf.position = CGPoint(x: 2, y: size * 0.45 - t * size * 2.75)
+            leaf.zRotation = side * (0.28 + t * 0.16)
+            leaf.fillColor = (index % 3 == 0 ? tint : leafGreen)
+                .withAlphaComponent(index % 3 == 0 ? 0.20 : 0.26)
+            leaf.strokeColor = YumakInk.paper.withAlphaComponent(0.12)
+            leaf.lineWidth = 0.8
+            node.addChild(leaf)
         }
-        let center = SKShapeNode(circleOfRadius: size * 0.34)
-        center.fillColor = tint.withAlphaComponent(0.72)
-        center.strokeColor = YumakInk.paper.withAlphaComponent(0.42)
-        center.lineWidth = 1.2
-        center.zPosition = 2
-        head.addChild(center)
-        for dx: CGFloat in [-1, 1] {
-            for dy: CGFloat in [-1, 1] {
-                let hole = SKShapeNode(circleOfRadius: size * 0.055)
-                hole.position = CGPoint(x: dx * size * 0.11, y: dy * size * 0.11)
-                hole.fillColor = YumakInk.ink.withAlphaComponent(0.30)
-                hole.strokeColor = .clear
-                hole.zPosition = 3
-                head.addChild(hole)
-            }
-        }
+
         worldLayer.addChild(node)
-        let turn = 2.7 + sway * 0.25
-        head.run(.repeatForever(.sequence([
-            .rotate(byAngle: 0.06, duration: turn),
-            .rotate(byAngle: -0.06, duration: turn)
+        let turn = 2.8 + sway * 0.25
+        node.run(.repeatForever(.sequence([
+            .rotate(byAngle: 0.045, duration: turn),
+            .rotate(byAngle: -0.045, duration: turn)
         ])))
     }
+
 
     private func addYarnPlanet(at point: CGPoint, radius: CGFloat, tint: UIColor, phase: Double) {
         let node = SKNode()
@@ -20258,20 +20563,20 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             tint = YumakInk.gold
         } else if visualLevelIndex == 1 {
             title = "İĞNELER"
-            subtitle = "Üstünden zıpla"
-            tint = YumakInk.rose
+            subtitle = "Çarpma • üstünden zıpla"
+            tint = YumakInk.dangerLight
         } else if visualLevelIndex == 3 {
             title = "MAKAS"
-            subtitle = "Zıplayarak geç"
-            tint = YumakInk.rose
+            subtitle = "Çarpma • zıplayarak geç"
+            tint = YumakInk.dangerLight
         } else if visualLevelIndex == 4 {
             title = "YAY"
             subtitle = "Üstüne bas • yukarı fırla"
             tint = YumakInk.mint
         } else if visualLevelIndex == 5 {
-            title = "KELEBEK"
-            subtitle = "Üstüne zıpla • özgür bırak"
-            tint = YumakInk.lavender
+            title = "DİKENLİ KELEBEK"
+            subtitle = "Çarpma • üstünden zıpla"
+            tint = YumakInk.dangerLight
         } else if isDailyMode {
             title = "GÜNÜN OYUNU"
             subtitle = "Bugüne özel bölüm"
@@ -20840,54 +21145,71 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func addGiantFlowers(at point: CGPoint) {
+        // Giant background foliage: layered leaf fans and curling tendrils in
+        // muted greens instead of bright flower heads with collectible-looking
+        // centres.
         let node = SKNode()
         node.position = point
         node.zPosition = -174
 
-        let flowers: [(CGFloat, CGFloat, UIColor)] = [
-            (-56, 116, YumakInk.rose),
-            (0, 154, backdropAccent),
-            (58, 104, YumakInk.gold)
-        ]
+        let leafGreen = UIColor(red: 0.36, green: 0.58, blue: 0.38, alpha: 1)
 
-        for (index, flower) in flowers.enumerated() {
-            let (x, height, color) = flower
+        for index in 0..<3 {
+            let x = CGFloat(index - 1) * 58
+            let height = CGFloat(118 + (index % 2) * 46)
 
-            let stem = SKShapeNode(rectOf: CGSize(width: 3, height: height), cornerRadius: 1.5)
-            stem.position = CGPoint(x: x, y: height / 2)
-            stem.fillColor = UIColor(red: 0.36, green: 0.58, blue: 0.38, alpha: 0.42)
-            stem.strokeColor = .clear
+            let stemPath = CGMutablePath()
+            stemPath.move(to: CGPoint(x: x, y: 0))
+            stemPath.addQuadCurve(
+                to: CGPoint(x: x + (index % 2 == 0 ? 14 : -14), y: height),
+                control: CGPoint(x: x + (index % 2 == 0 ? -12 : 12), y: height * 0.52)
+            )
+            let stem = SKShapeNode(path: stemPath)
+            stem.strokeColor = leafGreen.withAlphaComponent(0.34)
+            stem.lineWidth = 3.2
+            stem.lineCap = .round
+            stem.fillColor = .clear
             node.addChild(stem)
 
-            let leaf = SKShapeNode(ellipseOf: CGSize(width: 22, height: 10))
-            leaf.position = CGPoint(x: x + (index % 2 == 0 ? 10 : -10), y: height * 0.48)
-            leaf.zRotation = index % 2 == 0 ? 0.5 : -0.5
-            leaf.fillColor = UIColor(red: 0.36, green: 0.58, blue: 0.38, alpha: 0.38)
-            leaf.strokeColor = .clear
-            node.addChild(leaf)
-
-            let center = CGPoint(x: x, y: height)
-            for petal in 0..<6 {
-                let angle = CGFloat(petal) * .pi / 3
-                let bloom = SKShapeNode(circleOfRadius: 12)
-                bloom.position = CGPoint(
-                    x: center.x + CGFloat(cos(Double(angle))) * 13,
-                    y: center.y + CGFloat(sin(Double(angle))) * 13
+            for leafIndex in 0..<4 {
+                let t = 0.28 + CGFloat(leafIndex) * 0.19
+                let side: CGFloat = leafIndex % 2 == 0 ? -1 : 1
+                let leafPath = CGMutablePath()
+                leafPath.move(to: CGPoint(x: x, y: height * t))
+                leafPath.addQuadCurve(
+                    to: CGPoint(x: x + side * (42 + CGFloat(leafIndex % 2) * 10), y: height * t + 28),
+                    control: CGPoint(x: x + side * 25, y: height * t + 36)
                 )
-                bloom.fillColor = color.withAlphaComponent(0.38)
-                bloom.strokeColor = .clear
-                node.addChild(bloom)
+                leafPath.addQuadCurve(
+                    to: CGPoint(x: x, y: height * t),
+                    control: CGPoint(x: x + side * 18, y: height * t - 2)
+                )
+                leafPath.closeSubpath()
+                let leaf = SKShapeNode(path: leafPath)
+                leaf.fillColor = (leafIndex == 1 ? backdropAccent : leafGreen)
+                    .withAlphaComponent(leafIndex == 1 ? 0.18 : 0.26)
+                leaf.strokeColor = YumakInk.paper.withAlphaComponent(0.10)
+                leaf.lineWidth = 0.9
+                node.addChild(leaf)
             }
 
-            let middle = SKShapeNode(circleOfRadius: 8)
-            middle.position = center
-            middle.fillColor = YumakInk.gold.withAlphaComponent(0.65)
-            middle.strokeColor = .clear
-            node.addChild(middle)
+            let curlPath = CGMutablePath()
+            curlPath.move(to: CGPoint(x: x + (index % 2 == 0 ? 14 : -14), y: height))
+            curlPath.addQuadCurve(
+                to: CGPoint(x: x + (index % 2 == 0 ? 36 : -36), y: height + 22),
+                control: CGPoint(x: x + (index % 2 == 0 ? 28 : -28), y: height + 4)
+            )
+            let curl = SKShapeNode(path: curlPath)
+            curl.strokeColor = leafGreen.withAlphaComponent(0.28)
+            curl.lineWidth = 2
+            curl.lineCap = .round
+            curl.fillColor = .clear
+            node.addChild(curl)
         }
 
         worldLayer.addChild(node)
     }
+
 
     private func addWaterTower(at point: CGPoint) {
         let node = SKNode()
@@ -21467,53 +21789,51 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func addButtonFlower(at point: CGPoint, scale: CGFloat) {
+        // Background botanical fan only: large muted leaf silhouettes instead
+        // of a bright flower head, so it can never be mistaken for a pickup.
         let node = SKNode()
         node.position = point
         node.zPosition = -190
-        let stem = SKShapeNode()
+
+        let leafGreen = UIColor(red: 0.36, green: 0.58, blue: 0.38, alpha: 1)
         let stemPath = CGMutablePath()
         stemPath.move(to: .zero)
         stemPath.addQuadCurve(
             to: CGPoint(x: 10 * scale, y: -170 * scale),
             control: CGPoint(x: -18 * scale, y: -90 * scale)
         )
-        stem.path = stemPath
-        stem.strokeColor = YumakInk.mint.withAlphaComponent(0.16)
+        let stem = SKShapeNode(path: stemPath)
+        stem.strokeColor = leafGreen.withAlphaComponent(0.16)
         stem.lineWidth = 5 * scale
         stem.lineCap = .round
         stem.fillColor = .clear
         node.addChild(stem)
 
-        for index in 0..<5 {
-            let angle = CGFloat(index) * .pi * 2 / 5
-            let petal = SKShapeNode(circleOfRadius: 22 * scale)
-            petal.position = CGPoint(
-                x: cos(angle) * 31 * scale,
-                y: sin(angle) * 31 * scale + 24 * scale
+        for index in 0..<6 {
+            let side: CGFloat = index % 2 == 0 ? -1 : 1
+            let lift = CGFloat(index) * 14 * scale
+            let leafPath = CGMutablePath()
+            leafPath.move(to: CGPoint(x: 0, y: 10 * scale - lift * 0.35))
+            leafPath.addQuadCurve(
+                to: CGPoint(x: side * 74 * scale, y: 44 * scale - lift * 0.25),
+                control: CGPoint(x: side * 38 * scale, y: 66 * scale - lift * 0.25)
             )
-            petal.fillColor = chapter.accent.withAlphaComponent(0.09)
-            petal.strokeColor = chapter.accent.withAlphaComponent(0.14)
-            petal.lineWidth = 1
-            node.addChild(petal)
-        }
-        let center = SKShapeNode(circleOfRadius: 25 * scale)
-        center.position = CGPoint(x: 0, y: 24 * scale)
-        center.fillColor = chapter.accent.withAlphaComponent(0.16)
-        center.strokeColor = chapter.edge.withAlphaComponent(0.12)
-        center.lineWidth = 1.2
-        node.addChild(center)
-        for hole in 0..<4 {
-            let dot = SKShapeNode(circleOfRadius: 3.4 * scale)
-            dot.position = CGPoint(
-                x: CGFloat(hole % 2 == 0 ? -8 : 8) * scale,
-                y: 24 * scale + CGFloat(hole < 2 ? 8 : -8) * scale
+            leafPath.addQuadCurve(
+                to: CGPoint(x: 0, y: 10 * scale - lift * 0.35),
+                control: CGPoint(x: side * 28 * scale, y: -4 * scale - lift * 0.35)
             )
-            dot.fillColor = YumakInk.ink.withAlphaComponent(0.12)
-            dot.strokeColor = .clear
-            node.addChild(dot)
+            leafPath.closeSubpath()
+            let leaf = SKShapeNode(path: leafPath)
+            leaf.zRotation = side * (0.18 + CGFloat(index % 3) * 0.12)
+            leaf.fillColor = (index % 2 == 0 ? chapter.accent : leafGreen)
+                .withAlphaComponent(index % 2 == 0 ? 0.09 : 0.12)
+            leaf.strokeColor = chapter.accent.withAlphaComponent(0.12)
+            leaf.lineWidth = 1.0
+            node.addChild(leaf)
         }
         worldLayer.addChild(node)
     }
+
 
     private func addGearSilhouette(at point: CGPoint, radius: CGFloat) {
         let node = SKNode()
@@ -22204,15 +22524,13 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         vineNode.zPosition = -187
         worldLayer.addChild(vineNode)
 
-        let colors = [YumakInk.rose, YumakInk.gold, YumakInk.lavender]
-        var flowerX: CGFloat = 120
-        var index = 0
-        while flowerX < worldWidth {
+        var leafX: CGFloat = 120
+        while leafX < worldWidth {
             let stem = CGMutablePath()
-            stem.move(to: CGPoint(x: flowerX, y: 392))
+            stem.move(to: CGPoint(x: leafX, y: 392))
             stem.addQuadCurve(
-                to: CGPoint(x: flowerX + 8, y: 352),
-                control: CGPoint(x: flowerX - 8, y: 372)
+                to: CGPoint(x: leafX + 8, y: 352),
+                control: CGPoint(x: leafX - 8, y: 372)
             )
             let stemNode = SKShapeNode(path: stem)
             stemNode.strokeColor = UIColor(red: 0.38, green: 0.58, blue: 0.38, alpha: 0.34)
@@ -22221,15 +22539,17 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             stemNode.zPosition = -186
             worldLayer.addChild(stemNode)
 
-            let bloom = SKShapeNode(circleOfRadius: 7)
-            bloom.position = CGPoint(x: flowerX + 8, y: 350)
-            bloom.fillColor = colors[index % colors.count].withAlphaComponent(0.34)
-            bloom.strokeColor = .clear
-            bloom.zPosition = -185.5
-            worldLayer.addChild(bloom)
+            for side: CGFloat in [-1, 1] {
+                let leaf = SKShapeNode(ellipseOf: CGSize(width: 16, height: 7))
+                leaf.position = CGPoint(x: leafX + 8 + side * 7, y: 352 + (side > 0 ? 4 : -2))
+                leaf.zRotation = side * 0.55
+                leaf.fillColor = UIColor(red: 0.38, green: 0.58, blue: 0.38, alpha: 0.30)
+                leaf.strokeColor = .clear
+                leaf.zPosition = -185.5
+                worldLayer.addChild(leaf)
+            }
 
-            flowerX += 230
-            index += 1
+            leafX += 230
         }
 
         for index in 0..<12 {
@@ -23155,9 +23475,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 bush.zPosition = -186
                 worldLayer.addChild(bush)
             }
-            let dot = SKShapeNode(circleOfRadius: 3)
+            let dot = SKShapeNode(circleOfRadius: 2.2)
             dot.position = CGPoint(x: bushX + 28, y: 146)
-            dot.fillColor = YumakInk.gold.withAlphaComponent(0.55)
+            dot.fillColor = UIColor(red: 0.55, green: 0.68, blue: 0.38, alpha: 0.38)
             dot.strokeColor = .clear
             dot.zPosition = -185
             worldLayer.addChild(dot)

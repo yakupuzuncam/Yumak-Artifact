@@ -9,6 +9,41 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.5.1] - 2026-12-17
+
+### Günün Oyunu haftanın 7 gününe çıktı
+
+- **Her güne ayrı özel etap:** Günlük mod artık 7 kampanya-dışı etapla dönüyor;
+  haftanın her günü farklı bir etap ve eşleşen rüya kuralı açılıyor, 8. gün
+  tekrar 1. etaba dönüyor. Yeni etaplar: **Fener Yolu** (Hafif Yün),
+  **Kurdele Tepesi** (Çift İp) ve **Yıldız Yağmuru** (Altın İp). Günlük
+  etapların tamamı 7/7 hatasız/uyarısız doğrulandı.
+
+### Tehlikeler artık ortak kırmızı-turuncu tehlike dili kullanıyor
+
+- **Kelebek düşmanı yeniden tasarlandı:** Pastel nane/lavanta kanatlar yerine
+  doygun kırmızı-turuncu, sivri uçlu kanatlar, koyu dış hat, uyarı şeritleri,
+  öfkeli gözler ve kırmızı yün sargılar kullanıyor. Yumak’ın pastel renkleriyle
+  ve altın/nane yün toplama öğeleriyle karışmıyor. Üstüne inince ortaya çıkan
+  özgür kelebek yumuşak pastel renklerde kalıyor.
+- **Makas:** Kırmızı kulplar, kırmızı-sıcak bıçak kenarları, uç parlaması ve
+  dönen turuncu uyarı yaylarıyla çarpınca can yakacağı ilk bakışta belli.
+- **İğneler:** Kırmızı-turuncu sivri dikenler, çizgili tehlike tabanı ve nabız
+  gibi atan uyarı halkasıyla yeniden çizildi.
+- **Uyarı tabelaları:** İğne, makas ve kelebek tabelaları aynı tehlike rengini
+  kullanıyor; “Çarpma • üstünden zıpla / zıplayarak geç” yönlendirmesi veriyor.
+  Nasıl Oynanır ekranındaki kelebek görseli de yeni tasarımla eşleşiyor.
+
+### Çiçekler artık toplanabilir eşya gibi görünmüyor
+
+- **Arka plan çiçekleri yapraklara dönüştü:** Parıltılı merkezli, toplanabilir
+  yün/düğme izlenimi veren çiçek başları kaldırıldı. Gökyüzü sürprizleri sarkan
+  yaprak demetleri, dev arka plan yaprakları ve sarmaşık filizleriyle
+  değiştirildi; çardak çiçekleri küçük yaprak kümelerine dönüştürüldü.
+- **Toplanabilirler netleşti:** Toplanabilir yünler yalnızca altın/nane
+  çift ilmekli iplik görünümüyle kalıyor; arka plan bitkileri soluk yeşil ve
+  düşük kontrastlı.
+
 ## [1.5.0] - 2026-12-17
 
 ### Günün Oyunu kendi özel bölümleriyle ayrı bir mod oldu
