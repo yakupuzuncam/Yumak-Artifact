@@ -9,6 +9,69 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.6.0] - 2026-12-17
+
+### Oyun hissi ve yumuşak animasyonlar
+
+- **Sayfa geçişleri yumuşadı:** Menü sayfaları hafif ölçek ve yukarı kayma ile
+  açılıp kapanıyor; oyun ekranı sade bir opaklık geçişiyle geliyor. Sonuç
+  ekranındaki sanat ve panel yay animasyonuyla beliriyor, puan hem yeni rekor
+  hem normal sonuçlarda sıfırdan hedefe sayılıyor.
+- **Bölüm açılışı:** Oyun başlarken kısa, yumuşak bir açılış perdesi ve HUD
+  süzülmesi var; Yumak sahneye küçük bir esneme ve parıltıyla geliyor.
+- **Kamera takibi:** Yatay bakış öne yumuşatıldı, dikey takip nefes alır gibi
+  yavaşladı. Düşüş sonrası yeniden doğuşta kamera artık ışınlanmıyor; kısa bir
+  süzülmeyle yeni noktaya geliyor. “Hareketi azalt” açıksa sarsıntı ve konum
+  animasyonları devre dışı kalıyor.
+- **Yumak’ın hareket hissi:** Koşarken hafif öne eğilme, zıplama/iniş
+  esnemesi ve yumuşatılmış gölge takibi eklendi; gölge hıza göre hafifçe
+  uzuyor.
+- **Küçük geri bildirimler:** Yay fırlatışında halka ve toz, bayrak
+  açılışında can kalbi nabzı, sepete girişte üç renkli kutlama halkası,
+  yeniden doğuşta yumuşak iniş halkası eklendi.
+
+### Dünya bazlı müzik, yumuşak sesler ve ses seviyeleri
+
+- **Her dünyaya özel sakin müzik:** Yün Atölyesi (sıcak müzik kutusu),
+  Düğmeler Diyarı (ahşap marimba), İplik Fabrikası (akan arpej), Dev Makine
+  (yumuşak saat tıkırtısı), Büyük Sepet (hafif ninni) ve Günün Oyunu/rüya
+  sahneleri (parıltılı döngü) için ayrı, kesintisiz döngüler üretildi.
+  Döngülerin içinde her dünyaya özgü çok hafif ortam katmanı da var.
+- **Yumuşak efektler:** Zıplama, toplama, kombo, yay, çarpma, iniş, bayrak,
+  gizli ip, hız ve bitiş sesleri daha sıcak zarf ve harmoniklerle yeniden
+  yazıldı; iki müzik ve üç efekt kanalı sayesinde sesler birbirini kesmiyor.
+- **Yumuşak geçişler:** Dünya değişimlerinde müzik çapraz geçiş yapıyor.
+  Mola ekranında, uygulama arka plana geçtiğinde ve telefon aramasında müzik
+  otomatik olarak kısılıyor; dönünce yumuşakça yükseliyor.
+- **Ayarlar:** “Müzik sesi” ve “Efekt sesi” sürgüleri eklendi; değişiklikler
+  anında uygulanıyor. Müzik kapalıyken müzik sürgüsü pasif görünüyor.
+
+### Görsel derinlik ve dünya kimlikleri
+
+- **Ayrı gökyüzü paletleri:** İplik Fabrikası artık atölyeyle aynı gökyüzünü
+  kullanmıyor; kendi serin nane-turkuaz paletine, Büyük Sepet ise kendi
+  havadar gök mavisi-şeftali paletine sahip. Günlük etapların yedisi de farklı
+  gökyüzü tonlarıyla eşleşiyor.
+- **Işık ve gölge karakteri:** Her dünyanın sıcak veya soğuk ana ışığı ve
+  derin gölge tonu arka plana yumuşak gradyanlarla eklendi; ışık huzmeleri
+  dünyaya göre renk, genişlik ve yoğunluk değiştiriyor.
+- **Canlı arka plan:** Yavaşça nefes alan ışık kümeleri, dikey kamera
+  paralaksı, sırayla süzülen balonlar, dönen dişliler, salınan yaprak
+  kümeleri, düğmeler ve makaralar eklendi. Tüm yeni hareketler “Hareketi
+  azalt” tercihine saygılı.
+
+### Tipografi, marka ve derleme düzeltmeleri
+
+- **Daha sade hiyerarşi:** Ana ekrandan gereksiz küçük etiketler kaldırıldı,
+  istatistik ve “Kafa Dağıt” başlıkları sadeleşti. Bölüm seçimindeki “sıradaki
+  bölüm” kartı tek belirgin başlık ve dünya etiketiyle sadeleştirildi. Sonuç
+  ekranında günlük moda ait tekrar eden metinler azaltıldı.
+- **Mağaza görselleri:** Tanıtım görseli 50 bölüm, 7 günlük etap ve Kafa Dağıt
+  bilgileriyle yeniden üretildi; mağaza metinleri güncel oyunla uyumlu hale
+  getirildi. Açılış ekranı ve ikon yeni yumuşak sanat yönüyle doğrulandı.
+- **Derleme düzeltmeleri:** Kelebek çizimindeki tanımsız `dangerLight`
+  referansı ve günlük süslemedeki `starPath` sayı türü uyuşmazlığı giderildi.
+
 ## [1.5.2] - 2026-12-17
 
 ### Günlük mod ve tekrar oynama düzeltmeleri

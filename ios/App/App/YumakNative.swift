@@ -74,22 +74,513 @@ private enum YumakVersion {
 
 // MARK: - Audio
 
+private enum YumakMusicTheme: String, CaseIterable, Hashable {
+    case atelier
+    case buttons
+    case threads
+    case machine
+    case basket
+    case dream
+}
+
+/// Small pure synthesizer used for the gentle music loops and one-shot sound
+/// effects. Everything is generated locally with no bundled audio assets, and
+/// every music loop wraps seamlessly from its last sample back to its first.
+private enum YumakSynth {
+    static func midi(_ note: Int) -> Double {
+        440.0 * pow(2.0, Double(note - 69) / 12.0)
+    }
+
+    static func addTone(
+        to data: UnsafePointer<UnsafeMutablePointer<Float>>,
+        totalFrames: Int,
+        sampleRate: Double,
+        start: Double,
+        duration: Double,
+        frequency: Double,
+        amplitude: Double,
+        attack: Double = 0.01,
+        release: Double = 0.2,
+        pan: Double = 0,
+        harmonic2: Double = 0,
+        harmonic3: Double = 0,
+        endFrequency: Double? = nil,
+        wrap: Bool = false,
+        vibrato: Double = 0,
+        vibratoRate: Double = 4.5
+    ) {
+        guard totalFrames > 0, duration > 0, amplitude > 0 else { return }
+        let startFrame = Int((start * sampleRate).rounded())
+        let length = max(1, Int((duration * sampleRate).rounded()))
+        let clampedPan = max(-0.85, min(0.85, pan))
+        let leftGain = clampedPan <= 0 ? 1.0 : 1.0 - clampedPan
+        let rightGain = clampedPan >= 0 ? 1.0 : 1.0 + clampedPan
+        var phase = 0.0
+
+        for offset in 0..<length {
+            let frame = startFrame + offset
+            if !wrap, frame >= totalFrames { break }
+            if !wrap, frame < 0 { continue }
+            let targetFrame: Int
+            if wrap {
+                targetFrame = ((frame % totalFrames) + totalFrames) % totalFrames
+            } else {
+                targetFrame = frame
+            }
+
+            let time = Double(offset) / sampleRate
+            let progress = min(1.0, max(0.0, time / duration))
+            let baseFrequency: Double
+            if let endFrequency = endFrequency {
+                baseFrequency = frequency + (endFrequency - frequency) * progress
+            } else {
+                baseFrequency = frequency
+            }
+
+            var currentFrequency = max(20.0, baseFrequency)
+            if vibrato != 0 {
+                currentFrequency += sin(2.0 * Double.pi * vibratoRate * time) * vibrato
+            }
+            phase += 2.0 * Double.pi * currentFrequency / sampleRate
+
+            let attackAmount = attack > 0 ? min(1.0, time / attack) : 1.0
+            let remaining = duration - time
+            let releaseAmount = release > 0 ? min(1.0, max(0.0, remaining / release)) : 1.0
+            let envelope = max(0.0, min(attackAmount, releaseAmount))
+            let shaped = envelope * envelope * (3.0 - 2.0 * envelope)
+
+            var value = sin(phase)
+            if harmonic2 != 0 { value += harmonic2 * sin(phase * 2.0) }
+            if harmonic3 != 0 { value += harmonic3 * sin(phase * 3.0) }
+            value *= amplitude * shaped
+
+            data[0][targetFrame] += Float(value * leftGain)
+            data[1][targetFrame] += Float(value * rightGain)
+        }
+    }
+
+    /// Soft, seamless stereo air bed. Each channel uses a circular one-pole
+    /// low-pass so the loop has no hard edge and sits quietly behind the notes.
+    static func addAmbient(
+        to data: UnsafePointer<UnsafeMutablePointer<Float>>,
+        totalFrames: Int,
+        sampleRate: Double,
+        amplitude: Double,
+        smoothing: Int,
+        lfoCycles: Double,
+        seed: UInt64
+    ) {
+        guard totalFrames > 16, amplitude > 0 else { return }
+        let alpha = 1.0 / (1.0 + Double(max(1, smoothing)) * 0.32)
+        let compensation = sqrt(max(0.01, (2.0 - alpha) / alpha))
+        let invFrames = 1.0 / Double(totalFrames)
+
+        for channel in 0..<2 {
+            var white = [Double](repeating: 0, count: totalFrames)
+            var rng: UInt64 = seed &+ (UInt64(channel + 1) &* 0x9E3779B97F4A7C15)
+            for index in 0..<totalFrames {
+                rng = rng &* 6364136223846793005 &+ 1442695040888963407
+                let unit = Double((rng >> 33) & 0x7FFFFFFF) / 2147483647.0
+                white[index] = unit * 2.0 - 1.0
+            }
+
+            // Warm the filter state through one full pass so the first sample
+            // of the loop continues smoothly from the previous loop's tail.
+            var state = 0.0
+            for index in 0..<totalFrames {
+                state += alpha * (white[index] - state)
+            }
+
+            let phaseOffset = channel == 0 ? 0.0 : 1.7
+            for index in 0..<totalFrames {
+                state += alpha * (white[index] - state)
+                let time = Double(index) * invFrames
+                let envelope = 0.62 + 0.38 * sin(2.0 * Double.pi * lfoCycles * time + phaseOffset)
+                let sample = state * compensation * amplitude * envelope
+                data[channel][index] += Float(sample)
+            }
+        }
+    }
+
+    private struct MusicProfile {
+        var barLength = 2.8
+        var chords: [[Int]] = []
+        var roots: [Int] = []
+        var pattern: [Int] = [0, 1, 2, 3, 2, 1, 2, 0]
+        var melodyShift = 12
+        var padLevel = 0.024
+        var melodyLevel = 0.036
+        var bassLevel = 0.028
+        var melodyLength = 0.46
+        var melodyAttack = 0.012
+        var melodyRelease = 0.38
+        var melodyHarm2 = 0.12
+        var melodyHarm3 = 0.03
+        var panSpread = 0.36
+        var vibrato = 0.0
+        var shimmerLevel = 0.008
+        var shimmerShift = 24
+        var thumpLevel = 0.0
+        var ambientLevel = 0.010
+        var ambientSmooth = 8
+        var ambientCycles = 2.0
+        var seed: UInt64 = 1
+    }
+
+    private static func profile(for theme: YumakMusicTheme) -> MusicProfile {
+        var p = MusicProfile()
+        switch theme {
+        case .atelier:
+            // Warm atelier music box: Cmaj7 - Am7 - Fmaj7 - G7.
+            p.barLength = 2.9
+            p.chords = [
+                [60, 64, 67, 71],
+                [57, 60, 64, 67],
+                [53, 57, 60, 64],
+                [55, 59, 62, 65]
+            ]
+            p.roots = [48, 45, 41, 43]
+            p.pattern = [0, 1, 2, 3, 2, 1, 2, 0]
+            p.melodyShift = 12
+            p.padLevel = 0.024
+            p.melodyLevel = 0.038
+            p.bassLevel = 0.028
+            p.melodyLength = 0.50
+            p.melodyAttack = 0.014
+            p.melodyRelease = 0.42
+            p.melodyHarm2 = 0.16
+            p.melodyHarm3 = 0.05
+            p.panSpread = 0.34
+            p.shimmerLevel = 0.010
+            p.ambientLevel = 0.011
+            p.ambientSmooth = 12
+            p.ambientCycles = 2.0
+            p.seed = 101
+        case .buttons:
+            // Bouncy wooden marimba for Düğmeler Diyarı: D - Bm7 - Gmaj7 - A7.
+            p.barLength = 2.55
+            p.chords = [
+                [62, 66, 69, 73],
+                [59, 62, 66, 69],
+                [55, 59, 62, 66],
+                [57, 61, 64, 67]
+            ]
+            p.roots = [50, 47, 43, 45]
+            p.pattern = [0, 2, 1, 3, 2, 0, 3, 1]
+            p.melodyShift = 12
+            p.padLevel = 0.021
+            p.melodyLevel = 0.040
+            p.bassLevel = 0.030
+            p.melodyLength = 0.34
+            p.melodyAttack = 0.006
+            p.melodyRelease = 0.26
+            p.melodyHarm2 = 0.22
+            p.melodyHarm3 = 0.08
+            p.panSpread = 0.42
+            p.shimmerLevel = 0.010
+            p.ambientLevel = 0.012
+            p.ambientSmooth = 6
+            p.ambientCycles = 3.0
+            p.seed = 202
+        case .threads:
+            // Flowing spool arpeggio in A minor with cool mint air.
+            p.barLength = 2.7
+            p.chords = [
+                [57, 60, 64, 67],
+                [53, 57, 60, 64],
+                [55, 59, 62, 64],
+                [52, 55, 59, 62]
+            ]
+            p.roots = [45, 41, 43, 40]
+            p.pattern = [0, 1, 2, 3, 1, 2, 3, 2]
+            p.melodyShift = 12
+            p.padLevel = 0.024
+            p.melodyLevel = 0.030
+            p.bassLevel = 0.026
+            p.melodyLength = 0.30
+            p.melodyAttack = 0.016
+            p.melodyRelease = 0.24
+            p.melodyHarm2 = 0.10
+            p.melodyHarm3 = 0.04
+            p.panSpread = 0.50
+            p.vibrato = 0.25
+            p.shimmerLevel = 0.008
+            p.ambientLevel = 0.011
+            p.ambientSmooth = 5
+            p.ambientCycles = 4.0
+            p.seed = 303
+        case .machine:
+            // Gentle clockwork cradle for Dev Makine: soft pulse and low bells.
+            p.barLength = 3.15
+            p.chords = [
+                [50, 53, 57, 60],
+                [55, 59, 62, 65],
+                [57, 60, 64, 67],
+                [48, 52, 55, 59]
+            ]
+            p.roots = [38, 43, 45, 36]
+            p.pattern = [0, 2, 1, 2, 3, 2, 1, 0]
+            p.melodyShift = 12
+            p.padLevel = 0.025
+            p.melodyLevel = 0.028
+            p.bassLevel = 0.030
+            p.melodyLength = 0.55
+            p.melodyAttack = 0.022
+            p.melodyRelease = 0.48
+            p.melodyHarm2 = 0.12
+            p.melodyHarm3 = 0.03
+            p.panSpread = 0.30
+            p.shimmerLevel = 0.006
+            p.thumpLevel = 0.020
+            p.ambientLevel = 0.008
+            p.ambientSmooth = 22
+            p.ambientCycles = 1.0
+            p.seed = 404
+        case .basket:
+            // Airy lullaby for Büyük Sepet: G - Em7 - Cmaj7 - D7 with soft bells.
+            p.barLength = 2.8
+            p.chords = [
+                [55, 59, 62, 66],
+                [52, 55, 59, 62],
+                [48, 52, 55, 59],
+                [50, 54, 57, 61]
+            ]
+            p.roots = [43, 40, 36, 38]
+            p.pattern = [0, 2, 3, 2, 1, 2, 3, 2]
+            p.melodyShift = 12
+            p.padLevel = 0.025
+            p.melodyLevel = 0.034
+            p.bassLevel = 0.028
+            p.melodyLength = 0.46
+            p.melodyAttack = 0.010
+            p.melodyRelease = 0.38
+            p.melodyHarm2 = 0.18
+            p.melodyHarm3 = 0.05
+            p.panSpread = 0.40
+            p.shimmerLevel = 0.014
+            p.ambientLevel = 0.013
+            p.ambientSmooth = 7
+            p.ambientCycles = 2.0
+            p.seed = 505
+        case .dream:
+            // Lush, sparkling dream loop for daily runs and story moments.
+            p.barLength = 3.2
+            p.chords = [
+                [53, 57, 60, 64],
+                [55, 59, 62, 66],
+                [57, 60, 64, 67],
+                [48, 52, 55, 59]
+            ]
+            p.roots = [41, 43, 45, 36]
+            p.pattern = [0, 3, 1, 2, 3, 0, 2, 1]
+            p.melodyShift = 12
+            p.padLevel = 0.030
+            p.melodyLevel = 0.028
+            p.bassLevel = 0.026
+            p.melodyLength = 0.58
+            p.melodyAttack = 0.025
+            p.melodyRelease = 0.50
+            p.melodyHarm2 = 0.10
+            p.melodyHarm3 = 0.04
+            p.panSpread = 0.48
+            p.vibrato = 0.35
+            p.shimmerLevel = 0.014
+            p.ambientLevel = 0.010
+            p.ambientSmooth = 6
+            p.ambientCycles = 3.0
+            p.seed = 606
+        }
+        return p
+    }
+
+    static func makeMusicBuffer(theme: YumakMusicTheme, sampleRate: Double) -> AVAudioPCMBuffer? {
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2) else { return nil }
+        let profile = profile(for: theme)
+        let totalSeconds = profile.barLength * 4.0
+        let frames = max(1, Int((totalSeconds * sampleRate).rounded()))
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames)),
+              let data = buffer.floatChannelData else { return nil }
+        buffer.frameLength = AVAudioFrameCount(frames)
+        for channel in 0..<Int(format.channelCount) {
+            for index in 0..<frames {
+                data[channel][index] = 0
+            }
+        }
+
+        addAmbient(
+            to: data,
+            totalFrames: frames,
+            sampleRate: sampleRate,
+            amplitude: profile.ambientLevel,
+            smoothing: profile.ambientSmooth,
+            lfoCycles: profile.ambientCycles,
+            seed: profile.seed
+        )
+
+        let chordCount = profile.chords.count
+        guard chordCount > 0, profile.barLength > 0 else { return buffer }
+        let barLength = profile.barLength
+        let steps = max(1, profile.pattern.count)
+        let stepLength = barLength / Double(steps)
+        let rootCount = max(1, profile.roots.count)
+
+        for bar in 0..<4 {
+            let barStart = Double(bar) * barLength
+            let chord = profile.chords[bar % chordCount]
+            guard !chord.isEmpty else { continue }
+            let root = profile.roots[bar % rootCount]
+
+            // Warm sustained pad with slow attack/release.
+            for (index, note) in chord.enumerated() {
+                let frequency = midi(note)
+                let pan = (index % 2 == 0 ? -0.5 : 0.5) * profile.panSpread + (index == 3 ? 0.12 : 0)
+                addTone(
+                    to: data,
+                    totalFrames: frames,
+                    sampleRate: sampleRate,
+                    start: barStart - 0.08,
+                    duration: barLength + 0.22,
+                    frequency: frequency,
+                    amplitude: profile.padLevel * (index == 0 ? 1.0 : 0.78),
+                    attack: 0.55,
+                    release: 0.72,
+                    pan: pan,
+                    harmonic2: 0.08,
+                    harmonic3: 0.02,
+                    wrap: true
+                )
+            }
+
+            // Soft root bass.
+            addTone(
+                to: data,
+                totalFrames: frames,
+                sampleRate: sampleRate,
+                start: barStart,
+                duration: barLength - 0.06,
+                frequency: midi(root),
+                amplitude: profile.bassLevel,
+                attack: 0.18,
+                release: 0.42,
+                pan: 0,
+                harmonic2: 0.05,
+                wrap: true
+            )
+
+            // Gentle eight-step melody / arpeggio.
+            for step in 0..<steps {
+                let patternIndex = profile.pattern[step % profile.pattern.count]
+                guard patternIndex >= 0, patternIndex < chord.count else { continue }
+                let note = chord[patternIndex] + profile.melodyShift
+                let frequency = midi(note)
+                let accent = step == 0 ? 1.0 : (step % 4 == 0 ? 0.90 : (step % 2 == 0 ? 0.82 : 0.72))
+                let pan = (step % 2 == 0 ? -1.0 : 1.0) * profile.panSpread
+                addTone(
+                    to: data,
+                    totalFrames: frames,
+                    sampleRate: sampleRate,
+                    start: barStart + Double(step) * stepLength,
+                    duration: profile.melodyLength,
+                    frequency: frequency,
+                    amplitude: profile.melodyLevel * accent,
+                    attack: profile.melodyAttack,
+                    release: profile.melodyRelease,
+                    pan: pan,
+                    harmonic2: profile.melodyHarm2,
+                    harmonic3: profile.melodyHarm3,
+                    wrap: true,
+                    vibrato: profile.vibrato * frequency * 0.008,
+                    vibratoRate: 4.2
+                )
+            }
+
+            // Occasional high bell shimmer.
+            if profile.shimmerLevel > 0 {
+                let shimmerNote = chord[min(2, chord.count - 1)] + profile.shimmerShift
+                addTone(
+                    to: data,
+                    totalFrames: frames,
+                    sampleRate: sampleRate,
+                    start: barStart + stepLength * Double(bar % 2 == 0 ? 3 : 5),
+                    duration: 0.62,
+                    frequency: midi(shimmerNote),
+                    amplitude: profile.shimmerLevel,
+                    attack: 0.02,
+                    release: 0.50,
+                    pan: bar % 2 == 0 ? -0.35 : 0.35,
+                    harmonic2: 0.06,
+                    harmonic3: 0.02,
+                    wrap: true
+                )
+            }
+
+            // Soft clockwork pulse for the warm machine world.
+            if profile.thumpLevel > 0 {
+                let beatLength = barLength / 4.0
+                for beat in 0..<4 {
+                    let accent = beat == 0 ? 1.0 : (beat == 2 ? 0.80 : 0.55)
+                    addTone(
+                        to: data,
+                        totalFrames: frames,
+                        sampleRate: sampleRate,
+                        start: barStart + Double(beat) * beatLength,
+                        duration: 0.24,
+                        frequency: 72.0,
+                        amplitude: profile.thumpLevel * accent,
+                        attack: 0.008,
+                        release: 0.20,
+                        pan: 0,
+                        harmonic2: 0.06,
+                        endFrequency: 48.0,
+                        wrap: true
+                    )
+                }
+            }
+        }
+
+        // Safety limiter keeps every loop comfortably below clipping.
+        var peak: Float = 0
+        for index in 0..<frames {
+            let left = abs(data[0][index])
+            let right = abs(data[1][index])
+            if left > peak { peak = left }
+            if right > peak { peak = right }
+        }
+        if peak > 0.82 {
+            let gain = 0.82 / peak
+            for index in 0..<frames {
+                data[0][index] *= gain
+                data[1][index] *= gain
+            }
+        }
+        return buffer
+    }
+}
+
 private final class YumakAudio {
     static let shared = YumakAudio()
 
     private let engine = AVAudioEngine()
-    private let musicPlayer = AVAudioPlayerNode()
-    private let sfxPlayer = AVAudioPlayerNode()
+    private let musicPlayers = [AVAudioPlayerNode(), AVAudioPlayerNode()]
+    private let sfxPlayers = [AVAudioPlayerNode(), AVAudioPlayerNode(), AVAudioPlayerNode()]
     private let defaults = UserDefaults.standard
     private let sampleRate: Double = 44100
+    private let synthQueue = DispatchQueue(label: "yumak.audio.synth", qos: .userInitiated)
     private var started = false
-    private var musicBuffer: AVAudioPCMBuffer?
+    private var musicBuffers: [YumakMusicTheme: AVAudioPCMBuffer] = [:]
     private var sfxBuffers: [String: AVAudioPCMBuffer] = [:]
+    private var requestedThemes = Set<YumakMusicTheme>()
+    private var prewarmStarted = false
+    private var activeMusicSlot = 0
+    private var activeSfxSlot = 0
+    private var desiredTheme: YumakMusicTheme = .atelier
+    private var playingTheme: YumakMusicTheme?
+    private var musicFadeToken = 0
+    private var pausedDuck = false
+    private var appDucked = false
     private var interruptionObserver: NSObjectProtocol?
-
-    private var format: AVAudioFormat? {
-        AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2)
-    }
+    private var resignObserver: NSObjectProtocol?
+    private var activeObserver: NSObjectProtocol?
 
     var musicEnabled: Bool {
         defaults.object(forKey: "yumak.music") as? Bool ?? true
@@ -97,6 +588,27 @@ private final class YumakAudio {
 
     var soundEnabled: Bool {
         defaults.object(forKey: "yumak.sound") as? Bool ?? true
+    }
+
+    private var musicVolumeLevel: Float {
+        let raw = defaults.object(forKey: "yumak.musicVolume") as? Double ?? 0.7
+        return Float(min(1.0, max(0.0, raw)))
+    }
+
+    private var sfxVolumeLevel: Float {
+        let raw = defaults.object(forKey: "yumak.sfxVolume") as? Double ?? 0.85
+        return Float(min(1.0, max(0.0, raw)))
+    }
+
+    private var musicTargetVolume: Float {
+        guard musicEnabled else { return 0 }
+        let base = Float(0.46) * musicVolumeLevel
+        if pausedDuck || appDucked { return base * 0.32 }
+        return base
+    }
+
+    private var sfxTargetVolume: Float {
+        soundEnabled ? Float(0.95) * sfxVolumeLevel : 0
     }
 
     private init() {
@@ -107,6 +619,28 @@ private final class YumakAudio {
         ) { [weak self] notification in
             self?.handleInterruption(notification)
         }
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self = self else { return }
+            self.appDucked = true
+            self.updateMusicForDuck()
+        }
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.handleAppBecameActive()
+        }
+    }
+
+    deinit {
+        if let observer = interruptionObserver { NotificationCenter.default.removeObserver(observer) }
+        if let observer = resignObserver { NotificationCenter.default.removeObserver(observer) }
+        if let observer = activeObserver { NotificationCenter.default.removeObserver(observer) }
     }
 
     func start() {
@@ -115,60 +649,259 @@ private final class YumakAudio {
                 try? AVAudioSession.sharedInstance().setActive(true)
                 try? engine.start()
             }
-            if musicEnabled { startMusic() }
+            if musicEnabled { ensureMusicPlaying(fadeDuration: 0.5) }
             return
         }
-        guard let format else { return }
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2) else { return }
 
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
 
-            if !engine.attachedNodes.contains(musicPlayer) {
-                engine.attach(musicPlayer)
+            for node in musicPlayers + sfxPlayers where !engine.attachedNodes.contains(node) {
+                engine.attach(node)
             }
-            if !engine.attachedNodes.contains(sfxPlayer) {
-                engine.attach(sfxPlayer)
+            for node in musicPlayers {
+                engine.connect(node, to: engine.mainMixerNode, format: format)
+                node.volume = 0
             }
-            engine.connect(musicPlayer, to: engine.mainMixerNode, format: format)
-            engine.connect(sfxPlayer, to: engine.mainMixerNode, format: format)
-            musicPlayer.volume = 0.34
-            sfxPlayer.volume = 0.82
+            let sfxLevel = sfxTargetVolume
+            for node in sfxPlayers {
+                engine.connect(node, to: engine.mainMixerNode, format: format)
+                node.volume = sfxLevel
+            }
             engine.mainMixerNode.outputVolume = 0.9
 
             try engine.start()
             started = true
-            if musicEnabled { startMusic() }
+            if musicEnabled {
+                ensureMusicPlaying(fadeDuration: 0.9)
+            }
+            schedulePrewarm()
         } catch {
             started = false
+        }
+    }
+
+    private func schedulePrewarm() {
+        guard !prewarmStarted else { return }
+        prewarmStarted = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
+            guard let self = self else { return }
+            guard self.started else {
+                self.prewarmStarted = false
+                return
+            }
+            for theme in YumakMusicTheme.allCases where theme != self.desiredTheme {
+                self.requestThemeBuffer(theme)
+            }
+        }
+    }
+
+    private func requestThemeBuffer(_ theme: YumakMusicTheme) {
+        guard musicBuffers[theme] == nil, !requestedThemes.contains(theme) else { return }
+        requestedThemes.insert(theme)
+        let rate = sampleRate
+        synthQueue.async {
+            let buffer = YumakSynth.makeMusicBuffer(theme: theme, sampleRate: rate)
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.requestedThemes.remove(theme)
+                guard let buffer = buffer else { return }
+                if self.musicBuffers[theme] == nil {
+                    self.musicBuffers[theme] = buffer
+                }
+                if self.started, self.musicEnabled, self.desiredTheme == theme, self.playingTheme != theme {
+                    self.ensureMusicPlaying(fadeDuration: 0.6)
+                }
+            }
+        }
+    }
+
+    func setMusicTheme(_ theme: YumakMusicTheme) {
+        desiredTheme = theme
+        guard started else { return }
+        guard musicEnabled else { return }
+        if playingTheme == theme, musicPlayers[activeMusicSlot].isPlaying {
+            return
+        }
+        ensureMusicPlaying(fadeDuration: 0.55)
+    }
+
+    private func ensureMusicPlaying(fadeDuration: Double) {
+        guard started, musicEnabled else { return }
+        let theme = desiredTheme
+        let active = musicPlayers[activeMusicSlot]
+        if playingTheme == theme, active.isPlaying {
+            if abs(active.volume - musicTargetVolume) > 0.01 {
+                rampActiveMusic(to: musicTargetVolume, duration: max(0.15, min(fadeDuration, 0.45)))
+            }
+            return
+        }
+        if let buffer = musicBuffers[theme] {
+            crossfadeMusic(to: theme, buffer: buffer, fadeDuration: fadeDuration)
+        } else {
+            requestThemeBuffer(theme)
+        }
+    }
+
+    private func crossfadeMusic(
+        to theme: YumakMusicTheme,
+        buffer: AVAudioPCMBuffer,
+        fadeDuration: Double
+    ) {
+        guard started, engine.isRunning else { return }
+        let oldSlot = activeMusicSlot
+        let newSlot = 1 - oldSlot
+        let old = musicPlayers[oldSlot]
+        let next = musicPlayers[newSlot]
+
+        next.stop()
+        next.volume = 0
+        next.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
+        next.play()
+
+        activeMusicSlot = newSlot
+        playingTheme = theme
+        musicFadeToken += 1
+        let token = musicFadeToken
+        let target = musicTargetVolume
+        let oldStart = old.volume
+
+        if fadeDuration <= 0.02 {
+            old.stop()
+            old.volume = 0
+            next.volume = target
+            return
+        }
+
+        let steps = max(2, Int(fadeDuration / 0.03))
+        for step in 1...steps {
+            let delay = fadeDuration * Double(step) / Double(steps)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self = self, self.musicFadeToken == token else { return }
+                let progress = Float(step) / Float(steps)
+                next.volume = target * progress
+                old.volume = oldStart * (1.0 - progress)
+                if step == steps {
+                    old.stop()
+                    old.volume = 0
+                    next.volume = self.musicEnabled ? self.musicTargetVolume : 0
+                }
+            }
+        }
+    }
+
+    private func rampActiveMusic(to target: Float, duration: Double) {
+        guard started else { return }
+        musicFadeToken += 1
+        let token = musicFadeToken
+        let active = musicPlayers[activeMusicSlot]
+        let other = musicPlayers[1 - activeMusicSlot]
+        let activeStart = active.volume
+        let otherStart = other.volume
+
+        if duration <= 0.01 {
+            if active.isPlaying { active.volume = target } else { active.volume = 0 }
+            other.stop()
+            other.volume = 0
+            return
+        }
+
+        let steps = max(2, Int(duration / 0.03))
+        for step in 1...steps {
+            let delay = duration * Double(step) / Double(steps)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self = self, self.musicFadeToken == token else { return }
+                let progress = Float(step) / Float(steps)
+                active.volume = activeStart + (target - activeStart) * progress
+                other.volume = otherStart * (1.0 - progress)
+                if step == steps {
+                    other.stop()
+                    other.volume = 0
+                }
+            }
+        }
+    }
+
+    private func stopMusicWithFade() {
+        musicFadeToken += 1
+        let token = musicFadeToken
+        playingTheme = nil
+        let active = musicPlayers[activeMusicSlot]
+        let other = musicPlayers[1 - activeMusicSlot]
+        let activeStart = active.volume
+        let otherStart = other.volume
+        if activeStart < 0.002, otherStart < 0.002 {
+            active.stop()
+            other.stop()
+            active.volume = 0
+            other.volume = 0
+            return
+        }
+        let steps = 12
+        for step in 1...steps {
+            let delay = 0.035 * Double(step)
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self = self, self.musicFadeToken == token else { return }
+                let progress = Float(step) / Float(steps)
+                active.volume = activeStart * (1.0 - progress)
+                other.volume = otherStart * (1.0 - progress)
+                if step == steps {
+                    active.stop()
+                    other.stop()
+                    active.volume = 0
+                    other.volume = 0
+                }
+            }
         }
     }
 
     func applyMusicPreference() {
         if musicEnabled {
             start()
-            startMusic()
+            ensureMusicPlaying(fadeDuration: 0.45)
         } else {
-            musicPlayer.stop()
+            stopMusicWithFade()
         }
     }
 
-    private func startMusic() {
+    func applyVolumePreferences() {
+        if started {
+            let sfxLevel = sfxTargetVolume
+            for node in sfxPlayers {
+                node.volume = sfxLevel
+            }
+            if musicEnabled {
+                rampActiveMusic(to: musicTargetVolume, duration: 0.08)
+            }
+        }
+    }
+
+    func setPausedDuck(_ ducked: Bool) {
+        guard pausedDuck != ducked else { return }
+        pausedDuck = ducked
+        updateMusicForDuck()
+    }
+
+    private func updateMusicForDuck() {
         guard started, musicEnabled else { return }
+        rampActiveMusic(to: musicTargetVolume, duration: 0.35)
+    }
+
+    private func handleAppBecameActive() {
+        appDucked = false
+        guard started else { return }
         if !engine.isRunning {
             try? AVAudioSession.sharedInstance().setActive(true)
             try? engine.start()
+            if musicEnabled {
+                ensureMusicPlaying(fadeDuration: 0.6)
+            }
+            return
         }
-        guard engine.isRunning else { return }
-        if musicPlayer.isPlaying { return }
-        if musicBuffer == nil {
-            musicBuffer = makeMusicBuffer()
-        }
-        guard let buffer = musicBuffer else { return }
-        musicPlayer.stop()
-        musicPlayer.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
-        musicPlayer.play()
+        updateMusicForDuck()
     }
 
     func play(_ name: String) {
@@ -182,9 +915,12 @@ private final class YumakAudio {
         } else {
             return
         }
-        sfxPlayer.stop()
-        sfxPlayer.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
-        sfxPlayer.play()
+        let voice = sfxPlayers[activeSfxSlot]
+        activeSfxSlot = (activeSfxSlot + 1) % sfxPlayers.count
+        voice.stop()
+        voice.volume = sfxTargetVolume
+        voice.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
+        voice.play()
     }
 
     private func handleInterruption(_ notification: Notification) {
@@ -194,8 +930,12 @@ private final class YumakAudio {
 
         switch type {
         case .began:
-            musicPlayer.pause()
-            sfxPlayer.pause()
+            for player in musicPlayers {
+                player.pause()
+            }
+            for player in sfxPlayers {
+                player.stop()
+            }
         case .ended:
             let options = (info[AVAudioSessionInterruptionOptionKey] as? UInt)
                 .map { AVAudioSession.InterruptionOptions(rawValue: $0) } ?? []
@@ -213,175 +953,119 @@ private final class YumakAudio {
             if !engine.isRunning {
                 try engine.start()
             }
-            if musicEnabled { startMusic() }
+            if musicEnabled {
+                for player in musicPlayers {
+                    player.stop()
+                }
+                playingTheme = nil
+                ensureMusicPlaying(fadeDuration: 0.45)
+            }
         } catch {
             started = false
         }
     }
 
-    private func makeMusicBuffer() -> AVAudioPCMBuffer? {
-        guard let format, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(sampleRate * 12)),
-              let data = buffer.floatChannelData else {
-            return nil
-        }
-
-        let frames = Int(sampleRate * 12)
-        buffer.frameLength = AVAudioFrameCount(frames)
-        for channel in 0..<Int(format.channelCount) {
-            for index in 0..<frames {
-                data[channel][index] = 0
-            }
-        }
-
-        let chords: [[Double]] = [
-            [261.63, 329.63, 392.00, 493.88], // Cmaj7
-            [220.00, 261.63, 329.63, 392.00], // Am7
-            [174.61, 220.00, 261.63, 329.63], // Fmaj7
-            [196.00, 246.94, 293.66, 349.23]  // G7
-        ]
-        let roots: [Double] = [130.81, 110.00, 87.31, 98.00]
-        let barLength = 3.0
-        let noteLength = 0.375
-
-        for bar in 0..<4 {
-            let barStart = Double(bar) * barLength
-            let chord = chords[bar]
-
-            for (index, frequency) in chord.enumerated() {
-                addTone(
-                    data: data,
-                    totalFrames: frames,
-                    start: barStart + 0.02,
-                    duration: barLength - 0.12,
-                    frequency: frequency,
-                    amplitude: index == 0 ? 0.030 : 0.021,
-                    attack: 0.55,
-                    release: 0.55,
-                    harmonic: 0.08
-                )
-            }
-
-            addTone(
-                data: data,
-                totalFrames: frames,
-                start: barStart,
-                duration: barLength - 0.08,
-                frequency: roots[bar],
-                amplitude: 0.035,
-                attack: 0.20,
-                release: 0.45,
-                harmonic: 0.05
-            )
-
-            let pattern = [0, 1, 2, 3, 2, 1, 2, 0]
-            for step in 0..<8 {
-                let frequency = chord[pattern[step]]
-                addTone(
-                    data: data,
-                    totalFrames: frames,
-                    start: barStart + Double(step) * noteLength,
-                    duration: 0.52,
-                    frequency: frequency * 2,
-                    amplitude: 0.052,
-                    attack: 0.012,
-                    release: 0.38,
-                    harmonic: 0.12
-                )
-            }
-
-            addTone(
-                data: data,
-                totalFrames: frames,
-                start: barStart + 1.12,
-                duration: 0.55,
-                frequency: chord[2] * 4,
-                amplitude: 0.018,
-                attack: 0.02,
-                release: 0.42,
-                harmonic: 0.02
-            )
-        }
-
-        return buffer
-    }
-
     private func makeSFX(_ name: String) -> AVAudioPCMBuffer? {
-        guard let format, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(sampleRate * 1.2)),
+        guard let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 2),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(sampleRate * 1.3)),
               let data = buffer.floatChannelData else {
             return nil
         }
 
-        let frames = Int(sampleRate * 1.2)
+        let frames = Int(sampleRate * 1.3)
         buffer.frameLength = AVAudioFrameCount(frames)
         for channel in 0..<Int(format.channelCount) {
             for index in 0..<frames {
                 data[channel][index] = 0
             }
+        }
+
+        let rate = sampleRate
+        func tone(
+            _ start: Double,
+            _ duration: Double,
+            _ frequency: Double,
+            _ amplitude: Double,
+            attack: Double = 0.008,
+            release: Double = 0.2,
+            harmonic2: Double = 0,
+            harmonic3: Double = 0,
+            end: Double? = nil,
+            pan: Double = 0,
+            vibrato: Double = 0
+        ) {
+            YumakSynth.addTone(
+                to: data,
+                totalFrames: frames,
+                sampleRate: rate,
+                start: start,
+                duration: duration,
+                frequency: frequency,
+                amplitude: amplitude,
+                attack: attack,
+                release: release,
+                pan: pan,
+                harmonic2: harmonic2,
+                harmonic3: harmonic3,
+                endFrequency: end,
+                wrap: false,
+                vibrato: vibrato
+            )
         }
 
         switch name {
         case "jump":
-            addTone(data: data, totalFrames: frames, start: 0, duration: 0.18, frequency: 260, amplitude: 0.23, attack: 0.006, release: 0.13, endFrequency: 620, harmonic: 0.08)
+            // Soft rising "boop" instead of a sharp blip.
+            tone(0, 0.20, 300, 0.15, attack: 0.008, release: 0.16, harmonic2: 0.10, harmonic3: 0.02, end: 560)
+            tone(0, 0.12, 600, 0.028, attack: 0.006, release: 0.10, harmonic2: 0.04, end: 760)
         case "collect":
-            addTone(data: data, totalFrames: frames, start: 0, duration: 0.14, frequency: 880, amplitude: 0.18, attack: 0.005, release: 0.11, harmonic: 0.10)
-            addTone(data: data, totalFrames: frames, start: 0.07, duration: 0.18, frequency: 1320, amplitude: 0.14, attack: 0.005, release: 0.14, harmonic: 0.04)
+            // Two warm bell notes (A5 -> E6).
+            tone(0, 0.16, 880, 0.115, attack: 0.006, release: 0.14, harmonic2: 0.16, harmonic3: 0.04)
+            tone(0.055, 0.22, 1318.51, 0.080, attack: 0.006, release: 0.18, harmonic2: 0.08)
+        case "collectHigh":
+            tone(0, 0.16, 1318.51, 0.10, attack: 0.006, release: 0.14, harmonic2: 0.14, harmonic3: 0.03)
+            tone(0.05, 0.24, 1760, 0.072, attack: 0.006, release: 0.20, harmonic2: 0.06)
         case "hurt":
-            addTone(data: data, totalFrames: frames, start: 0, duration: 0.30, frequency: 210, amplitude: 0.24, attack: 0.006, release: 0.25, endFrequency: 80, harmonic: 0.35)
+            // Gentle descending two-note sigh.
+            tone(0, 0.28, 329.63, 0.16, attack: 0.010, release: 0.23, harmonic2: 0.12, harmonic3: 0.03, end: 220)
+            tone(0.075, 0.30, 246.94, 0.10, attack: 0.010, release: 0.25, harmonic2: 0.10, end: 164.81)
         case "spring":
-            addTone(data: data, totalFrames: frames, start: 0, duration: 0.24, frequency: 320, amplitude: 0.20, attack: 0.005, release: 0.16, endFrequency: 980, harmonic: 0.12)
+            tone(0, 0.26, 300, 0.15, attack: 0.007, release: 0.19, harmonic2: 0.10, harmonic3: 0.02, end: 840)
+            tone(0.045, 0.20, 600, 0.045, attack: 0.006, release: 0.16, harmonic2: 0.06, end: 1260)
         case "stomp":
-            addTone(data: data, totalFrames: frames, start: 0, duration: 0.13, frequency: 180, amplitude: 0.24, attack: 0.004, release: 0.10, endFrequency: 85, harmonic: 0.40)
+            tone(0, 0.16, 165, 0.18, attack: 0.005, release: 0.13, harmonic2: 0.12, end: 92)
+            tone(0, 0.08, 420, 0.045, attack: 0.004, release: 0.07, harmonic2: 0.08, end: 300)
         case "land":
-            addTone(data: data, totalFrames: frames, start: 0, duration: 0.10, frequency: 140, amplitude: 0.12, attack: 0.004, release: 0.09, endFrequency: 75, harmonic: 0.12)
+            tone(0, 0.11, 118, 0.085, attack: 0.005, release: 0.09, harmonic2: 0.06, end: 68)
         case "knit":
-            addTone(data: data, totalFrames: frames, start: 0, duration: 0.24, frequency: 392, amplitude: 0.16, attack: 0.008, release: 0.20, harmonic: 0.10)
-            addTone(data: data, totalFrames: frames, start: 0.08, duration: 0.24, frequency: 523, amplitude: 0.14, attack: 0.008, release: 0.20, harmonic: 0.08)
-            addTone(data: data, totalFrames: frames, start: 0.16, duration: 0.28, frequency: 659, amplitude: 0.12, attack: 0.008, release: 0.24, harmonic: 0.05)
+            tone(0, 0.24, 392, 0.105, attack: 0.010, release: 0.20, harmonic2: 0.10, harmonic3: 0.03)
+            tone(0.085, 0.24, 523.25, 0.095, attack: 0.010, release: 0.20, harmonic2: 0.08, harmonic3: 0.02)
+            tone(0.17, 0.30, 659.25, 0.085, attack: 0.010, release: 0.25, harmonic2: 0.06)
         case "win":
-            addTone(data: data, totalFrames: frames, start: 0.00, duration: 0.35, frequency: 523, amplitude: 0.18, attack: 0.008, release: 0.26, harmonic: 0.08)
-            addTone(data: data, totalFrames: frames, start: 0.10, duration: 0.35, frequency: 659, amplitude: 0.17, attack: 0.008, release: 0.26, harmonic: 0.06)
-            addTone(data: data, totalFrames: frames, start: 0.20, duration: 0.38, frequency: 784, amplitude: 0.16, attack: 0.008, release: 0.28, harmonic: 0.05)
-            addTone(data: data, totalFrames: frames, start: 0.31, duration: 0.55, frequency: 1046, amplitude: 0.15, attack: 0.008, release: 0.45, harmonic: 0.03)
+            tone(0.00, 0.42, 523.25, 0.115, attack: 0.010, release: 0.32, harmonic2: 0.10, harmonic3: 0.03)
+            tone(0.09, 0.42, 659.25, 0.110, attack: 0.010, release: 0.32, harmonic2: 0.08, harmonic3: 0.02)
+            tone(0.18, 0.44, 783.99, 0.105, attack: 0.010, release: 0.34, harmonic2: 0.08, harmonic3: 0.02)
+            tone(0.28, 0.62, 1046.50, 0.100, attack: 0.010, release: 0.48, harmonic2: 0.06, harmonic3: 0.02)
+            tone(0.40, 0.56, 1318.51, 0.068, attack: 0.010, release: 0.46, harmonic2: 0.04)
+            tone(0.52, 0.60, 1567.98, 0.034, attack: 0.012, release: 0.50, harmonic2: 0.02)
         case "click":
-            addTone(data: data, totalFrames: frames, start: 0, duration: 0.06, frequency: 700, amplitude: 0.13, attack: 0.003, release: 0.05, harmonic: 0.05)
+            tone(0, 0.06, 740, 0.072, attack: 0.003, release: 0.05, harmonic2: 0.04)
+        case "checkpoint":
+            tone(0, 0.20, 523.25, 0.10, attack: 0.008, release: 0.17, harmonic2: 0.10, harmonic3: 0.03)
+            tone(0.09, 0.27, 783.99, 0.09, attack: 0.008, release: 0.22, harmonic2: 0.08, harmonic3: 0.02)
+        case "secret":
+            tone(0.00, 0.22, 523.25, 0.085, attack: 0.008, release: 0.18, harmonic2: 0.12, harmonic3: 0.04)
+            tone(0.06, 0.22, 659.25, 0.082, attack: 0.008, release: 0.18, harmonic2: 0.10, harmonic3: 0.03)
+            tone(0.12, 0.24, 783.99, 0.080, attack: 0.008, release: 0.20, harmonic2: 0.09, harmonic3: 0.03)
+            tone(0.19, 0.42, 987.77, 0.078, attack: 0.008, release: 0.34, harmonic2: 0.06, harmonic3: 0.02)
+        case "rush":
+            tone(0, 0.28, 520, 0.080, attack: 0.020, release: 0.21, harmonic2: 0.06, end: 1040)
+            tone(0.06, 0.30, 780, 0.060, attack: 0.020, release: 0.23, harmonic2: 0.05, end: 1560)
         default:
             return nil
         }
 
         return buffer
-    }
-
-    private func addTone(
-        data: UnsafePointer<UnsafeMutablePointer<Float>>,
-        totalFrames: Int,
-        start: Double,
-        duration: Double,
-        frequency: Double,
-        amplitude: Double,
-        attack: Double,
-        release: Double,
-        endFrequency: Double? = nil,
-        harmonic: Double = 0
-    ) {
-        let startFrame = max(0, Int(start * sampleRate))
-        let endFrame = min(totalFrames, startFrame + Int(duration * sampleRate))
-        guard endFrame > startFrame else { return }
-
-        var phase = 0.0
-        for frame in startFrame..<endFrame {
-            let time = Double(frame - startFrame) / sampleRate
-            let progress = min(1, time / duration)
-            let currentFrequency = endFrequency.map { frequency + ($0 - frequency) * progress } ?? frequency
-            phase += 2 * Double.pi * currentFrequency / sampleRate
-
-            let attackAmount = attack > 0 ? min(1, time / attack) : 1
-            let releaseAmount = release > 0 ? min(1, (duration - time) / release) : 1
-            let envelope = max(0, min(attackAmount, releaseAmount))
-            let value = (sin(phase) + harmonic * sin(phase * 2)) * amplitude * envelope
-
-            data[0][frame] += Float(value)
-            data[1][frame] += Float(value)
-        }
     }
 }
 
@@ -553,6 +1237,41 @@ private enum YumakChapter: Int, CaseIterable {
         case .threadFactory: return "Makara fırtınası"
         case .giantMachine: return "Dişli koridoru"
         case .bigBasket: return "Son atkı"
+        }
+    }
+
+    var musicTheme: YumakMusicTheme {
+        switch self {
+        case .sewingRoom: return .atelier
+        case .buttonKingdom: return .buttons
+        case .threadFactory: return .threads
+        case .giantMachine: return .machine
+        case .bigBasket: return .basket
+        }
+    }
+
+    /// Warm or cool key light used by each world's own sky, light shafts
+    /// and backdrop gradients. Keeps the five worlds visibly distinct without
+    /// touching gameplay readability.
+    var keyLight: UIColor {
+        switch self {
+        case .sewingRoom: return UIColor(red: 1.00, green: 0.87, blue: 0.66, alpha: 1)
+        case .buttonKingdom: return UIColor(red: 1.00, green: 0.80, blue: 0.74, alpha: 1)
+        case .threadFactory: return UIColor(red: 0.64, green: 0.93, blue: 0.86, alpha: 1)
+        case .giantMachine: return UIColor(red: 0.97, green: 0.74, blue: 0.46, alpha: 1)
+        case .bigBasket: return UIColor(red: 1.00, green: 0.90, blue: 0.70, alpha: 1)
+        }
+    }
+
+    /// Deep shadow tone layered low behind the play lane so each world has
+    /// its own light-to-shadow temperature.
+    var shadowTint: UIColor {
+        switch self {
+        case .sewingRoom: return UIColor(red: 0.24, green: 0.14, blue: 0.10, alpha: 1)
+        case .buttonKingdom: return UIColor(red: 0.34, green: 0.15, blue: 0.29, alpha: 1)
+        case .threadFactory: return UIColor(red: 0.05, green: 0.24, blue: 0.27, alpha: 1)
+        case .giantMachine: return UIColor(red: 0.05, green: 0.07, blue: 0.16, alpha: 1)
+        case .bigBasket: return UIColor(red: 0.15, green: 0.29, blue: 0.46, alpha: 1)
         }
     }
 
@@ -4455,6 +5174,25 @@ private struct YumakResultStars: View {
     }
 }
 
+private struct YumakCountUpNumber: View, Animatable {
+    var value: Double
+    let fontSize: CGFloat
+    let color: Color
+
+    var animatableData: Double {
+        get { value }
+        set { value = newValue }
+    }
+
+    var body: some View {
+        Text("\(max(0, Int(value.rounded())))")
+            .font(.system(size: fontSize, weight: .heavy, design: .rounded))
+            .foregroundColor(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+}
+
 struct YumakRootView: View {
     @StateObject private var progress = YumakProgress()
     @AppStorage("yumak.ballSkin") private var skinID = "pink"
@@ -4491,6 +5229,8 @@ struct YumakRootView: View {
     @State private var showFinale = false
     @State private var gameSession = 0
     @State private var levelChapter = 0
+    @State private var completionReveal = false
+    @State private var completionScoreDisplay: Double = 0
     @State private var levelLockedNotice: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -4619,7 +5359,52 @@ struct YumakRootView: View {
 
     private var pageAnimation: Animation? {
         guard !reduceMotion else { return nil }
-        return page == .game ? nil : .easeInOut(duration: 0.32)
+        return page == .game ? nil : .easeInOut(duration: 0.30)
+    }
+
+    private var menuPageTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .opacity
+                .combined(with: .scale(scale: 0.985))
+                .combined(with: .offset(y: 8)),
+            removal: .opacity
+                .combined(with: .scale(scale: 0.992))
+        )
+    }
+
+    private var completionTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .opacity
+                .combined(with: .scale(scale: 0.975))
+                .combined(with: .offset(y: 10)),
+            removal: .opacity
+        )
+    }
+
+    private func updateMenuMusic() {
+        guard page != .game else { return }
+        if !storyIntroSeen || storyIntroActive {
+            YumakAudio.shared.setMusicTheme(.dream)
+            return
+        }
+        switch page {
+        case .complete:
+            if lastDailyAttempted {
+                YumakAudio.shared.setMusicTheme(.dream)
+            } else {
+                let level = lastResult?.level ?? currentLevel
+                let chapterIndex = min(
+                    YumakChapter.allCases.count - 1,
+                    max(0, (lastExtraMode != nil ? lastExtraLevel : level) / yumakLevelsPerChapter)
+                )
+                let chapter = YumakChapter(rawValue: chapterIndex) ?? .sewingRoom
+                YumakAudio.shared.setMusicTheme(chapter.musicTheme)
+            }
+        default:
+            YumakAudio.shared.setMusicTheme(.atelier)
+        }
     }
 
     private var overlayAnimation: Animation? {
@@ -4641,14 +5426,19 @@ struct YumakRootView: View {
                     switch page {
                     case .ballSelect:
                         ballSelect(size: geometry.size)
+                            .transition(menuPageTransition)
                     case .home:
                         home(size: geometry.size)
+                            .transition(menuPageTransition)
                     case .levels:
                         levelSelect(size: geometry.size)
+                            .transition(menuPageTransition)
                     case .settings:
                         settings(size: geometry.size)
+                            .transition(menuPageTransition)
                     case .introduction:
                         introduction(size: geometry.size)
+                            .transition(menuPageTransition)
                     case .game:
                         YumakGameView(
                             levelIndex: currentLevel,
@@ -4712,6 +5502,8 @@ struct YumakRootView: View {
                                 } else {
                                     lastScoreWasRecord = progress.recordScore(level: result.level, points: points)
                                 }
+                                completionReveal = false
+                                completionScoreDisplay = 0
                                 page = .complete
                                 if !isDailyRun, completingExtra == nil,
                                    result.level == YumakLevels.all.count - 1 {
@@ -4728,11 +5520,12 @@ struct YumakRootView: View {
                             }
                         )
                         .id(gameSession)
+                        .transition(.opacity)
                     case .complete:
                         completion(size: geometry.size)
+                            .transition(completionTransition)
                     }
                     }
-                    .transition(.opacity.combined(with: .scale(scale: 0.99)))
                 }
 
                 if showFinale {
@@ -4764,11 +5557,19 @@ struct YumakRootView: View {
         .onAppear {
             YumakAudio.shared.start()
             prepareDailyLevel()
+            updateMenuMusic()
         }
         .onChange(of: page) { newPage in
             if newPage == .home {
                 prepareDailyLevel()
             }
+            updateMenuMusic()
+        }
+        .onChange(of: storyIntroActive) { _ in
+            updateMenuMusic()
+        }
+        .onChange(of: storyIntroSeen) { _ in
+            updateMenuMusic()
         }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
@@ -5006,19 +5807,6 @@ struct YumakRootView: View {
         let stackGap: CGFloat = compact ? 4 : (dense ? 6 : 9)
 
         return VStack(alignment: .leading, spacing: stackGap) {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(YumakPalette.gold)
-                    .frame(width: 5, height: 5)
-                Text("EL YAPIMI YÜN DÜNYASI")
-                    .font(.system(size: compact ? 7.4 : (dense ? 7.8 : 9), weight: .heavy, design: .rounded))
-                    .tracking(1.15)
-                    .foregroundColor(YumakPalette.gold.opacity(0.92))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Spacer(minLength: 4)
-            }
-
             Text("Kendi yolunu ör.")
                 .font(.system(size: titleSize, weight: .heavy, design: .rounded))
                 .tracking(-0.5)
@@ -5041,7 +5829,7 @@ struct YumakRootView: View {
 
             Text("Mırmır’ın atkısını yeniden ör. Bölümleri tamamla, yıldızları topla, atölyenin sırrını keşfet.")
                 .font(.system(size: bodySize, weight: .medium, design: .rounded))
-                .foregroundColor(YumakPalette.paper.opacity(0.76))
+                .foregroundColor(YumakPalette.paper.opacity(0.78))
                 .lineSpacing(1.5)
                 .lineLimit(dense ? 2 : 3)
                 .minimumScaleFactor(0.82)
@@ -5051,21 +5839,21 @@ struct YumakRootView: View {
             HStack(spacing: compact ? 5 : (dense ? 6 : 8)) {
                 homeStatTile(
                     symbol: "square.grid.2x2.fill",
-                    title: "BÖLÜM",
+                    title: "Bölüm",
                     value: "\(progress.rows)/\(progress.totalRows)",
                     tint: YumakPalette.gold,
                     compact: small
                 )
                 homeStatTile(
                     symbol: "star.fill",
-                    title: "YILDIZ",
+                    title: "Yıldız",
                     value: "\(progress.earnedStars)/\(progress.totalStars)",
                     tint: YumakPalette.gold,
                     compact: small
                 )
                 homeStatTile(
                     symbol: "circle.hexagongrid.fill",
-                    title: "DOKUMA",
+                    title: "Dokuma",
                     value: "\(progress.buttonCount)/\(progress.totalButtons)",
                     tint: YumakPalette.mint,
                     compact: small
@@ -5077,15 +5865,14 @@ struct YumakRootView: View {
             HStack(spacing: 8) {
                 modernPlayButton(compact: small)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("KALDIĞIN YER")
-                        .font(.system(size: compact ? 6.4 : 7.2, weight: .heavy, design: .rounded))
-                        .tracking(0.8)
-                        .foregroundColor(YumakPalette.gold.opacity(0.72))
+                    Text("Kaldığın yer")
+                        .font(.system(size: compact ? 7.0 : 7.8, weight: .bold, design: .rounded))
+                        .foregroundColor(YumakPalette.gold.opacity(0.80))
                     Text(progress.rows >= progress.totalRows
                          ? "Tüm bölümler tamam"
                          : "Bölüm \(nextIndex + 1) • \(nextSpec.name)")
-                        .font(.system(size: compact ? 9.2 : 10.5, weight: .bold, design: .rounded))
-                        .foregroundColor(YumakPalette.paper.opacity(0.84))
+                        .font(.system(size: compact ? 10.2 : 11.6, weight: .bold, design: .rounded))
+                        .foregroundColor(YumakPalette.paper.opacity(0.92))
                         .lineLimit(1)
                         .minimumScaleFactor(0.62)
                 }
@@ -5095,17 +5882,12 @@ struct YumakRootView: View {
             VStack(alignment: .leading, spacing: dense ? 3 : 5) {
                 HStack(spacing: 5) {
                     Image(systemName: "sparkles")
-                        .font(.system(size: compact ? 7 : 8, weight: .bold))
+                        .font(.system(size: compact ? 7.5 : 8.5, weight: .bold))
                         .foregroundColor(YumakPalette.mint)
-                    Text("KAFA DAĞIT")
-                        .font(.system(size: compact ? 6.8 : 7.6, weight: .heavy, design: .rounded))
-                        .tracking(1.0)
-                        .foregroundColor(YumakPalette.mint.opacity(0.92))
+                    Text("Kafa Dağıt")
+                        .font(.system(size: compact ? 8.4 : 9.4, weight: .heavy, design: .rounded))
+                        .foregroundColor(YumakPalette.mint.opacity(0.95))
                     Spacer(minLength: 2)
-                    Text("Farklı hızlı turlar")
-                        .font(.system(size: compact ? 6.4 : 7.2, weight: .semibold, design: .rounded))
-                        .foregroundColor(YumakPalette.paper.opacity(0.46))
-                        .lineLimit(1)
                 }
                 HStack(spacing: compact ? 5 : (dense ? 6 : 8)) {
                     extraChallengeButton(mode: .chill, tint: YumakPalette.mint, compact: small)
@@ -5244,9 +6026,8 @@ struct YumakRootView: View {
                     .font(.system(size: compact ? 8.5 : 9.5, weight: .bold))
                     .foregroundColor(tint)
                 Text(title)
-                    .font(.system(size: compact ? 6.6 : 7.4, weight: .heavy, design: .rounded))
-                    .tracking(0.7)
-                    .foregroundColor(YumakPalette.paper.opacity(0.55))
+                    .font(.system(size: compact ? 7.2 : 8.0, weight: .heavy, design: .rounded))
+                    .foregroundColor(YumakPalette.paper.opacity(0.66))
                     .lineLimit(1)
             }
             Text(value)
@@ -6076,12 +6857,9 @@ struct YumakRootView: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(allDone ? "Yolculuk tamam" : "Sıradaki bölüm")
-                            .font(.system(size: compact ? 8 : 8.8, weight: .heavy, design: .rounded))
-                            .foregroundColor(YumakPalette.teal.opacity(0.88))
-                        Text(chapter.displayName)
-                            .font(.system(size: compact ? 8 : 8.8, weight: .semibold, design: .rounded))
-                            .foregroundColor(YumakPalette.ink.opacity(0.54))
+                        Text(allDone ? "Yolculuk tamam" : chapter.displayName)
+                            .font(.system(size: compact ? 9.4 : 10.4, weight: .bold, design: .rounded))
+                            .foregroundColor(YumakPalette.teal.opacity(0.86))
                             .lineLimit(1)
                         Spacer(minLength: 4)
                         HStack(spacing: 2.5) {
@@ -6095,7 +6873,7 @@ struct YumakRootView: View {
                     }
                     HStack(spacing: 6) {
                         Text(title)
-                            .font(.system(size: compact ? 14.5 : 16, weight: .bold, design: .serif))
+                            .font(.system(size: compact ? 15 : 16.5, weight: .bold, design: .serif))
                             .foregroundColor(YumakPalette.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.72)
@@ -6104,9 +6882,9 @@ struct YumakRootView: View {
                             Image(systemName: "stopwatch")
                                 .font(.system(size: compact ? 8 : 9, weight: .bold))
                             Text(target)
-                                .font(.system(size: compact ? 9 : 10, weight: .bold, design: .rounded))
+                                .font(.system(size: compact ? 9.2 : 10, weight: .bold, design: .rounded))
                         }
-                        .foregroundColor(YumakPalette.teal.opacity(0.86))
+                        .foregroundColor(YumakPalette.teal.opacity(0.78))
                     }
                 }
 
@@ -6868,17 +7646,16 @@ struct YumakRootView: View {
         let context: String
         if let extra = extraResult {
             if extra == .chill {
-                context = "Sakin tur tamamlandı • Tuzaklar zararsızdı."
+                context = "Sakin tur tamamlandı"
             } else {
-                let target = Int(progress.speedTarget(for: lastExtraLevel))
                 context = lastExtraSuccess
-                    ? "Hızlı tur tamam! Hedef süreyi geçtin."
-                    : "Hızlı tur • Hedef süre \(target) sn"
+                    ? "Hızlı tur tamamlandı!"
+                    : "Hızlı tur tamamlanamadı"
             }
         } else if dailyResult {
             context = lastDailySuccess
-                ? "Günün oyunu tamam! Seri \(dailyStreak)."
-                : "Günün oyunu denemesi kaydedildi."
+                ? "Günün hedefi tamamlandı!"
+                : "Günün hedefi tamamlanamadı"
         } else if finalLevel {
             context = "Atkı tamamlandı!"
         } else if let boss = campaignSpec.boss {
@@ -6903,8 +7680,8 @@ struct YumakRootView: View {
             }
         } else if dailyResult {
             tip = lastDailySuccess
-                ? "Günün hedefi tamamlandı; yarın yeni bir özel bölüm geliyor."
-                : "Günün hedefi: \(lastDailyGoal.title) • yarın yeni bir özel bölüm."
+                ? "Yarın yeni bir özel bölüm geliyor. Seri \(dailyStreak)."
+                : "Hedef: \(lastDailyGoal.title) • yarın yeni bir özel bölüm."
         } else if runStars >= 3 {
             tip = "Tüm yünü topladın ve hiç düşmedin."
         } else if allYarn {
@@ -6953,6 +7730,9 @@ struct YumakRootView: View {
                     }
                 }
                 .frame(width: artWidth)
+                .opacity(completionReveal ? 1 : 0)
+                .offset(x: completionReveal ? 0 : (reduceMotion ? 0 : -12))
+                .scaleEffect(completionReveal ? 1 : 0.96)
 
                 VStack(alignment: .leading, spacing: sectionSpacing) {
                     VStack(alignment: .leading, spacing: tight ? 1 : 2) {
@@ -6993,30 +7773,28 @@ struct YumakRootView: View {
                         .fixedSize(horizontal: false, vertical: true)
 
                     if lastDailyAttempted {
-                        HStack(spacing: 5) {
-                            Image(systemName: lastDailySuccess ? "checkmark.seal.fill" : "exclamationmark.circle.fill")
-                                .font(.system(size: tight ? 9 : 10.5, weight: .bold))
-                            Text(lastDailySuccess
-                                 ? "Günün oyunu tamam • seri \(dailyStreak)"
-                                 : "Günün hedefi: \(lastDailyGoal.title)")
-                                .font(.system(size: tight ? 9.5 : 10.5, weight: .bold, design: .rounded))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.78)
+                        if lastDailySuccess {
+                            HStack(spacing: 5) {
+                                Image(systemName: "checkmark.seal.fill")
+                                    .font(.system(size: tight ? 9 : 10.5, weight: .bold))
+                                Text("Günün oyunu • seri \(dailyStreak)")
+                                    .font(.system(size: tight ? 9.5 : 10.5, weight: .bold, design: .rounded))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.78)
+                            }
+                            .foregroundColor(YumakPalette.wood)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(
+                                Capsule().fill(YumakPalette.gold.opacity(0.12))
+                            )
+                            .overlay(
+                                Capsule().strokeBorder(
+                                    YumakPalette.gold.opacity(0.26),
+                                    lineWidth: 0.9
+                                )
+                            )
                         }
-                        .foregroundColor(lastDailySuccess ? YumakPalette.wood : YumakPalette.teal)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule().fill(
-                                (lastDailySuccess ? YumakPalette.gold : YumakPalette.teal).opacity(0.10)
-                            )
-                        )
-                        .overlay(
-                            Capsule().strokeBorder(
-                                (lastDailySuccess ? YumakPalette.gold : YumakPalette.teal).opacity(0.24),
-                                lineWidth: 0.9
-                            )
-                        )
                     } else if let extra = extraResult {
                         HStack(spacing: 5) {
                             Image(systemName: extra.symbol)
@@ -7072,11 +7850,31 @@ struct YumakRootView: View {
                     radius: 18,
                     y: 10
                 )
+                .opacity(completionReveal ? 1 : 0)
+                .offset(y: completionReveal ? 0 : (reduceMotion ? 0 : 10))
+                .scaleEffect(completionReveal ? 1 : 0.975, anchor: .leading)
             }
             .padding(screenPadding(
                 horizontal: max(18, size.width * 0.05),
                 vertical: tight ? 7 : (compact ? 8 : max(12, size.height * 0.03))
             ))
+        }
+        .onAppear {
+            completionReveal = false
+            completionScoreDisplay = 0
+            guard !reduceMotion else {
+                completionReveal = true
+                completionScoreDisplay = Double(lastScore)
+                return
+            }
+            DispatchQueue.main.async {
+                withAnimation(.spring(response: 0.48, dampingFraction: 0.86)) {
+                    completionReveal = true
+                }
+                withAnimation(.easeOut(duration: 0.75).delay(0.12)) {
+                    completionScoreDisplay = Double(lastScore)
+                }
+            }
         }
     }
 
@@ -7234,15 +8032,12 @@ struct YumakRootView: View {
                 }
             }
             Spacer(minLength: 2)
-            Text("\(lastScore)")
-                .font(.system(
-                    size: tight ? 25 : (compact ? 29 : 34),
-                    weight: .heavy,
-                    design: .rounded
-                ))
-                .foregroundColor(YumakPalette.paper)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            YumakCountUpNumber(
+                value: completionScoreDisplay,
+                fontSize: tight ? 25 : (compact ? 29 : 34),
+                color: YumakPalette.paper
+            )
+                .accessibilityLabel("\(lastScore) puan")
         }
         .padding(.horizontal, tight ? 9 : 11)
         .padding(.vertical, tight ? 7 : 9)
@@ -8933,15 +9728,9 @@ private struct YumakHomeHero: View {
 
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: compact ? 4 : 6) {
-                    Text("YOLCULUK")
-                        .font(.system(size: compact ? 7.4 : 8.6, weight: .heavy, design: .rounded))
-                        .tracking(compact ? 1.0 : 1.25)
-                        .foregroundColor(gold)
-                        .lineLimit(1)
-
                     Text("Mırmır'ın Dünyaları")
                         .font(.system(
-                            size: compact ? 14 : (h < 185 ? 15.5 : 18),
+                            size: compact ? 15.5 : (h < 185 ? 17 : 20),
                             weight: .heavy,
                             design: .rounded
                         ))
@@ -8951,9 +9740,8 @@ private struct YumakHomeHero: View {
                         .minimumScaleFactor(0.70)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("5 DÜNYA • \(totalRows) BÖLÜM")
-                        .font(.system(size: compact ? 6.6 : 7.4, weight: .heavy, design: .rounded))
-                        .tracking(0.7)
+                    Text("5 dünya • \(totalRows) bölüm")
+                        .font(.system(size: compact ? 7.2 : 8.0, weight: .bold, design: .rounded))
                         .foregroundColor(paper.opacity(0.82))
                         .lineLimit(1)
                         .padding(.horizontal, compact ? 6 : 8)
@@ -8966,10 +9754,11 @@ private struct YumakHomeHero: View {
                     VStack(alignment: .leading, spacing: compact ? 4 : 5) {
                         HStack(alignment: .center, spacing: 4) {
                             VStack(alignment: .leading, spacing: 0) {
-                                Text("TAMAMLANAN")
-                                    .font(.system(size: compact ? 6.5 : 7.2, weight: .heavy, design: .rounded))
-                                    .tracking(0.9)
-                                    .foregroundColor(paper.opacity(0.62))
+                                Text("Tamamlanan")
+                                    .font(.system(size: compact ? 7.0 : 7.8, weight: .bold, design: .rounded))
+                                    .foregroundColor(paper.opacity(0.68))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.78)
                                 Text("\(rows) / \(totalRows)")
                                     .font(.system(
                                         size: compact ? 15 : (h < 185 ? 17 : 20),
@@ -9401,6 +10190,8 @@ private struct YumakSettingsPanel: View {
 
     @AppStorage("yumak.music") private var music = true
     @AppStorage("yumak.sound") private var sound = true
+    @AppStorage("yumak.musicVolume") private var musicVolume = 0.7
+    @AppStorage("yumak.sfxVolume") private var sfxVolume = 0.85
     @AppStorage("yumak.haptics") private var haptics = true
     @AppStorage("yumak.leftHanded") private var leftHanded = false
     @AppStorage("yumak.qaUnlockAll") private var qaUnlockAll = false
@@ -9409,8 +10200,10 @@ private struct YumakSettingsPanel: View {
         VStack(spacing: 0) {
             if section != .controls {
                 row("Müzik", symbol: "music.note", isOn: $music)
+                volumeRow("Müzik sesi", symbol: "speaker.wave.1.fill", value: $musicVolume, enabled: music)
                 divider
                 row("Ses efektleri", symbol: "speaker.wave.2.fill", isOn: $sound)
+                volumeRow("Efekt sesi", symbol: "speaker.wave.3.fill", value: $sfxVolume, enabled: sound)
                 divider
                 row("Titreşim", symbol: "hand.tap.fill", isOn: $haptics)
             }
@@ -9443,6 +10236,12 @@ private struct YumakSettingsPanel: View {
         .onChange(of: music) { _ in
             YumakAudio.shared.applyMusicPreference()
         }
+        .onChange(of: musicVolume) { _ in
+            YumakAudio.shared.applyVolumePreferences()
+        }
+        .onChange(of: sfxVolume) { _ in
+            YumakAudio.shared.applyVolumePreferences()
+        }
         .onChange(of: leftHanded) { _ in
             onPreferencesChanged?()
         }
@@ -9464,7 +10263,40 @@ private struct YumakSettingsPanel: View {
                 .accessibilityLabel(title)
         }
         .padding(.horizontal, compact ? 10 : 12)
-        .frame(height: compact ? 36 : 42)
+        .frame(height: compact ? 32 : 42)
+    }
+
+    private func volumeRow(
+        _ title: String,
+        symbol: String,
+        value: Binding<Double>,
+        enabled: Bool
+    ) -> some View {
+        HStack(spacing: compact ? 7 : 10) {
+            Image(systemName: symbol)
+                .font(.system(size: compact ? 10.5 : 11.5, weight: .semibold))
+                .foregroundColor(YumakPalette.teal.opacity(enabled ? 0.82 : 0.32))
+                .frame(width: compact ? 19 : 22)
+            Text(title)
+                .font(.system(size: compact ? 10.2 : 11.2, weight: .semibold, design: .rounded))
+                .foregroundColor(YumakPalette.ink.opacity(enabled ? 0.72 : 0.36))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Slider(value: value, in: 0...1)
+                .accentColor(YumakPalette.teal)
+                .disabled(!enabled)
+                .accessibilityLabel(title)
+                .accessibilityValue("\(Int((value.wrappedValue * 100).rounded())) yüzde")
+            Text("\(Int((value.wrappedValue * 100).rounded()))")
+                .font(.system(size: compact ? 9.2 : 10, weight: .bold, design: .rounded))
+                .foregroundColor(YumakPalette.teal.opacity(enabled ? 0.78 : 0.32))
+                .frame(width: compact ? 19 : 23, alignment: .trailing)
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, compact ? 10 : 12)
+        .frame(height: compact ? 24 : 30)
+        .opacity(enabled ? 1 : 0.62)
+        .accessibilityElement(children: .contain)
     }
 
     private func infoRow(
@@ -9512,7 +10344,7 @@ private struct YumakSettingsPanel: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, compact ? 10 : 12)
-        .frame(minHeight: compact ? 29 : 33)
+        .frame(minHeight: compact ? 24 : 33)
     }
 
     private var divider: some View {
@@ -9531,12 +10363,12 @@ private struct YumakPauseOverlay: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let compact = geometry.size.height < 380
+            let compact = geometry.size.height < 440
 
             ZStack {
                 Color.black.opacity(0.42).ignoresSafeArea()
 
-                VStack(spacing: compact ? 6 : 9) {
+                VStack(spacing: compact ? 5 : 9) {
                     HStack {
                         Text("Mola")
                             .font(.system(size: compact ? 19 : 22, weight: .bold, design: .serif))
@@ -9548,9 +10380,9 @@ private struct YumakPauseOverlay: View {
 
                         Button(action: onResume) {
                             Image(systemName: "xmark")
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.system(size: compact ? 12 : 14, weight: .bold))
                                 .foregroundColor(YumakPalette.teal.opacity(0.78))
-                                .frame(width: compact ? 40 : 44, height: compact ? 40 : 44)
+                                .frame(width: compact ? 34 : 44, height: compact ? 34 : 44)
                                 .background(Circle().fill(YumakPalette.teal.opacity(0.08)))
                         }
                         .buttonStyle(.plain)
@@ -9592,7 +10424,7 @@ private struct YumakPauseOverlay: View {
                             onResume()
                         } label: {
                             Text("Sürdür")
-                                .frame(minWidth: 92, minHeight: compact ? 42 : 46)
+                                .frame(minWidth: 92, minHeight: compact ? 38 : 46)
                         }
                         .buttonStyle(YumakPrimaryButtonStyle())
 
@@ -9600,7 +10432,7 @@ private struct YumakPauseOverlay: View {
                             onRestart()
                         } label: {
                             Text("Baştan")
-                                .frame(minWidth: 86, minHeight: compact ? 42 : 46)
+                                .frame(minWidth: 86, minHeight: compact ? 38 : 46)
                         }
                         .buttonStyle(YumakSecondaryButtonStyle())
 
@@ -9611,17 +10443,17 @@ private struct YumakPauseOverlay: View {
                                 .font(.system(size: 12.5, weight: .bold, design: .rounded))
                                 .foregroundColor(YumakPalette.teal.opacity(0.76))
                                 .padding(.horizontal, 10)
-                                .frame(minHeight: compact ? 42 : 46)
+                                .frame(minHeight: compact ? 38 : 46)
                         }
                         .buttonStyle(.plain)
                     }
                 }
-                .padding(compact ? 11 : 15)
+                .padding(compact ? 8 : 15)
                 .frame(maxWidth: compact ? 580 : 620)
                 .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(YumakPalette.paper.opacity(0.97)))
                 .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(YumakPalette.teal.opacity(0.15), lineWidth: 1))
                 .shadow(color: YumakPalette.ink.opacity(0.22), radius: 24, y: 12)
-                .padding(compact ? 10 : 20)
+                .padding(compact ? 6 : 20)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
@@ -9839,8 +10671,10 @@ private struct YumakGameView: View {
     @State private var scene: YumakGameScene
     @StateObject private var controlFeedback: YumakControlFeedback
     @State private var paused = false
+    @State private var revealWash = true
     @AppStorage("yumak.leftHanded") private var leftHanded = false
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var safeInsets: UIEdgeInsets {
         let window = UIApplication.shared.connectedScenes
@@ -9906,6 +10740,12 @@ private struct YumakGameView: View {
         "\(levelIndex)-\(dailyStageIndex ?? -1)-\(extraMode?.rawValue ?? "normal")"
     }
 
+    private var musicTheme: YumakMusicTheme {
+        if dailyStageIndex != nil { return .dream }
+        let index = min(max(activeSpec.chapter, 0), YumakChapter.allCases.count - 1)
+        return (YumakChapter(rawValue: index) ?? .sewingRoom).musicTheme
+    }
+
     var body: some View {
         ZStack {
             SpriteView(scene: scene, options: [.ignoresSiblingOrder])
@@ -9928,7 +10768,14 @@ private struct YumakGameView: View {
                         paused = true
                         scene.isPaused = true
                     }
+                    YumakAudio.shared.setMusicTheme(musicTheme)
                 }
+
+            Color(red: 0.97, green: 0.94, blue: 0.87)
+                .opacity(revealWash && !reduceMotion ? 0.24 : 0)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .zIndex(2)
 
             // Touch controls stay in SwiftUI above SpriteKit so they are always
             // crisp and responsive while Yumak himself is drawn in the world.
@@ -9969,6 +10816,26 @@ private struct YumakGameView: View {
                     .padding(.trailing, 12 + safeInsets.right)
             }
         }
+        .onAppear {
+            revealWash = !reduceMotion
+            guard !reduceMotion else { return }
+            DispatchQueue.main.async {
+                withAnimation(.easeOut(duration: 0.34)) {
+                    revealWash = false
+                }
+            }
+        }
+        .onDisappear {
+            YumakAudio.shared.setPausedDuck(false)
+        }
+        .onChange(of: paused) { isPaused in
+            YumakAudio.shared.setPausedDuck(isPaused)
+        }
+        .onChange(of: controlFeedback.failed) { _ in
+            if controlFeedback.failed {
+                YumakAudio.shared.setPausedDuck(false)
+            }
+        }
         .onChange(of: scenePhase) { phase in
             if phase != .active {
                 scene.clearInputState()
@@ -9993,7 +10860,10 @@ private struct YumakGameView: View {
                 dailyStageIndex: dailyStageIndex,
                 extraMode: extraMode
             )
+            YumakAudio.shared.setMusicTheme(musicTheme)
         }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: paused)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: controlFeedback.failed)
     }
 
     private var pauseButton: some View {
@@ -10411,6 +11281,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private var previousBallVelocityY: CGFloat = 0
     private var tailPhase: CGFloat = 0
     private var screenShake: CGFloat = 0
+    private var cameraLookAheadSmoothed: CGFloat = 0
+    private var cameraVerticalLeadSmoothed: CGFloat = 0
+    private var respawnCameraSettle: CGFloat = 0
     private var safeInsets = UIEdgeInsets.zero
 
     private let hapticLight = UIImpactFeedbackGenerator(style: .light)
@@ -10484,9 +11357,12 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         if isDailyMode {
             let dailySkies: [(UIColor, UIColor)] = [
                 (UIColor(red: 1.00, green: 0.86, blue: 0.94, alpha: 1), UIColor(red: 0.99, green: 0.77, blue: 0.68, alpha: 1)),
-                (UIColor(red: 0.22, green: 0.15, blue: 0.38, alpha: 1), UIColor(red: 0.10, green: 0.07, blue: 0.18, alpha: 1)),
+                (UIColor(red: 0.49, green: 0.43, blue: 0.78, alpha: 1), UIColor(red: 0.18, green: 0.16, blue: 0.38, alpha: 1)),
                 (UIColor(red: 0.80, green: 0.97, blue: 0.96, alpha: 1), UIColor(red: 0.99, green: 0.87, blue: 0.74, alpha: 1)),
-                (UIColor(red: 1.00, green: 0.95, blue: 0.72, alpha: 1), UIColor(red: 0.98, green: 0.72, blue: 0.52, alpha: 1))
+                (UIColor(red: 1.00, green: 0.93, blue: 0.62, alpha: 1), UIColor(red: 0.98, green: 0.66, blue: 0.42, alpha: 1)),
+                (UIColor(red: 0.13, green: 0.22, blue: 0.44, alpha: 1), UIColor(red: 0.24, green: 0.17, blue: 0.36, alpha: 1)),
+                (UIColor(red: 1.00, green: 0.83, blue: 0.88, alpha: 1), UIColor(red: 0.78, green: 0.66, blue: 0.92, alpha: 1)),
+                (UIColor(red: 0.10, green: 0.14, blue: 0.34, alpha: 1), UIColor(red: 0.22, green: 0.18, blue: 0.46, alpha: 1))
             ]
             return dailySkies[(dailyStageIndex ?? 0) % dailySkies.count]
         }
@@ -10510,6 +11386,26 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             (UIColor(red: 0.94, green: 0.90, blue: 1.00, alpha: 1), UIColor(red: 0.82, green: 0.76, blue: 0.94, alpha: 1)),
             (UIColor(red: 1.00, green: 0.95, blue: 0.88, alpha: 1), UIColor(red: 0.96, green: 0.82, blue: 0.70, alpha: 1))
         ]
+        let factory: [(UIColor, UIColor)] = [
+            (UIColor(red: 0.86, green: 0.97, blue: 0.95, alpha: 1), UIColor(red: 0.62, green: 0.87, blue: 0.83, alpha: 1)),
+            (UIColor(red: 0.92, green: 0.98, blue: 1.00, alpha: 1), UIColor(red: 0.68, green: 0.85, blue: 0.93, alpha: 1)),
+            (UIColor(red: 0.82, green: 0.95, blue: 0.92, alpha: 1), UIColor(red: 0.55, green: 0.80, blue: 0.79, alpha: 1)),
+            (UIColor(red: 0.95, green: 0.99, blue: 0.94, alpha: 1), UIColor(red: 0.72, green: 0.89, blue: 0.80, alpha: 1)),
+            (UIColor(red: 0.88, green: 0.95, blue: 0.98, alpha: 1), UIColor(red: 0.62, green: 0.79, blue: 0.88, alpha: 1)),
+            (UIColor(red: 0.80, green: 0.93, blue: 0.92, alpha: 1), UIColor(red: 0.50, green: 0.77, blue: 0.78, alpha: 1)),
+            (UIColor(red: 0.93, green: 0.98, blue: 0.96, alpha: 1), UIColor(red: 0.70, green: 0.86, blue: 0.85, alpha: 1)),
+            (UIColor(red: 0.86, green: 0.96, blue: 0.95, alpha: 1), UIColor(red: 0.58, green: 0.82, blue: 0.86, alpha: 1))
+        ]
+        let basket: [(UIColor, UIColor)] = [
+            (UIColor(red: 0.80, green: 0.93, blue: 1.00, alpha: 1), UIColor(red: 0.97, green: 0.88, blue: 0.76, alpha: 1)),
+            (UIColor(red: 0.88, green: 0.95, blue: 1.00, alpha: 1), UIColor(red: 1.00, green: 0.84, blue: 0.80, alpha: 1)),
+            (UIColor(red: 0.82, green: 0.95, blue: 0.99, alpha: 1), UIColor(red: 0.99, green: 0.92, blue: 0.76, alpha: 1)),
+            (UIColor(red: 0.90, green: 0.93, blue: 1.00, alpha: 1), UIColor(red: 0.94, green: 0.82, blue: 0.96, alpha: 1)),
+            (UIColor(red: 0.78, green: 0.92, blue: 0.98, alpha: 1), UIColor(red: 0.96, green: 0.86, blue: 0.70, alpha: 1)),
+            (UIColor(red: 0.86, green: 0.96, blue: 1.00, alpha: 1), UIColor(red: 0.96, green: 0.80, blue: 0.82, alpha: 1)),
+            (UIColor(red: 0.84, green: 0.94, blue: 1.00, alpha: 1), UIColor(red: 0.86, green: 0.88, blue: 0.99, alpha: 1)),
+            (UIColor(red: 0.80, green: 0.94, blue: 0.97, alpha: 1), UIColor(red: 0.99, green: 0.86, blue: 0.72, alpha: 1))
+        ]
         let rooftop: [(UIColor, UIColor)] = [
             (UIColor(red: 0.11, green: 0.24, blue: 0.31, alpha: 1), UIColor(red: 0.04, green: 0.10, blue: 0.16, alpha: 1)),
             (UIColor(red: 0.20, green: 0.17, blue: 0.34, alpha: 1), UIColor(red: 0.06, green: 0.08, blue: 0.18, alpha: 1)),
@@ -10524,9 +11420,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         switch chapter {
         case .sewingRoom: palette = atelier
         case .buttonKingdom: palette = garden
-        case .threadFactory: palette = atelier
+        case .threadFactory: palette = factory
         case .giantMachine: palette = rooftop
-        case .bigBasket: palette = garden
+        case .bigBasket: palette = basket
         }
         return palette[visualLevelIndex % palette.count]
     }
@@ -10686,6 +11582,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         jumpAssist = 0
         trailTimer = 0
         screenShake = 0
+        cameraLookAheadSmoothed = 0
+        cameraVerticalLeadSmoothed = 0
+        respawnCameraSettle = 0
         worldLayer.position = .zero
 
         addChild(worldLayer)
@@ -10822,6 +11721,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         elapsed = 0
 
         updateCamera(immediate: true)
+        hudLayer.removeAllActions()
+        hudLayer.alpha = 0
+        hudLayer.run(.fadeIn(withDuration: 0.26))
         // Only the very first level teaches with small hints. Every other
         // stage starts clean, without intro cards, signs or hint banners.
         if tutorial {
@@ -11964,7 +12866,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 let upperPatch = SKShapeNode(ellipseOf: CGSize(width: 13, height: 9))
                 upperPatch.position = CGPoint(x: side * 2, y: 3)
                 upperPatch.zRotation = side * 0.35
-                upperPatch.fillColor = (side < 0 ? light : dangerLight).withAlphaComponent(0.60)
+                upperPatch.fillColor = light.withAlphaComponent(0.60)
                 upperPatch.strokeColor = .clear
                 upperPatch.zPosition = 0.2
                 upper.addChild(upperPatch)
@@ -15032,6 +15934,20 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             addButtonPattern(to: body)
         }
 
+        // Small elastic entrance so every run begins with the same friendly pop.
+        art.setScale(0.82)
+        art.alpha = 0
+        art.run(.sequence([
+            .wait(forDuration: 0.02),
+            .group([
+                .fadeIn(withDuration: 0.22),
+                .sequence([
+                    .scale(to: 1.25, duration: 0.16),
+                    .scale(to: 1.16, duration: 0.16)
+                ])
+            ])
+        ]))
+
         let physics = SKPhysicsBody(circleOfRadius: ballRadius)
         physics.allowsRotation = false
         physics.friction = 0
@@ -15738,8 +16654,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         }
 
         updateTail()
-        updateBallShadow()
+        updateBallShadow(dt: dt)
         updateCamera(immediate: false, dt: dt)
+        respawnCameraSettle = max(0, respawnCameraSettle - dt)
         updateShake(dt: dt)
 
         // Last-line visibility guarantee: during live play Yumak is never
@@ -15751,7 +16668,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             if visualNode.alpha < 0.05 {
                 visualNode.alpha = 1
             }
-            ensureBallVisible()
+            if respawnCameraSettle <= 0 {
+                ensureBallVisible()
+            }
         }
 
         if deadTimer > 0 {
@@ -15990,6 +16909,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         visualNode.xScale = squashX
         visualNode.yScale = squashY
         bodyNode?.zRotation -= body.velocity.dx * dt / ballRadius
+
+        // A gentle forward lean while moving adds direction and weight without
+        // touching physics or the readable face of the classic yarn glyph.
+        let leanTarget = max(-0.085, min(0.085, -body.velocity.dx / maxSpeed * 0.075))
+        visualNode.zRotation += (leanTarget - visualNode.zRotation) * min(1, dt * 10)
 
         previousBallVelocityY = body.velocity.dy
 
@@ -16336,7 +17260,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         tailInner?.path = path
     }
 
-    private func updateBallShadow() {
+    private func updateBallShadow(dt: CGFloat) {
         guard let shadow = ballShadow, ballNode != nil else { return }
         guard deadTimer <= 0, !didFail, !didComplete, !goalCaptureActive else {
             shadow.alpha = 0
@@ -16365,11 +17289,27 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         }
 
         let height = max(0, ballNode.position.y - ballRadius - hit.y)
-        let scale = max(0.45, 1 - height / 240)
-        shadow.position = CGPoint(x: hit.x, y: hit.y + 3)
-        shadow.xScale = scale
-        shadow.yScale = max(0.5, scale * 0.9)
-        shadow.alpha = max(0.05, 0.22 * scale)
+        let targetScale = max(0.45, 1 - height / 240)
+        let velocityX = ballNode.physicsBody?.velocity.dx ?? 0
+        let stretch = 1 + min(0.16, abs(velocityX) / maxSpeed * 0.10)
+        let targetX = hit.x
+        let targetY = hit.y + 3
+        let targetAlpha = max(0.05, 0.22 * targetScale)
+
+        if shadow.alpha < 0.03 {
+            shadow.position = CGPoint(x: targetX, y: targetY)
+            shadow.xScale = targetScale * stretch
+            shadow.yScale = max(0.5, targetScale * 0.9)
+            shadow.alpha = targetAlpha
+            return
+        }
+
+        let blend = min(1, dt * 15)
+        shadow.position.x += (targetX - shadow.position.x) * blend
+        shadow.position.y += (targetY - shadow.position.y) * blend
+        shadow.xScale += (targetScale * stretch - shadow.xScale) * blend
+        shadow.yScale += (max(0.5, targetScale * 0.9) - shadow.yScale) * blend
+        shadow.alpha += (targetAlpha - shadow.alpha) * blend
     }
 
     /// Fixed vertical framing for the whole game. On phones the camera zooms
@@ -16398,8 +17338,14 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             rushing ? 72 : 55,
             max(rushing ? -60 : -45, velocityX * (rushing ? 0.16 : 0.12))
         )
+        if immediate {
+            cameraLookAheadSmoothed = lookAhead
+        } else {
+            let lookBlend = CGFloat(1 - exp(-6.5 * Double(dt)))
+            cameraLookAheadSmoothed += (lookAhead - cameraLookAheadSmoothed) * lookBlend
+        }
 
-        var targetX = ballNode.position.x + lookAhead
+        var targetX = ballNode.position.x + cameraLookAheadSmoothed
         // Near the basket, bias the camera forward so the finish reads before
         // Yumak physically reaches it.
         if let finish = finishCenter {
@@ -16424,8 +17370,14 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let baseY = gameplayCameraCenterY(zoom: zoom)
         let velocityY = ballNode.physicsBody?.velocity.dy ?? 0
         let verticalLead = max(0, min(60, velocityY * 0.10))
+        if immediate {
+            cameraVerticalLeadSmoothed = verticalLead
+        } else {
+            let leadBlend = CGFloat(1 - exp(-8.0 * Double(dt)))
+            cameraVerticalLeadSmoothed += (verticalLead - cameraVerticalLeadSmoothed) * leadBlend
+        }
         let headroom: CGFloat = 72
-        let neededY = ballNode.position.y + verticalLead + headroom - visibleHeight / 2
+        let neededY = ballNode.position.y + cameraVerticalLeadSmoothed + headroom - visibleHeight / 2
         let targetY = max(baseY, neededY)
 
         if abs(cameraNode.xScale - zoom) > 0.001 || abs(cameraNode.yScale - zoom) > 0.001 {
@@ -16434,15 +17386,27 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         if immediate {
             cameraNode.position = CGPoint(x: targetX, y: targetY)
         } else {
-            let xBlend = CGFloat(1 - exp(-7.2 * Double(dt)))
+            let settling = respawnCameraSettle > 0
+            let xRate: Double = settling ? 17.0 : 7.2
+            let xBlend = CGFloat(1 - exp(-xRate * Double(dt)))
             cameraNode.position.x += (targetX - cameraNode.position.x) * xBlend
             let rising = targetY > cameraNode.position.y
-            let yBlend = CGFloat(1 - exp(-(rising ? 14.0 : 5.5) * Double(dt)))
+            let yRate: Double = settling ? 16.0 : (rising ? 13.0 : 5.2)
+            let yBlend = CGFloat(1 - exp(-yRate * Double(dt)))
             cameraNode.position.y += (targetY - cameraNode.position.y) * yBlend
         }
 
-        farParallax?.position.x = cameraNode.position.x * 0.78
-        midParallax?.position.x = cameraNode.position.x * 0.45
+        // Slightly slower vertical drift than horizontal scroll gives the
+        // backdrop layers a quiet sense of depth as the camera lifts for jumps.
+        let verticalOffset = cameraNode.position.y - baseY
+        farParallax?.position = CGPoint(
+            x: cameraNode.position.x * 0.78,
+            y: verticalOffset * 0.12
+        )
+        midParallax?.position = CGPoint(
+            x: cameraNode.position.x * 0.45,
+            y: verticalOffset * 0.06
+        )
         // The HUD lives at scene level and cancels the camera's inverse scale
         // and translation: scaling by `zoom` keeps every label and control at
         // its exact screen size, and its centered local coordinates stay valid
@@ -16454,6 +17418,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func updateShake(dt: CGFloat) {
+        if UIAccessibility.isReduceMotionEnabled {
+            screenShake = 0
+            worldLayer.position = .zero
+            return
+        }
         screenShake = max(0, screenShake - dt * 26)
         guard screenShake > 0.05 else {
             worldLayer.position = .zero
@@ -18017,7 +18986,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         maxCombo = max(maxCombo, comboCount)
         updateHUD()
         lightHaptic(0.65)
-        YumakAudio.shared.play("collect")
+        YumakAudio.shared.play(comboCount >= 3 ? "collectHigh" : "collect")
 
         if comboCount >= 2 {
             let combo = SKLabelNode(fontNamed: "AvenirNext-Heavy")
@@ -18083,7 +19052,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 .scale(to: 1.0, duration: 0.16)
             ]))
             mediumHaptic(0.85)
-            YumakAudio.shared.play("spring")
+            YumakAudio.shared.play("rush")
             spawnBurst(
                 at: ballNode.position,
                 colors: [YumakInk.gold, YumakInk.paleMint, YumakInk.lavender],
@@ -18112,7 +19081,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         foundButton = true
         onSecretFound?(levelIndex)
         lightHaptic(0.9)
-        YumakAudio.shared.play("collect")
+        YumakAudio.shared.play("secret")
         spawnBurst(
             at: node.position,
             colors: [YumakInk.gold, YumakInk.paper, YumakInk.mint, YumakInk.lavender],
@@ -18162,10 +19131,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         }
         lightHaptic(0.7)
         YumakAudio.shared.play("spring")
-        spawnDust(
-            at: CGPoint(x: ballNode.position.x, y: ballNode.position.y - ballRadius),
-            count: 6
-        )
+        let springPoint = CGPoint(x: ballNode.position.x, y: ballNode.position.y - ballRadius)
+        spawnDust(at: springPoint, count: 6)
+        spawnLandingRing(at: springPoint, impact: 300)
     }
 
     private func hitEnemy(_ node: SKNode?) {
@@ -18283,6 +19251,12 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let healed = lives < 3
         if healed {
             lives = min(3, lives + 1)
+            if lives > 0, lives <= heartDots.count {
+                heartDots[lives - 1].run(.sequence([
+                    .scale(to: 1.38, duration: 0.12),
+                    .scale(to: 1.0, duration: 0.20)
+                ]))
+            }
         }
         hasCheckpoint = true
         respawnPoint = CGPoint(x: node.position.x + 14, y: node.position.y + ballRadius + 8)
@@ -18342,7 +19316,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         }
 
         lightHaptic(0.6)
-        YumakAudio.shared.play("click")
+        YumakAudio.shared.play("checkpoint")
         spawnBurst(
             at: CGPoint(x: node.position.x, y: node.position.y + 50),
             colors: [chapter.accent, YumakInk.gold],
@@ -18388,6 +19362,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let goalY = goalNode?.position.y
             ?? ((finishCenter?.y ?? ballNode?.position.y ?? 0) - 44)
         let target = CGPoint(x: finishCenter?.x ?? ballNode?.position.x ?? 0, y: goalY + 58)
+        spawnCelebrationRings(at: CGPoint(x: target.x, y: target.y + 6))
         let move = SKAction.move(to: target, duration: 0.38)
         move.timingMode = .easeInEaseOut
         let shrink = SKAction.scale(to: 0.48, duration: 0.38)
@@ -18683,14 +19658,31 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         visualNode.removeAllActions()
         visualNode.alpha = 1
         visualNode.setScale(1)
+        visualNode.zRotation = 0
         visualNode.run(.sequence([
             .scale(to: 1.14, duration: 0.10),
             .scale(to: 1.0, duration: 0.18)
         ]))
+        if let art = visualNode.childNode(withName: "player-art") {
+            art.removeAllActions()
+            art.alpha = 0.25
+            art.setScale(0.98)
+            art.run(.group([
+                .fadeIn(withDuration: 0.18),
+                .sequence([
+                    .scale(to: 1.24, duration: 0.14),
+                    .scale(to: 1.16, duration: 0.14)
+                ])
+            ]))
+        }
         resetChaseAfterRespawn()
-        updateCamera(immediate: true)
+        // Glide the camera to the respawn point instead of snapping across the
+        // level; ensureBallVisible waits until the short settle finishes.
+        respawnCameraSettle = 0.34
         lightHaptic(0.5)
         YumakAudio.shared.play("knit")
+        let landingPoint = CGPoint(x: respawnPoint.x, y: respawnPoint.y - ballRadius)
+        spawnLandingRing(at: landingPoint, impact: 260)
         spawnBurst(
             at: respawnPoint,
             colors: [YumakInk.gold, YumakInk.paper, chapter.accent],
@@ -19373,6 +20365,33 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         worldLayer.addChild(ring)
     }
 
+    private func spawnCelebrationRings(at point: CGPoint) {
+        let colors = [YumakInk.gold, YumakInk.lavender, YumakInk.mint]
+        for (index, color) in colors.enumerated() {
+            let ring = SKShapeNode(circleOfRadius: 28 + CGFloat(index) * 10)
+            ring.position = point
+            ring.fillColor = .clear
+            ring.strokeColor = color.withAlphaComponent(0.58)
+            ring.lineWidth = 2.4
+            ring.zPosition = 60
+            ring.alpha = 0
+            ring.setScale(0.55)
+            ring.run(.sequence([
+                .wait(forDuration: 0.06 * Double(index)),
+                .group([
+                    .fadeAlpha(to: 0.78, duration: 0.12),
+                    .scale(to: 1.16, duration: 0.38)
+                ]),
+                .group([
+                    .scale(to: 1.55, duration: 0.30),
+                    .fadeOut(withDuration: 0.30)
+                ]),
+                .removeFromParent()
+            ]))
+            worldLayer.addChild(ring)
+        }
+    }
+
     // MARK: Backdrops
 
     private func addDust() {
@@ -19597,6 +20616,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         mood.zPosition = -198.4
         worldLayer.addChild(mood)
 
+        addChapterLighting()
         addModernHorizon()
         addEditorialBackdrop(variant: visualLevelIndex % 6)
         addWovenBackdropTexture()
@@ -19685,11 +20705,62 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         glowB.zPosition = -198
         worldLayer.addChild(glowB)
 
+        if !UIAccessibility.isReduceMotionEnabled {
+            glowA.run(.repeatForever(.sequence([
+                .group([
+                    .fadeAlpha(to: 0.58, duration: 6.5),
+                    .scale(to: 1.06, duration: 6.5)
+                ]),
+                .group([
+                    .fadeAlpha(to: 1.0, duration: 6.5),
+                    .scale(to: 1.0, duration: 6.5)
+                ])
+            ])))
+            glowB.run(.repeatForever(.sequence([
+                .wait(forDuration: 0.8),
+                .group([
+                    .fadeAlpha(to: 0.48, duration: 7.4),
+                    .scale(to: 1.08, duration: 7.4)
+                ]),
+                .group([
+                    .fadeAlpha(to: 1.0, duration: 7.4),
+                    .scale(to: 1.0, duration: 7.4)
+                ])
+            ])))
+        }
+
         addParallaxBackdrop(variant: variant)
 
         if dreamModifier != nil {
             addDreamAtmosphere()
         }
+    }
+
+    /// Chapter-specific key light and low shadow bands. Each world gets its own
+    /// light-to-shadow temperature so the atelier, garden, factory, machine and
+    /// basket read differently even before their props come in.
+    private func addChapterLighting() {
+        let extendedWidth = worldWidth + backdropLeftOverscan
+        let extendedCenterX = (worldWidth - backdropLeftOverscan) / 2
+        let h = worldHeight
+        let darkWorld = chapter == .giantMachine
+        let topLight = SKSpriteNode(texture: verticalGradientTexture(
+            top: chapter.keyLight.withAlphaComponent(darkWorld ? 0.15 : 0.19),
+            bottom: chapter.keyLight.withAlphaComponent(0)
+        ))
+        topLight.size = CGSize(width: extendedWidth, height: h * 0.62)
+        topLight.position = CGPoint(x: extendedCenterX, y: h * 0.69)
+        topLight.zPosition = -197.9
+        worldLayer.addChild(topLight)
+
+        let shade = SKSpriteNode(texture: verticalGradientTexture(
+            top: chapter.shadowTint.withAlphaComponent(0),
+            bottom: chapter.shadowTint.withAlphaComponent(darkWorld ? 0.30 : 0.14)
+        ))
+        shade.size = CGSize(width: extendedWidth, height: h * 0.42)
+        shade.position = CGPoint(x: extendedCenterX, y: h * 0.21)
+        shade.zPosition = -197.8
+        worldLayer.addChild(shade)
     }
 
     private func fadeBandTexture(center: UIColor, edge: UIColor) -> SKTexture {
@@ -20148,7 +21219,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         let tints = [YumakInk.gold, YumakInk.lavender, YumakInk.mint, YumakInk.paper]
         for index in 0..<10 {
-            let spark = SKShapeNode(path: starPath(radius: CGFloat(2.6 + index % 3)))
+            let spark = SKShapeNode(path: starPath(radius: CGFloat(2.6) + CGFloat(index % 3)))
             spark.position = CGPoint(
                 x: 120 + CGFloat((index * 67) % 520),
                 y: 360 + CGFloat((index * 43) % 190)
@@ -20654,6 +21725,13 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             node.addChild(hole)
         }
         worldLayer.addChild(node)
+        if !UIAccessibility.isReduceMotionEnabled {
+            let bob = 3.2 + Double(abs(Int(radius)) % 3) * 0.45
+            node.run(.repeatForever(.sequence([
+                .rotate(toAngle: 0.06, duration: bob),
+                .rotate(toAngle: -0.06, duration: bob)
+            ])))
+        }
     }
 
     private func addGearProp(at point: CGPoint, radius: CGFloat) {
@@ -20686,6 +21764,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             node.addChild(tooth)
         }
         worldLayer.addChild(node)
+        if !UIAccessibility.isReduceMotionEnabled {
+            let turn = 26.0 + Double(abs(Int(radius)) % 5) * 4.0
+            node.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: turn)))
+        }
     }
 
     private func addBalloonProp(at point: CGPoint, radius: CGFloat) {
@@ -20738,6 +21820,19 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         }
 
         worldLayer.addChild(node)
+        if !UIAccessibility.isReduceMotionEnabled {
+            let bob = 3.0 + Double(abs(Int(radius)) % 4) * 0.5
+            node.run(.repeatForever(.sequence([
+                .group([
+                    .moveBy(x: 5, y: 8, duration: bob),
+                    .rotate(byAngle: 0.035, duration: bob)
+                ]),
+                .group([
+                    .moveBy(x: -5, y: -8, duration: bob),
+                    .rotate(byAngle: -0.035, duration: bob)
+                ])
+            ])))
+        }
     }
 
     private func addParallaxBackdrop(variant: Int) {
@@ -20779,6 +21874,13 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             arch.fillColor = chapter.groundTop.withAlphaComponent(0.07)
             arch.strokeColor = .clear
             mid.addChild(arch)
+            if !UIAccessibility.isReduceMotionEnabled {
+                let sway = 5.0 + Double(index) * 1.1
+                arch.run(.repeatForever(.sequence([
+                    .moveBy(x: 0, y: 7, duration: sway),
+                    .moveBy(x: 0, y: -7, duration: sway)
+                ])))
+            }
         }
     }
 
@@ -20895,6 +21997,12 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         node.addChild(threadEnd)
 
         worldLayer.addChild(node)
+        if !UIAccessibility.isReduceMotionEnabled {
+            node.run(.repeatForever(.sequence([
+                .rotate(toAngle: 0.035, duration: 3.6),
+                .rotate(toAngle: -0.035, duration: 3.6)
+            ])))
+        }
     }
 
     private func addEmbroideryHoop(at point: CGPoint) {
@@ -21149,6 +22257,12 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         }
 
         worldLayer.addChild(node)
+        if !UIAccessibility.isReduceMotionEnabled {
+            node.run(.repeatForever(.sequence([
+                .rotate(toAngle: 0.028, duration: 4.2),
+                .rotate(toAngle: -0.028, duration: 4.2)
+            ])))
+        }
     }
 
 
@@ -22015,18 +23129,37 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func addLightShafts() {
-        let colors = [YumakInk.paper, levelTint, chapter.accent]
+        let colors = [chapter.keyLight, levelTint, chapter.accent]
+        let strength: CGFloat
+        let widthScale: CGFloat
+        switch chapter {
+        case .sewingRoom:
+            strength = 0.042
+            widthScale = 1.0
+        case .buttonKingdom:
+            strength = 0.040
+            widthScale = 1.0
+        case .threadFactory:
+            strength = 0.046
+            widthScale = 1.08
+        case .giantMachine:
+            strength = 0.034
+            widthScale = 0.92
+        case .bigBasket:
+            strength = 0.048
+            widthScale = 1.15
+        }
         for index in 0..<3 {
             let x = worldWidth * (0.16 + CGFloat(index) * 0.29)
             let path = CGMutablePath()
-            path.move(to: CGPoint(x: x - 62, y: 116))
-            path.addLine(to: CGPoint(x: x + 52, y: 116))
-            path.addLine(to: CGPoint(x: x + 218, y: 520))
-            path.addLine(to: CGPoint(x: x + 78, y: 520))
+            path.move(to: CGPoint(x: x - 62 * widthScale, y: 116))
+            path.addLine(to: CGPoint(x: x + 52 * widthScale, y: 116))
+            path.addLine(to: CGPoint(x: x + 218 * widthScale, y: 520))
+            path.addLine(to: CGPoint(x: x + 78 * widthScale, y: 520))
             path.closeSubpath()
 
             let shaft = SKShapeNode(path: path)
-            shaft.fillColor = colors[index % colors.count].withAlphaComponent(0.035)
+            shaft.fillColor = colors[index % colors.count].withAlphaComponent(strength)
             shaft.strokeColor = .clear
             shaft.zPosition = -197
             worldLayer.addChild(shaft)
