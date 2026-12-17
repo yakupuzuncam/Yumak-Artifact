@@ -21,10 +21,10 @@ private enum YumakPalette {
     static let scarfDeep = Color(red: 0.30, green: 0.16, blue: 0.48)
     static let wood = Color(red: 0.55, green: 0.35, blue: 0.22)
     static let woodDark = Color(red: 0.28, green: 0.18, blue: 0.12)
-    static let danger = Color(red: 0.88, green: 0.14, blue: 0.12)
-    static let dangerDeep = Color(red: 0.40, green: 0.04, blue: 0.07)
-    static let dangerHot = Color(red: 1.00, green: 0.50, blue: 0.14)
-    static let dangerLight = Color(red: 1.00, green: 0.78, blue: 0.68)
+    static let danger = Color(red: 0.96, green: 0.42, blue: 0.24)
+    static let dangerDeep = Color(red: 0.55, green: 0.22, blue: 0.14)
+    static let dangerHot = Color(red: 1.00, green: 0.68, blue: 0.28)
+    static let dangerLight = Color(red: 1.00, green: 0.86, blue: 0.72)
 }
 
 private enum YumakInk {
@@ -42,13 +42,13 @@ private enum YumakInk {
     static let wood = UIColor(red: 0.55, green: 0.35, blue: 0.22, alpha: 1)
     static let woodDark = UIColor(red: 0.28, green: 0.18, blue: 0.12, alpha: 1)
     static let white = UIColor(red: 0.99, green: 1.00, blue: 0.97, alpha: 1)
-    // Shared danger palette for enemies and hazards. Saturated crimson and hot
-    // orange stay unmistakably different from every pastel Yumak skin and from
-    // the gold/mint yarn pickups.
-    static let danger = UIColor(red: 0.88, green: 0.14, blue: 0.12, alpha: 1)
-    static let dangerDeep = UIColor(red: 0.40, green: 0.04, blue: 0.07, alpha: 1)
-    static let dangerHot = UIColor(red: 1.00, green: 0.50, blue: 0.14, alpha: 1)
-    static let dangerLight = UIColor(red: 1.00, green: 0.78, blue: 0.68, alpha: 1)
+    // Shared warm coral/amber danger palette for enemies and hazards. It stays
+    // clearly different from every pastel Yumak skin and from the gold/mint
+    // yarn pickups without using harsh or frightening blood-red tones.
+    static let danger = UIColor(red: 0.96, green: 0.42, blue: 0.24, alpha: 1)
+    static let dangerDeep = UIColor(red: 0.55, green: 0.22, blue: 0.14, alpha: 1)
+    static let dangerHot = UIColor(red: 1.00, green: 0.68, blue: 0.28, alpha: 1)
+    static let dangerLight = UIColor(red: 1.00, green: 0.86, blue: 0.72, alpha: 1)
 }
 
 private enum YumakVersion {
@@ -4463,14 +4463,19 @@ struct YumakRootView: View {
     @AppStorage("yumak.dailyLevelDay") private var dailyLevelDay = -1
     @AppStorage("yumak.dailyLevelIndex") private var dailyLevelIndex = 0
     @AppStorage("yumak.dailyBestScore") private var dailyBestScore = 0
+    @AppStorage("yumak.dailyBestDay") private var dailyBestDay = -1
     @AppStorage("yumak.dailyStageVersion") private var dailyStageVersion = 0
     @State private var page: YumakPage = .home
     @State private var currentLevel = 0
     @State private var currentDailyStage = 0
+    @State private var dailyRunDay = 0
+    @State private var dailyRunGoal: YumakDailyGoal = .allYarn
+    @State private var lastDailyGoal: YumakDailyGoal = .allYarn
     @State private var extraMode: YumakExtraMode? = nil
     @State private var lastExtraMode: YumakExtraMode? = nil
     @State private var lastExtraLevel = 0
     @State private var lastExtraSuccess = false
+    @State private var dayTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
     @State private var lastResult: YumakRunResult? = nil
     @State private var lastWasNew = true
     @State private var lastScore = 0
@@ -4565,6 +4570,12 @@ struct YumakRootView: View {
             dailyStageVersion = 2
             dailyLevelDay = -1
             dailyLastDay = -1
+            dailyBestDay = -1
+            dailyBestScore = 0
+        }
+        if dailyBestDay != todayNumber {
+            dailyBestDay = todayNumber
+            dailyBestScore = 0
         }
         if dailyLevelDay == todayNumber, storedDailyIndexIsValid() { return }
         dailyLevelIndex = abs(todayNumber) % dailyStageCount
@@ -4658,17 +4669,20 @@ struct YumakRootView: View {
                                 lastExtraMode = completingExtra
                                 lastExtraLevel = result.level
                                 if isDailyRun {
+                                    let runDay = dailyRunDay
+                                    let runGoal = dailyRunGoal
+                                    lastDailyGoal = runGoal
                                     dailyLevelIndex = max(0, min(currentDailyStage, dailyStageCount - 1))
-                                    dailyLevelDay = todayNumber
+                                    dailyLevelDay = runDay
                                     lastDailyAttempted = true
-                                    lastDailySuccess = dailyGoal.challenge == .allYarn
+                                    lastDailySuccess = runGoal.challenge == .allYarn
                                         ? result.yarn >= result.yarnTotal
                                         : result.falls == 0
                                     lastExtraSuccess = false
                                     lastWasNew = false
-                                    if lastDailySuccess, dailyLastDay != todayNumber {
-                                        dailyStreak = dailyLastDay == todayNumber - 1 ? dailyStreak + 1 : 1
-                                        dailyLastDay = todayNumber
+                                    if lastDailySuccess, dailyLastDay != runDay {
+                                        dailyStreak = dailyLastDay == runDay - 1 ? dailyStreak + 1 : 1
+                                        dailyLastDay = runDay
                                     }
                                 } else if let extra = completingExtra {
                                     lastDailyAttempted = false
@@ -4686,6 +4700,11 @@ struct YumakRootView: View {
                                 let points = runScore(result)
                                 lastScore = points
                                 if isDailyRun {
+                                    let runDay = dailyRunDay
+                                    if dailyBestDay != runDay {
+                                        dailyBestDay = runDay
+                                        dailyBestScore = 0
+                                    }
                                     lastScoreWasRecord = points > dailyBestScore
                                     if lastScoreWasRecord { dailyBestScore = points }
                                 } else if completingExtra != nil {
@@ -4753,6 +4772,11 @@ struct YumakRootView: View {
         }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
+                prepareDailyLevel()
+            }
+        }
+        .onReceive(dayTimer) { _ in
+            if page == .home {
                 prepareDailyLevel()
             }
         }
@@ -5311,6 +5335,8 @@ struct YumakRootView: View {
         extraMode = daily ? nil : extra
         tutorialRun = tutorial && !daily && extra == nil
         if daily {
+            dailyRunDay = todayNumber
+            dailyRunGoal = dailyGoal
             currentDailyStage = max(0, min(dailyStage ?? dailyIndex, dailyStageCount - 1))
             currentLevel = 0
         } else {
@@ -5581,7 +5607,6 @@ struct YumakRootView: View {
         let corner: CGFloat = compact ? 18 : 22
 
         return Button {
-            guard !done else { return }
             beginGame(level: 0, daily: true, dailyStage: dailyIndex)
         } label: {
             ZStack {
@@ -5645,7 +5670,7 @@ struct YumakRootView: View {
                                 .foregroundColor(YumakPalette.gold)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.68)
-                            Text(dailyStreak > 0 ? "ÖZEL • SERİ \(dailyStreak)" : "ÖZEL BÖLÜM")
+                            Text(done ? "TAMAM • TEKRAR OYNA" : (dailyStreak > 0 ? "ÖZEL • SERİ \(dailyStreak)" : "ÖZEL BÖLÜM"))
                                 .font(.system(size: compact ? 6.2 : 6.8, weight: .heavy, design: .rounded))
                                 .foregroundColor(YumakPalette.paper.opacity(0.86))
                                 .lineLimit(1)
@@ -5671,9 +5696,14 @@ struct YumakRootView: View {
                     Spacer(minLength: 0)
 
                     if done {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: compact ? 17 : 20, weight: .bold))
-                            .foregroundColor(YumakPalette.mint)
+                        ZStack {
+                            Circle().fill(YumakPalette.mint.opacity(0.22))
+                            Image(systemName: "arrow.counterclockwise")
+                                .font(.system(size: compact ? 10 : 11.5, weight: .black))
+                                .foregroundColor(YumakPalette.mint)
+                        }
+                        .frame(width: compact ? 24 : 27, height: compact ? 24 : 27)
+                        .overlay(Circle().stroke(YumakPalette.mint.opacity(0.42), lineWidth: 0.8))
                     } else {
                         ZStack {
                             Circle().fill(
@@ -5708,9 +5738,10 @@ struct YumakRootView: View {
             .shadow(color: Color.black.opacity(0.24), radius: 12, y: 6)
         }
         .buttonStyle(YumakCardButtonStyle())
-        .disabled(done)
         .accessibilityLabel("Günün oyunu özel bölümü: \(level.name)")
-        .accessibilityHint("\(dailyGoal.title), \(dailyDream.title). Yalnızca bugüne özel günlük bölüm.")
+        .accessibilityHint(done
+            ? "Bugün tamamlandı. Tekrar oynamak için dokun."
+            : "\(dailyGoal.title), \(dailyDream.title). Yalnızca bugüne özel günlük bölüm.")
     }
 
     private func homeDock() -> some View {
@@ -5813,7 +5844,6 @@ struct YumakRootView: View {
         let done = dailyDone
 
         return Button {
-            guard !done else { return }
             beginGame(level: 0, daily: true, dailyStage: dailyIndex)
         } label: {
             HStack(spacing: 8) {
@@ -5864,7 +5894,6 @@ struct YumakRootView: View {
             )
         }
         .buttonStyle(.plain)
-        .disabled(done)
     }
 
     private func brandLockup(markSize: CGFloat) -> some View {
@@ -6524,8 +6553,8 @@ struct YumakRootView: View {
                         guideCard(
                             kind: .stomp,
                             number: "03",
-                            title: "Kırmızı kelebeği ez",
-                            text: "Kırmızı-turuncu dikenli kelebekler yerde gezinir; çarparsan yanarsın. Üstüne inince sargı çözülür, kelebek özgür kalır.",
+                            title: "Kelebeğin üstüne zıpla",
+                            text: "Turuncu-mercan kelebekler yerde gezinir; çarparsan canın azalır. Üstüne inince sargı çözülür, kelebek özgür kalır.",
                             height: cardHeight,
                             compact: compact
                         )
@@ -6782,6 +6811,15 @@ struct YumakRootView: View {
                 maximum: max(1, stageBonus)
             ))
         }
+        if result.foundButton, lastDailyAttempted || lastExtraMode != nil {
+            parts.append(YumakScorePart(
+                id: "secret",
+                title: "Gizli ip",
+                symbol: "sparkles",
+                points: 100,
+                maximum: 100
+            ))
+        }
 
         return parts
     }
@@ -6866,7 +6904,7 @@ struct YumakRootView: View {
         } else if dailyResult {
             tip = lastDailySuccess
                 ? "Günün hedefi tamamlandı; yarın yeni bir özel bölüm geliyor."
-                : "Günün hedefi: \(dailyGoal.title) • yarın yeni bir özel bölüm."
+                : "Günün hedefi: \(lastDailyGoal.title) • yarın yeni bir özel bölüm."
         } else if runStars >= 3 {
             tip = "Tüm yünü topladın ve hiç düşmedin."
         } else if allYarn {
@@ -6960,7 +6998,7 @@ struct YumakRootView: View {
                                 .font(.system(size: tight ? 9 : 10.5, weight: .bold))
                             Text(lastDailySuccess
                                  ? "Günün oyunu tamam • seri \(dailyStreak)"
-                                 : "Günün hedefi: \(dailyGoal.title)")
+                                 : "Günün hedefi: \(lastDailyGoal.title)")
                                 .font(.system(size: tight ? 9.5 : 10.5, weight: .bold, design: .rounded))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.78)
@@ -7070,7 +7108,7 @@ struct YumakRootView: View {
                 if lastExtraMode != nil {
                     returnHomeFromCompletion()
                 } else if lastDailyAttempted, !lastDailySuccess {
-                    beginGame(level: 0, daily: true, dailyStage: currentDailyStage)
+                    beginGame(level: 0, daily: true)
                 } else if finalLevel || specialResult {
                     returnHomeFromCompletion()
                 } else {
@@ -7115,7 +7153,7 @@ struct YumakRootView: View {
                     if let extra = lastExtraMode {
                         beginGame(level: lastExtraLevel, extra: extra)
                     } else if lastDailyAttempted {
-                        beginGame(level: 0, daily: true, dailyStage: currentDailyStage)
+                        beginGame(level: 0, daily: true)
                     } else {
                         beginGame(level: level)
                     }
@@ -8206,7 +8244,7 @@ private struct YumakGuideArtView: View {
                 .foregroundColor(YumakPalette.paper.opacity(0.88))
                 .position(x: s * 0.47, y: s * 0.40)
 
-            // Same crimson/orange danger butterfly as the ground hazard in every level.
+            // Same warm coral/amber butterfly as the ground hazard in every level.
             Ellipse()
                 .fill(YumakPalette.danger.opacity(0.96))
                 .frame(width: s * 0.26, height: s * 0.18)
@@ -10521,9 +10559,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             .wait(forDuration: 0.48),
             .run { [weak self] in self?.ensureBallVisible() }
         ]))
-        if let dream = dreamModifier {
-            showToast(isDailyMode ? "Günün Oyunu • \(dream.title)" : "Rüya • \(dream.title)")
-        }
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
@@ -10772,7 +10807,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         spawnPoint = spawn ?? CGPoint(x: 150, y: 140)
         respawnPoint = spawnPoint
-        addMechanicSigns()
         totalYarn = grid.joined().filter { $0 == "o" }.count
 
         addBall(at: spawnPoint)
@@ -10788,11 +10822,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         elapsed = 0
 
         updateCamera(immediate: true)
+        // Only the very first level teaches with small hints. Every other
+        // stage starts clean, without intro cards, signs or hint banners.
         if tutorial {
             startTutorial()
-        } else {
-            showLevelIntro()
-            showHint()
         }
     }
 
@@ -11362,35 +11395,35 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         for index in 0..<3 {
             let x = CGFloat(index - 1) * 15
-            let spikePath = CGMutablePath()
-            spikePath.move(to: CGPoint(x: x - 4.4, y: 4))
-            spikePath.addLine(to: CGPoint(x: x + 4.4, y: 4))
-            spikePath.addLine(to: CGPoint(x: x + 1.5, y: 29))
-            spikePath.addLine(to: CGPoint(x: x, y: 35))
-            spikePath.addLine(to: CGPoint(x: x - 1.5, y: 29))
-            spikePath.closeSubpath()
-            let spike = SKShapeNode(path: spikePath)
+            let spike = SKShapeNode(rectOf: CGSize(width: 8, height: 25), cornerRadius: 4)
+            spike.position = CGPoint(x: x, y: 17)
             spike.fillColor = danger
             spike.strokeColor = deep
-            spike.lineWidth = 1.5
-            spike.lineJoin = .round
+            spike.lineWidth = 1.4
             spike.zPosition = 1
             node.addChild(spike)
 
-            let shine = SKShapeNode(rectOf: CGSize(width: 1.7, height: 21), cornerRadius: 0.85)
-            shine.position = CGPoint(x: x - 0.9, y: 18)
-            shine.fillColor = hot.withAlphaComponent(0.92)
+            let shine = SKShapeNode(rectOf: CGSize(width: 1.8, height: 16), cornerRadius: 0.9)
+            shine.position = CGPoint(x: x - 0.8, y: 18)
+            shine.fillColor = hot.withAlphaComponent(0.86)
             shine.strokeColor = .clear
             shine.zPosition = 1.2
             node.addChild(shine)
 
-            let tip = SKShapeNode(circleOfRadius: 2.4)
-            tip.position = CGPoint(x: x, y: 34)
+            let tip = SKShapeNode(circleOfRadius: 3.6)
+            tip.position = CGPoint(x: x, y: 31)
             tip.fillColor = hot
-            tip.strokeColor = ink.withAlphaComponent(0.55)
-            tip.lineWidth = 0.8
-            tip.zPosition = 1.4
+            tip.strokeColor = deep.withAlphaComponent(0.80)
+            tip.lineWidth = 1.1
+            tip.zPosition = 1.3
             node.addChild(tip)
+
+            let tipDot = SKShapeNode(circleOfRadius: 1.2)
+            tipDot.position = CGPoint(x: x - 0.8, y: 32)
+            tipDot.fillColor = ink.withAlphaComponent(0.42)
+            tipDot.strokeColor = .clear
+            tipDot.zPosition = 1.4
+            node.addChild(tipDot)
         }
 
         let body = SKPhysicsBody(rectangleOf: CGSize(width: 38, height: 26), center: CGPoint(x: 0, y: 17))
@@ -11864,41 +11897,42 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let paper = YumakInk.paper
 
         if wrapped {
-            // Dangerous garden butterfly: saturated crimson/orange wings, sharp
-            // silhouettes, dark outline and warning chevrons. Deliberately far
-            // from every pastel Yumak colour and from the gold/mint yarn pickups.
+            // Soft coral-and-amber garden butterfly: rounded friendly wings,
+            // warm outline and gentle warning dots. Clearly different from
+            // every pastel Yumak colour and from the yarn pickups, without
+            // scary spikes or angry faces.
             let danger = YumakInk.danger
             let hot = YumakInk.dangerHot
             let deep = YumakInk.dangerDeep
             let light = YumakInk.dangerLight
 
-            let glow = SKShapeNode(ellipseOf: CGSize(width: 78, height: 60))
+            let glow = SKShapeNode(ellipseOf: CGSize(width: 74, height: 58))
             glow.position = CGPoint(x: 0, y: 2)
-            glow.fillColor = danger.withAlphaComponent(0.16)
-            glow.strokeColor = hot.withAlphaComponent(0.34)
+            glow.fillColor = danger.withAlphaComponent(0.13)
+            glow.strokeColor = hot.withAlphaComponent(0.28)
             glow.lineWidth = 1.2
             glow.zPosition = -5
             node.addChild(glow)
             glow.run(.repeatForever(.sequence([
-                .group([.fadeAlpha(to: 0.42, duration: 1.1), .scale(to: 1.06, duration: 1.1)]),
-                .group([.fadeAlpha(to: 1.0, duration: 1.1), .scale(to: 0.96, duration: 1.1)])
+                .group([.fadeAlpha(to: 0.45, duration: 1.3), .scale(to: 1.05, duration: 1.3)]),
+                .group([.fadeAlpha(to: 1.0, duration: 1.3), .scale(to: 0.97, duration: 1.3)])
             ])))
 
             let threadPath = CGMutablePath()
             threadPath.move(to: CGPoint(x: 10, y: -18))
             threadPath.addQuadCurve(
-                to: CGPoint(x: 20, y: -37),
-                control: CGPoint(x: 26, y: -25)
+                to: CGPoint(x: 19, y: -35),
+                control: CGPoint(x: 25, y: -25)
             )
             let looseThread = SKShapeNode(path: threadPath)
-            looseThread.strokeColor = hot.withAlphaComponent(0.88)
+            looseThread.strokeColor = hot.withAlphaComponent(0.82)
             looseThread.lineWidth = 2.0
             looseThread.lineCap = .round
             looseThread.fillColor = .clear
             looseThread.zPosition = -1
             looseThread.run(.repeatForever(.sequence([
-                .rotate(byAngle: 0.10, duration: 1.4),
-                .rotate(byAngle: -0.10, duration: 1.4)
+                .rotate(byAngle: 0.10, duration: 1.5),
+                .rotate(byAngle: -0.10, duration: 1.5)
             ])))
             node.addChild(looseThread)
 
@@ -11906,157 +11940,132 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             bodyNode.name = "enemy-body"
             node.addChild(bodyNode)
             bodyNode.run(.repeatForever(.sequence([
-                .rotate(toAngle: 0.055, duration: 1.0),
-                .rotate(toAngle: -0.055, duration: 1.0)
+                .rotate(toAngle: 0.05, duration: 1.05),
+                .rotate(toAngle: -0.05, duration: 1.05)
             ])))
 
-            let shadow = SKShapeNode(ellipseOf: CGSize(width: 46, height: 10))
-            shadow.position = CGPoint(x: 0, y: -27)
-            shadow.fillColor = ink.withAlphaComponent(0.20)
+            let shadow = SKShapeNode(ellipseOf: CGSize(width: 44, height: 9))
+            shadow.position = CGPoint(x: 0, y: -26)
+            shadow.fillColor = ink.withAlphaComponent(0.14)
             shadow.strokeColor = .clear
             shadow.zPosition = -3
             bodyNode.addChild(shadow)
 
             for side: CGFloat in [-1, 1] {
-                let upperPath = CGMutablePath()
-                upperPath.move(to: CGPoint(x: side * 3, y: 9))
-                upperPath.addLine(to: CGPoint(x: side * 16, y: 29))
-                upperPath.addLine(to: CGPoint(x: side * 32, y: 21))
-                upperPath.addLine(to: CGPoint(x: side * 29, y: 7))
-                upperPath.addLine(to: CGPoint(x: side * 16, y: 1))
-                upperPath.closeSubpath()
-                let upper = SKShapeNode(path: upperPath)
-                upper.fillColor = danger
-                upper.strokeColor = deep
-                upper.lineWidth = 2.0
-                upper.lineJoin = .round
+                let upper = SKShapeNode(ellipseOf: CGSize(width: 25, height: 30))
+                upper.position = CGPoint(x: side * 14, y: 7)
+                upper.zRotation = side * 0.32
+                upper.fillColor = (side < 0 ? danger : hot).withAlphaComponent(0.94)
+                upper.strokeColor = deep.withAlphaComponent(0.82)
+                upper.lineWidth = 1.6
                 upper.zPosition = -2
                 bodyNode.addChild(upper)
 
                 let upperPatch = SKShapeNode(ellipseOf: CGSize(width: 13, height: 9))
-                upperPatch.position = CGPoint(x: side * 20, y: 14)
-                upperPatch.zRotation = side * 0.42
-                upperPatch.fillColor = hot.withAlphaComponent(0.92)
+                upperPatch.position = CGPoint(x: side * 2, y: 3)
+                upperPatch.zRotation = side * 0.35
+                upperPatch.fillColor = (side < 0 ? light : dangerLight).withAlphaComponent(0.60)
                 upperPatch.strokeColor = .clear
-                upperPatch.zPosition = -1.7
+                upperPatch.zPosition = 0.2
                 upper.addChild(upperPatch)
 
-                let chevron = CGMutablePath()
-                chevron.move(to: CGPoint(x: side * 13, y: 17))
-                chevron.addLine(to: CGPoint(x: side * 19, y: 21))
-                chevron.addLine(to: CGPoint(x: side * 14, y: 25))
-                let mark = SKShapeNode(path: chevron)
-                mark.strokeColor = paper.withAlphaComponent(0.94)
-                mark.lineWidth = 2.0
-                mark.lineCap = .round
-                mark.lineJoin = .round
-                mark.fillColor = .clear
-                mark.zPosition = 0.3
-                upper.addChild(mark)
+                for dotIndex in 0..<2 {
+                    let dot = SKShapeNode(circleOfRadius: dotIndex == 0 ? 2.5 : 1.8)
+                    dot.position = CGPoint(x: side * 4, y: -4 + CGFloat(dotIndex) * 7)
+                    dot.fillColor = paper.withAlphaComponent(dotIndex == 0 ? 0.82 : 0.62)
+                    dot.strokeColor = .clear
+                    dot.zPosition = 0.3
+                    upper.addChild(dot)
+                }
 
-                let lowerPath = CGMutablePath()
-                lowerPath.move(to: CGPoint(x: side * 3, y: -2))
-                lowerPath.addLine(to: CGPoint(x: side * 23, y: -5))
-                lowerPath.addLine(to: CGPoint(x: side * 27, y: -18))
-                lowerPath.addLine(to: CGPoint(x: side * 13, y: -23))
-                lowerPath.addLine(to: CGPoint(x: side * 4, y: -13))
-                lowerPath.closeSubpath()
-                let lower = SKShapeNode(path: lowerPath)
-                lower.fillColor = deep
-                lower.strokeColor = hot
-                lower.lineWidth = 1.6
-                lower.lineJoin = .round
+                let lower = SKShapeNode(ellipseOf: CGSize(width: 17, height: 19))
+                lower.position = CGPoint(x: side * 11, y: -8)
+                lower.zRotation = side * 0.50
+                lower.fillColor = (side < 0 ? hot : danger).withAlphaComponent(0.86)
+                lower.strokeColor = deep.withAlphaComponent(0.72)
+                lower.lineWidth = 1.3
                 lower.zPosition = -2.1
                 bodyNode.addChild(lower)
 
-                let lowerGlow = SKShapeNode(ellipseOf: CGSize(width: 10, height: 6))
-                lowerGlow.position = CGPoint(x: side * 15, y: -13)
-                lowerGlow.zRotation = side * 0.5
-                lowerGlow.fillColor = hot.withAlphaComponent(0.74)
-                lowerGlow.strokeColor = .clear
-                lowerGlow.zPosition = 0.2
-                lower.addChild(lowerGlow)
+                let lowerDot = SKShapeNode(circleOfRadius: 2.0)
+                lowerDot.position = CGPoint(x: 0, y: -2)
+                lowerDot.fillColor = paper.withAlphaComponent(0.62)
+                lowerDot.strokeColor = .clear
+                lowerDot.zPosition = 0.2
+                lower.addChild(lowerDot)
 
                 upper.run(.repeatForever(.sequence([
-                    .scaleY(to: 0.70, duration: 0.24),
-                    .scaleY(to: 1.0, duration: 0.24)
+                    .scaleY(to: 0.72, duration: 0.27),
+                    .scaleY(to: 1.0, duration: 0.27)
                 ])))
             }
 
-            let body = SKShapeNode(ellipseOf: CGSize(width: 19, height: 31))
-            body.fillColor = ink
-            body.strokeColor = hot.withAlphaComponent(0.72)
-            body.lineWidth = 1.4
+            let body = SKShapeNode(ellipseOf: CGSize(width: 18, height: 30))
+            body.fillColor = deep.withAlphaComponent(0.92)
+            body.strokeColor = hot.withAlphaComponent(0.66)
+            body.lineWidth = 1.2
             body.zPosition = 0.2
             bodyNode.addChild(body)
 
             for offset in [CGFloat(-7), CGFloat(0), CGFloat(7)] {
-                let band = SKShapeNode(rectOf: CGSize(width: 13, height: 2.4), cornerRadius: 1.2)
+                let band = SKShapeNode(rectOf: CGSize(width: 12, height: 2.2), cornerRadius: 1.1)
                 band.position = CGPoint(x: 0, y: offset)
-                band.fillColor = (offset == 0 ? hot : danger).withAlphaComponent(0.86)
+                band.fillColor = (offset == 0 ? hot : light).withAlphaComponent(0.72)
                 band.strokeColor = .clear
                 band.zPosition = 0.35
                 body.addChild(band)
             }
 
-            let head = SKShapeNode(circleOfRadius: 8.4)
+            let head = SKShapeNode(circleOfRadius: 8.2)
             head.position = CGPoint(x: 0, y: 17)
             head.fillColor = danger
-            head.strokeColor = deep
-            head.lineWidth = 1.4
+            head.strokeColor = deep.withAlphaComponent(0.80)
+            head.lineWidth = 1.3
             head.zPosition = 0.5
             bodyNode.addChild(head)
 
             for side: CGFloat in [-1, 1] {
-                let eye = SKShapeNode(circleOfRadius: 2.4)
-                eye.position = CGPoint(x: side * 3.1, y: 17.5)
+                let eye = SKShapeNode(circleOfRadius: 2.3)
+                eye.position = CGPoint(x: side * 3.0, y: 17.5)
                 eye.fillColor = paper
-                eye.strokeColor = deep
-                eye.lineWidth = 0.7
+                eye.strokeColor = deep.withAlphaComponent(0.70)
+                eye.lineWidth = 0.6
                 eye.zPosition = 0.7
                 bodyNode.addChild(eye)
 
-                let pupil = SKShapeNode(circleOfRadius: 1.15)
-                pupil.position = CGPoint(x: side * 3.1 + side * 0.4, y: 17.1)
+                let pupil = SKShapeNode(circleOfRadius: 1.1)
+                pupil.position = CGPoint(x: side * 3.0 + side * 0.3, y: 17.2)
                 pupil.fillColor = ink
                 pupil.strokeColor = .clear
                 pupil.zPosition = 0.8
                 bodyNode.addChild(pupil)
 
-                let browPath = CGMutablePath()
-                browPath.move(to: CGPoint(x: side * 1.1, y: 21.5))
-                browPath.addLine(to: CGPoint(x: side * 5.4, y: 19.9))
-                let brow = SKShapeNode(path: browPath)
-                brow.strokeColor = ink
-                brow.lineWidth = 1.3
-                brow.lineCap = .round
-                brow.fillColor = .clear
-                brow.zPosition = 0.9
-                bodyNode.addChild(brow)
+                let shine = SKShapeNode(circleOfRadius: 0.42)
+                shine.position = CGPoint(x: side * 3.0 - 0.2, y: 17.7)
+                shine.fillColor = paper.withAlphaComponent(0.95)
+                shine.strokeColor = .clear
+                shine.zPosition = 0.9
+                bodyNode.addChild(shine)
 
                 let antennaPath = CGMutablePath()
-                antennaPath.move(to: CGPoint(x: side * 3.4, y: 23.5))
+                antennaPath.move(to: CGPoint(x: side * 3.2, y: 23))
                 antennaPath.addQuadCurve(
-                    to: CGPoint(x: side * 11, y: 34),
-                    control: CGPoint(x: side * 11, y: 27)
+                    to: CGPoint(x: side * 10, y: 33),
+                    control: CGPoint(x: side * 10, y: 26)
                 )
                 let antenna = SKShapeNode(path: antennaPath)
                 antenna.strokeColor = hot
-                antenna.lineWidth = 1.5
+                antenna.lineWidth = 1.3
                 antenna.lineCap = .round
                 antenna.fillColor = .clear
                 antenna.zPosition = 1
                 bodyNode.addChild(antenna)
 
-                let tipPath = CGMutablePath()
-                tipPath.move(to: CGPoint(x: side * 11, y: 37))
-                tipPath.addLine(to: CGPoint(x: side * 8.4, y: 32.4))
-                tipPath.addLine(to: CGPoint(x: side * 13.6, y: 32.4))
-                tipPath.closeSubpath()
-                let tip = SKShapeNode(path: tipPath)
-                tip.fillColor = hot
-                tip.strokeColor = deep
-                tip.lineWidth = 0.8
+                let tip = SKShapeNode(circleOfRadius: 2.0)
+                tip.position = CGPoint(x: side * 10, y: 33)
+                tip.fillColor = light
+                tip.strokeColor = deep.withAlphaComponent(0.55)
+                tip.lineWidth = 0.6
                 tip.zPosition = 1.1
                 bodyNode.addChild(tip)
             }
@@ -12071,32 +12080,31 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                     control: CGPoint(x: 0, y: yStart + 14)
                 )
                 let loop = SKShapeNode(path: path)
-                loop.strokeColor = loopColors[index].withAlphaComponent(0.95)
-                loop.lineWidth = 2.4
+                loop.strokeColor = loopColors[index].withAlphaComponent(0.90)
+                loop.lineWidth = 2.2
                 loop.lineCap = .round
                 loop.fillColor = .clear
                 loop.zPosition = 2
                 bodyNode.addChild(loop)
             }
 
-            let knot = SKShapeNode(circleOfRadius: 3.8)
+            let knot = SKShapeNode(circleOfRadius: 3.4)
             knot.position = CGPoint(x: 22, y: -2)
             knot.fillColor = deep
             knot.strokeColor = hot
-            knot.lineWidth = 1.3
+            knot.lineWidth = 1.1
             knot.zPosition = 2.2
             bodyNode.addChild(knot)
 
-            let warning = SKShapeNode(path: starPath(radius: 4.0))
-            warning.position = CGPoint(x: 21, y: 25)
-            warning.fillColor = hot
-            warning.strokeColor = deep
-            warning.lineWidth = 0.8
-            warning.zPosition = 2.4
-            bodyNode.addChild(warning)
-            warning.run(.repeatForever(.sequence([
-                .fadeAlpha(to: 0.35, duration: 0.65),
-                .fadeAlpha(to: 1.0, duration: 0.65)
+            let sparkle = SKShapeNode(path: starPath(radius: 3.2))
+            sparkle.position = CGPoint(x: 21, y: 25)
+            sparkle.fillColor = light.withAlphaComponent(0.92)
+            sparkle.strokeColor = .clear
+            sparkle.zPosition = 2.4
+            bodyNode.addChild(sparkle)
+            sparkle.run(.repeatForever(.sequence([
+                .fadeAlpha(to: 0.30, duration: 0.85),
+                .fadeAlpha(to: 1.0, duration: 0.85)
             ])))
 
             return node
@@ -13517,7 +13525,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         if bossMechanismsActivated >= bossMechanismsNeeded {
             revealBossCore()
         } else {
-            showToast("\(bossMechanismsActivated)/3 • mekanizma açıldı")
             updateHUD()
         }
     }
@@ -13593,7 +13600,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             .moveBy(x: 0, y: -4, duration: 0.55)
         ])))
 
-        showToast("3/3 • Kırmızı çekirdeğe atla!")
         updateHUD()
     }
 
@@ -13612,7 +13618,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private func hitBossCore(_ node: SKNode?) {
         guard bossCoreReady, !bossDefeated, deadTimer <= 0, let core = bossCore else { return }
         if groundContacts > 0 {
-            showToast("Çekirdeğe zıplayarak dokun")
             return
         }
         bossCoreReady = false
@@ -13647,7 +13652,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         bossCoreReady = false
         bossCore?.removeFromParent()
         bossCore = nil
-        showToast("\(bossKind?.displayTitle ?? "Dev engel") durdu • sepet açıldı!")
         bossNode?.run(.sequence([
             .group([
                 .rotate(toAngle: -0.35, duration: 0.5, shortestUnitArc: true),
@@ -15872,14 +15876,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private func updateBall(_ dt: CGFloat) {
         guard deadTimer <= 0, !didFail, !didComplete, !goalCaptureActive, !finaleStarted, let body = ballNode.physicsBody else { return }
 
-        if !didShowBridgeHint, bridgeHintX > 0,
-           ballNode.position.x > bridgeHintX - 290,
-           ballNode.position.x < bridgeHintX - 30 {
-            didShowBridgeHint = true
-            let vertical = spec.movers.first?.axis == .vertical
-            showToast(vertical ? "Asansöre bin • bekle • yukarı çık" : "Platforma bin • dur • karşıya geç")
-        }
-
         updateSwingAvailability()
         if swingAnchor != nil {
             updateSwing(dt)
@@ -15918,10 +15914,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                     .scale(to: 1.04, duration: 0.10),
                     .scale(to: 1.0, duration: 0.12)
                 ]))
-                if !glideTipShown {
-                    glideTipShown = true
-                    showToast("Paraşüt açıldı • iniş yavaşladı")
-                }
             }
             glideCanopy?.alpha = 1
             glideCanopy?.zRotation = CGFloat(sin(Double(elapsed) * 3.4)) * 0.05
@@ -16062,10 +16054,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             swingCandidate = candidate
         }
         setSwingBadge(candidate == nil ? nil : "İP")
-        if candidate != nil, !didShowSwingHint {
-            didShowSwingHint = true
-            showToast("Havada ZIPLA'ya tekrar bas • İp")
-        }
     }
 
     private func setSwingBadge(_ text: String?) {
@@ -16113,7 +16101,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         lightHaptic(0.8)
         YumakAudio.shared.play("knit")
-        showToast("İpe tutundun • bırakmak için ZIPLA")
     }
 
     private func releaseSwing() {
@@ -16738,6 +16725,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         hint.strokeColor = YumakInk.teal.withAlphaComponent(0.12)
         hint.lineWidth = 1
         hint.zPosition = 1
+        hint.alpha = 0
         let hintText = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
         hintText.fontSize = 10.5
         hintText.fontColor = YumakInk.ink.withAlphaComponent(0.78)
@@ -17143,7 +17131,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             if chaseStartDelay == 0 {
                 chaseActive = true
                 chaseChip?.alpha = 1
-                showToast("Fırtına soldan geliyor! Sağa koş!")
                 lightHaptic(0.7)
                 YumakAudio.shared.play("knit")
             }
@@ -17350,7 +17337,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             let cat = mirmirGoalNode(includeCushion: true, celebrating: true, wearsScarf: true)
             goalArt.addChild(cat)
         }
-        showToast("Atkı iki kalbi bağladı")
         successHaptic()
         YumakAudio.shared.play("win")
 
@@ -18015,9 +18001,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         if wasRushing {
             rushChain += 1
             bestRushChain = max(bestRushChain, rushChain)
-            if rushChain == 3 {
-                showToast("İp Ustası • güç zinciri x3")
-            }
         } else {
             rushChain = 0
         }
@@ -18058,9 +18041,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             if comboCount == 3 || comboCount == 5 || comboCount == 8 {
                 lightHaptic(0.78)
             }
-            if comboCount == 5 {
-                showToast("Kombo x5 • ekstra puan")
-            }
         }
 
         spawnBurst(
@@ -18092,7 +18072,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             yarnRushTimer = 2.4 + (wasRushing ? 0.5 : 0)
             explainedRush = true
             updateHUD()
-            showRushBanner()
             spawnRushRing()
             yarnChip?.removeAllActions()
             yarnChip?.run(.sequence([
@@ -18117,16 +18096,12 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             yarnRushTimer = min(4.2, yarnRushTimer + 0.45)
         } else if collectedYarn % yarnRushStep == 1, !didShowRushChargeHint {
             didShowRushChargeHint = true
-            showToast("1 yün daha → İp Gücü")
             rushGauge?.run(.sequence([
                 .scale(to: 1.12, duration: 0.10),
                 .scale(to: 1.0, duration: 0.16)
             ]))
         }
 
-        if collectedYarn >= totalYarn {
-            showToast("Tüm yünler toplandı")
-        }
     }
 
     private func collectButton(_ node: SKNode?) {
@@ -18161,7 +18136,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             .group([.scale(to: 1.6, duration: 0.14), .fadeOut(withDuration: 0.2)]),
             .removeFromParent()
         ]))
-        showToast("Dokuma ipi bulundu")
     }
 
     private func bounceSpring(_ node: SKNode?) {
@@ -18232,10 +18206,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 power: 165,
                 size: 3.5
             )
-            if !showedRescueHint {
-                showedRescueHint = true
-                showToast("Yün çözüldü • kelebek özgür")
-            }
         } else {
             die()
         }
@@ -18373,7 +18343,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         lightHaptic(0.6)
         YumakAudio.shared.play("click")
-        showToast(healed ? "Bayrak açıldı • 1 can yenilendi" : "Bayrak açıldı • buradan devam")
         spawnBurst(
             at: CGPoint(x: node.position.x, y: node.position.y + 50),
             colors: [chapter.accent, YumakInk.gold],
@@ -18539,19 +18508,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             showCompletionChip()
         }
 
-        if isDailyMode {
-            showToast("Günün oyunu tamamlandı")
-        } else if let extra = extraMode {
-            showToast(extra == .chill ? "Sakin tur tamamlandı" : "Hızlı tur tamamlandı")
-        } else if isFinalLevel {
-            showToast("Atkı tamamlandı")
-        } else if let boss = spec.boss {
-            showToast("\(boss.displayTitle) durdu")
-        } else if isTrialLevel {
-            showToast("Ustalık turu tamam • taç kazanıldı")
-        } else if levelIndex % yumakLevelsPerChapter == yumakLevelsPerChapter - 1 {
-            showToast("\(chapter.title) bölümü tamam")
-        }
     }
 
     private func showCompletionChip() {
@@ -18742,16 +18698,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             power: 130,
             size: 3.2
         )
-        if !explainedGrace {
-            explainedGrace = true
-            showToast("Altın halka = 1.8 sn koruma")
-        } else if chaseWasCaught {
-            showToast("İp fırtınası yakaladı • \(lives) can")
-        } else {
-            showToast(hasCheckpoint
-                ? "Bayraktan devam • \(lives) can"
-                : "Baştan devam • \(lives) can")
-        }
     }
 
     private func showFailCard() {
@@ -19331,11 +19277,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             hitBossCore(otherNode)
         } else if otherMask == Category.goal {
             if isBossLevel && !bossDefeated {
-                if bossCoreReady {
-                    showToast("Kırmızı çekirdeğe atla!")
-                } else {
-                    showToast("Önce 3 mekanizmayı etkinleştir")
-                }
                 return
             }
             captureGoal()

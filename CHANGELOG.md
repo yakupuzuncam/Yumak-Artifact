@@ -9,6 +9,50 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.5.2] - 2026-12-17
+
+### Günlük mod ve tekrar oynama düzeltmeleri
+
+- **Günlük en iyi puan artık güne özel:** Önceki günün/etabın rekoru yeni
+  günün puanıyla kıyaslanmıyor; gün değişince günlük rekor sıfırlanıyor ve
+  “Günün en iyisi” yalnızca o günün en iyi skorunu gösteriyor.
+- **Gece yarısı yenilemesi:** Ana ekran açıkken 30 saniyelik zamanlayıcı gün
+  değişimini yakalıyor; günlük etap ve hedef otomatik yenileniyor. Gece yarısını
+  geçen günlük tur, başladığı güne kaydediliyor; yeni günün etabı yanlışlıkla
+  tamamlanmış sayılmıyor.
+- **Günlük kart tekrar oynanabilir:** Günün Oyunu tamamlandıktan sonra ana
+  ekrandaki kart kilitlenmiyor; “Tamam • Tekrar oyna” durumuna geçip aynı özel
+  etabı yeniden başlatabiliyor.
+- **Gizli ip günlük ve ekstra turlarda ödüllü:** Günlük/ekstra turlarda bulunan
+  gizli `*` artık +100 puan veriyor; kampanya ilerlemesine yazılmıyor.
+
+### Çocuk dostu yumuşak tehlike tasarımları
+
+- **Sert kırmızı yerine sıcak mercan-amber paleti:** Kelebek, makas ve iğneler
+  korkutucu kan kırmızısından uzak, yumuşak mercan/turuncu/amber tonlarına
+  geçti. Renkler hâlâ Yumak’ın pastel tonlarından ve yün toplama öğelerinden
+  net biçimde ayrışıyor.
+- **Kelebek yumuşadı:** Sivri kanatlar, öfkeli kaşlar ve dikenli anten uçları
+  kaldırıldı; yuvarlak kanatlar, yumuşak yüz ve sıcak renkli sargılar geldi.
+  Nasıl Oynanır başlığı “Kelebeğin üstüne zıpla” olarak yumuşatıldı.
+- **İğneler yumuşadı:** Sivri üçgen dikenler yerine yuvarlatılmış mercan
+  iğneler, sıcak uçlar ve çizgili yumuşak taban kullanılıyor.
+- **Makas yumuşadı:** Mercan kulplar, sıcak amber kenarlar ve yumuşak uyarı
+  yaylarıyla çocuk dostu ama tehlikesi açık bir görünüm kazandı.
+
+### Oyun içi bilgi kalabalığı azaltıldı
+
+- **Bölüm başlangıç kartları kaldırıldı:** Her bölümde açılan büyük görev
+  kartı artık gösterilmiyor; HUD’daki bölüm adı yeterli.
+- **Mekanik tabelaları ve otomatik ipuçları kaldırıldı:** İğne/makas/kelebek/
+  asansör tabelaları, başlangıç ipucu çipleri, paraşüt/asansör/salıncak/rüya
+  bildirimleri, yün toplama, kombo, bayrak, yeniden doğma ve bitiş toast’ları
+  kapatıldı.
+- **Sadece ilk bölümde küçük öğretici bilgisi:** İlk kez oynanan 1. bölümde
+  küçük üst ipucu çipi adım adım kontrolü öğretiyor; diğer bölümler, günlük ve
+  ekstra turlar tamamen sade başlıyor. HUD’daki kalp, yün, süre ve bölüm adı
+  gibi temel göstergeler korunuyor.
+
 ## [1.5.1] - 2026-12-17
 
 ### Günün Oyunu haftanın 7 gününe çıktı
