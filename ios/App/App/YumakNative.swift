@@ -11646,7 +11646,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         YumakInk.mint,
         YumakInk.lavender,
         YumakInk.gold,
-        UIColor(red: 0.87, green: 0.66, blue: 0.62, alpha: 1)
+        UIColor(red: 0.56, green: 0.78, blue: 0.92, alpha: 1)
     ]
 
     private var isFinalLevel: Bool {
@@ -12683,6 +12683,62 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         }
     }
 
+    // MARK: Visual grammar helpers
+
+    /// Shared marker for everything the player collects: a cool mint/paper
+    /// double ring. It never uses the coral danger family, so a pickup can
+    /// never be mistaken for a hazard even on a busy new world palette.
+    private func makeCollectibleRing(radius: CGFloat, tint: UIColor = YumakInk.paleMint) -> SKShapeNode {
+        let ring = SKShapeNode(circleOfRadius: radius)
+        ring.fillColor = .clear
+        ring.strokeColor = tint.withAlphaComponent(0.66)
+        ring.lineWidth = 2.4
+        ring.zPosition = -1.7
+        let inner = SKShapeNode(circleOfRadius: max(4, radius - 5))
+        inner.fillColor = .clear
+        inner.strokeColor = YumakInk.paper.withAlphaComponent(0.44)
+        inner.lineWidth = 1.2
+        inner.zPosition = 0.1
+        ring.addChild(inner)
+        return ring
+    }
+
+    private func pulseCollectibleRing(_ ring: SKShapeNode) {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        ring.run(.repeatForever(.sequence([
+            .group([.scale(to: 1.10, duration: 1.05), .fadeAlpha(to: 0.55, duration: 1.05)]),
+            .group([.scale(to: 0.95, duration: 1.05), .fadeAlpha(to: 1.0, duration: 1.05)])
+        ])))
+    }
+
+    /// Shared marker for everything that hurts on touch: a dark-coral plinth
+    /// with amber hazard stripes. Pins, spinning scissors and wrapped
+    /// butterflies all stand on or hover above this exact same base.
+    private func makeDangerStripedBase(width: CGFloat, height: CGFloat) -> SKShapeNode {
+        let danger = YumakInk.danger
+        let hot = YumakInk.dangerHot
+        let deep = YumakInk.dangerDeep
+        let base = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: height / 2)
+        base.fillColor = deep
+        base.strokeColor = danger
+        base.lineWidth = 1.6
+        let stripeCount = 5
+        let spacing = width / CGFloat(stripeCount + 1)
+        for index in 0..<stripeCount {
+            let stripe = SKShapeNode(
+                rectOf: CGSize(width: max(3.2, spacing * 0.44), height: max(3, height - 4)),
+                cornerRadius: 1.2
+            )
+            stripe.position = CGPoint(x: -width / 2 + spacing * CGFloat(index + 1), y: 0)
+            stripe.zRotation = -0.55
+            stripe.fillColor = hot.withAlphaComponent(0.86)
+            stripe.strokeColor = .clear
+            stripe.zPosition = 0.2
+            base.addChild(stripe)
+        }
+        return base
+    }
+
     // MARK: Objects
 
     private func addPins(col: Int, row: Int) {
@@ -12708,23 +12764,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             .group([.fadeAlpha(to: 1.0, duration: 0.95), .scale(to: 0.96, duration: 0.95)])
         ])))
 
-        let base = SKShapeNode(rectOf: CGSize(width: 54, height: 15), cornerRadius: 7)
+        let base = makeDangerStripedBase(width: 54, height: 15)
         base.position = CGPoint(x: 0, y: 7)
-        base.fillColor = deep
-        base.strokeColor = danger
-        base.lineWidth = 1.6
         base.zPosition = 0
         node.addChild(base)
-
-        for index in -2...2 {
-            let stripe = SKShapeNode(rectOf: CGSize(width: 4.2, height: 11), cornerRadius: 1.2)
-            stripe.position = CGPoint(x: CGFloat(index) * 10, y: 0)
-            stripe.zRotation = -0.55
-            stripe.fillColor = hot.withAlphaComponent(0.86)
-            stripe.strokeColor = .clear
-            stripe.zPosition = 0.2
-            base.addChild(stripe)
-        }
 
         // Three long tapered needle points: wide at the base, razor-sharp at
         // the tip. No round caps or soft ball tips, so touching them clearly
@@ -12798,22 +12841,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         // Striped plinth and warm pulsing halo mark the whole object as a
         // hazard, never as a pickup.
-        let base = SKShapeNode(rectOf: CGSize(width: 50, height: 13), cornerRadius: 6.5)
+        let base = makeDangerStripedBase(width: 50, height: 13)
         base.position = CGPoint(x: 0, y: 5)
-        base.fillColor = deep
-        base.strokeColor = danger
-        base.lineWidth = 1.6
+        base.zPosition = 0
         node.addChild(base)
-
-        for index in -2...2 {
-            let stripe = SKShapeNode(rectOf: CGSize(width: 3.8, height: 9), cornerRadius: 1)
-            stripe.position = CGPoint(x: CGFloat(index) * 9, y: 0)
-            stripe.zRotation = -0.55
-            stripe.fillColor = hot.withAlphaComponent(0.72)
-            stripe.strokeColor = .clear
-            stripe.zPosition = 0.2
-            base.addChild(stripe)
-        }
 
         let glow = SKShapeNode(circleOfRadius: 36)
         glow.position = CGPoint(x: 0, y: 32)
@@ -13092,18 +13123,12 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             .group([.scale(to: 0.96, duration: 1.0), .fadeAlpha(to: 1.0, duration: 1.0)])
         ])))
 
-        // A soft halo makes the main collectible read clearly against every
-        // world backdrop, including busy upper-platform skies.
-        let halo = SKShapeNode(circleOfRadius: 25)
-        halo.fillColor = .clear
-        halo.strokeColor = YumakInk.paper.withAlphaComponent(0.36)
-        halo.lineWidth = 1.5
-        halo.zPosition = -1.6
+        // The same mint/paper collectible ring as yarn and hidden buttons:
+        // cool halo + star sparkles are reserved for pickups only.
+        let halo = makeCollectibleRing(radius: 27)
+        halo.zPosition = -1.75
         node.addChild(halo)
-        halo.run(.repeatForever(.sequence([
-            .group([.scale(to: 1.16, duration: 1.15), .fadeAlpha(to: 0.22, duration: 1.15)]),
-            .group([.scale(to: 0.94, duration: 1.15), .fadeAlpha(to: 0.72, duration: 1.15)])
-        ])))
+        pulseCollectibleRing(halo)
 
         // A two-loop yarn bow/skein instead of another round ball.
         let bow = SKNode()
@@ -13296,17 +13321,25 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             let deep = YumakInk.dangerDeep
             let light = YumakInk.dangerLight
 
-            let glow = SKShapeNode(ellipseOf: CGSize(width: 74, height: 58))
-            glow.position = CGPoint(x: 0, y: 2)
-            glow.fillColor = danger.withAlphaComponent(0.13)
-            glow.strokeColor = hot.withAlphaComponent(0.28)
-            glow.lineWidth = 1.2
+            let glow = SKShapeNode(ellipseOf: CGSize(width: 78, height: 62))
+            glow.position = CGPoint(x: 0, y: 0)
+            glow.fillColor = danger.withAlphaComponent(0.18)
+            glow.strokeColor = hot.withAlphaComponent(0.42)
+            glow.lineWidth = 1.4
             glow.zPosition = -5
             node.addChild(glow)
             glow.run(.repeatForever(.sequence([
-                .group([.fadeAlpha(to: 0.45, duration: 1.3), .scale(to: 1.05, duration: 1.3)]),
-                .group([.fadeAlpha(to: 1.0, duration: 1.3), .scale(to: 0.97, duration: 1.3)])
+                .group([.fadeAlpha(to: 0.45, duration: 1.1), .scale(to: 1.05, duration: 1.1)]),
+                .group([.fadeAlpha(to: 1.0, duration: 1.1), .scale(to: 0.97, duration: 1.1)])
             ])))
+
+            // Same striped coral danger plinth as pins and spinning scissors:
+            // hovering butterflies read as hazards through the shared base
+            // and warm halo, never as pickups.
+            let dangerBase = makeDangerStripedBase(width: 46, height: 10)
+            dangerBase.position = CGPoint(x: 0, y: -25)
+            dangerBase.zPosition = -4
+            node.addChild(dangerBase)
 
             let threadPath = CGMutablePath()
             threadPath.move(to: CGPoint(x: 10, y: -18))
@@ -13333,13 +13366,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 .rotate(toAngle: 0.05, duration: 1.05),
                 .rotate(toAngle: -0.05, duration: 1.05)
             ])))
-
-            let shadow = SKShapeNode(ellipseOf: CGSize(width: 44, height: 9))
-            shadow.position = CGPoint(x: 0, y: -26)
-            shadow.fillColor = ink.withAlphaComponent(0.14)
-            shadow.strokeColor = .clear
-            shadow.zPosition = -3
-            bodyNode.addChild(shadow)
 
             for side: CGFloat in [-1, 1] {
                 let upper = SKShapeNode(ellipseOf: CGSize(width: 25, height: 30))
@@ -13935,17 +13961,21 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         node.name = "secret"
         node.zPosition = 31
 
-        let glow = SKShapeNode(circleOfRadius: 22)
-        glow.fillColor = YumakInk.gold.withAlphaComponent(0.14)
+        let glow = SKShapeNode(circleOfRadius: 28)
+        glow.fillColor = YumakInk.gold.withAlphaComponent(0.16)
         glow.strokeColor = .clear
-        glow.zPosition = -1
+        glow.zPosition = -2
         node.addChild(glow)
         glow.run(.repeatForever(.sequence([
             .scale(to: 1.12, duration: 0.8),
             .scale(to: 0.92, duration: 0.8)
         ])))
 
-        let tint = [YumakInk.rose, YumakInk.lavender, YumakInk.gold, YumakInk.mint][visualLevelIndex % 4]
+        let collectRing = makeCollectibleRing(radius: 27)
+        node.addChild(collectRing)
+        pulseCollectibleRing(collectRing)
+
+        let tint = [YumakInk.gold, YumakInk.mint, YumakInk.lavender][visualLevelIndex % 3]
 
         for side: CGFloat in [-1, 1] {
             let loop = SKShapeNode(ellipseOf: CGSize(width: 13, height: 25))
@@ -13976,11 +14006,30 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         loose.fillColor = .clear
         node.addChild(loose)
 
-        let sparkle = SKShapeNode(path: starPath(radius: 3.2))
-        sparkle.position = CGPoint(x: 0, y: 18)
-        sparkle.fillColor = YumakInk.paper.withAlphaComponent(0.9)
+        let sparkle = SKShapeNode(path: starPath(radius: 4.0))
+        sparkle.position = CGPoint(x: 0, y: 19)
+        sparkle.fillColor = YumakInk.paper.withAlphaComponent(0.94)
         sparkle.strokeColor = .clear
         node.addChild(sparkle)
+        if !UIAccessibility.isReduceMotionEnabled {
+            sparkle.run(.repeatForever(.sequence([
+                .group([.scale(to: 0.58, duration: 0.65), .fadeAlpha(to: 0.25, duration: 0.65)]),
+                .group([.scale(to: 1.0, duration: 0.65), .fadeAlpha(to: 1.0, duration: 0.65)])
+            ])))
+        }
+
+        let goldSpark = SKShapeNode(path: starPath(radius: 2.8))
+        goldSpark.position = CGPoint(x: -14, y: 11)
+        goldSpark.fillColor = YumakInk.gold.withAlphaComponent(0.95)
+        goldSpark.strokeColor = .clear
+        node.addChild(goldSpark)
+        if !UIAccessibility.isReduceMotionEnabled {
+            goldSpark.run(.repeatForever(.sequence([
+                .wait(forDuration: 0.4),
+                .group([.scale(to: 0.60, duration: 0.70), .fadeAlpha(to: 0.30, duration: 0.70)]),
+                .group([.scale(to: 1.0, duration: 0.70), .fadeAlpha(to: 1.0, duration: 0.70)])
+            ])))
+        }
 
         let body = SKPhysicsBody(circleOfRadius: 16)
         body.isDynamic = false
@@ -14482,18 +14531,29 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             .group([.fadeAlpha(to: 1.0, duration: 0.8), .scale(to: 0.96, duration: 0.8)])
         ])))
 
-        let ring = SKShapeNode(circleOfRadius: 30)
+        // Special mission pickup: the shared cool collectible ring around a
+        // big gold star medal, plus its own golden beacon beam so boss-task
+        // items read as collectibles that matter even more than regular yarn.
+        let beam = SKShapeNode(rectOf: CGSize(width: 48, height: 126), cornerRadius: 24)
+        beam.position = CGPoint(x: 0, y: 68)
+        beam.fillColor = gold.withAlphaComponent(0.13)
+        beam.strokeColor = gold.withAlphaComponent(0.28)
+        beam.lineWidth = 1.5
+        beam.zPosition = -4
+        node.addChild(beam)
+        if !UIAccessibility.isReduceMotionEnabled {
+            beam.run(.repeatForever(.sequence([
+                .group([.fadeAlpha(to: 0.55, duration: 1.5), .scaleX(to: 0.84, duration: 1.5)]),
+                .group([.fadeAlpha(to: 1.0, duration: 1.5), .scaleX(to: 1.05, duration: 1.5)])
+            ])))
+        }
+
+        let ring = makeCollectibleRing(radius: 35)
         ring.name = "mechanism-ring"
-        ring.position = CGPoint(x: 0, y: 38)
-        ring.fillColor = .clear
-        ring.strokeColor = gold.withAlphaComponent(0.72)
-        ring.lineWidth = 2.4
+        ring.position = CGPoint(x: 0, y: 40)
         ring.zPosition = -1
         node.addChild(ring)
-        ring.run(.repeatForever(.sequence([
-            .scale(to: 1.07, duration: 0.8),
-            .scale(to: 0.96, duration: 0.8)
-        ])))
+        pulseCollectibleRing(ring)
 
         let aura = SKNode()
         aura.position = CGPoint(x: 0, y: 38)

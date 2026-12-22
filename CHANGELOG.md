@@ -9,6 +9,26 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.7.1] - 2026-12-22
+
+### Ortak görsel dil: topla / dokunma / dev görev yıldızı
+
+- **Toplanabilirler ortak işaret taşıyor:** İplik çileleri, gizli düğmeler ve
+  dev engel yıldızları artık aynı nane-kâğıt çift halkalı toplama işaretini,
+  yumuşak süzülmeyi ve beyaz/altın yıldız parıltılarını kullanıyor. Toplanabilir
+  paletinden mercan/pembe tonları çıkarıldı; iplik çileleri nane, lavanta,
+  altın ve gök mavisi.
+- **Tehlikeler ortak işaret taşıyor:** İğneler, dönen makaslar ve sarılı
+  kelebekler aynı koyu-mercan çizgili tehlike tabanı üzerinde duruyor ya da
+  yüzüyor; üçü de aynı mercan-amber ışıma ve nabızla çevrili. Mercan-amber
+  ailesi artık yalnızca dokununca zarar veren nesnelerde kullanılıyor.
+- **Dev görev yıldızları ayrı ve özel:** Altın yıldız madalyaları ortak nane
+  toplama halkasını taşırken ek olarak altın ışık sütunu, yörüngedeki yıldızlar
+  ve büyük altın yıldız parasıyla normal iplikten ayrılıyor; toplanınca dev
+  engelin kilidine uçup yuvayı dolduruyor.
+- **Doğrulama:** 50/50 bölüm, 50/50 Swift eşleşmesi, 34/34 yay yörüngesi, 7/7
+  günlük etap, Swift sözdizimi ve kod hijyeni denetimi temiz geçti.
+
 ## [1.7.0] - 2026-12-22
 
 ### 50 bölüm artık 50 ayrı dünya gibi görünüyor
