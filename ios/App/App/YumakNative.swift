@@ -561,20 +561,23 @@ private final class YumakAudio {
     static let shared = YumakAudio()
 
     private let engine = AVAudioEngine()
-    private let musicPlayers = [AVAudioPlayerNode(), AVAudioPlayerNode()]
-    private let sfxPlayers = [AVAudioPlayerNode(), AVAudioPlayerNode(), AVAudioPlayerNode()]
+    // One music and one effects player keep playback on the proven, simple
+    // AVAudioPlayerNode path. Soft transitions are done with short volume
+    // ramps on the same node instead of running several players at once.
+    private let musicPlayer = AVAudioPlayerNode()
+    private let sfxPlayer = AVAudioPlayerNode()
     private let defaults = UserDefaults.standard
     private let sampleRate: Double = 44100
     private let synthQueue = DispatchQueue(label: "yumak.audio.synth", qos: .userInitiated)
     private var started = false
+    private var graphConnected = false
     private var musicBuffers: [YumakMusicTheme: AVAudioPCMBuffer] = [:]
     private var sfxBuffers: [String: AVAudioPCMBuffer] = [:]
     private var requestedThemes = Set<YumakMusicTheme>()
     private var prewarmStarted = false
-    private var activeMusicSlot = 0
-    private var activeSfxSlot = 0
     private var desiredTheme: YumakMusicTheme = .atelier
     private var playingTheme: YumakMusicTheme?
+    private var switchingTheme: YumakMusicTheme?
     private var musicFadeToken = 0
     private var pausedDuck = false
     private var appDucked = false
@@ -659,18 +662,19 @@ private final class YumakAudio {
             try session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
             try session.setActive(true)
 
-            for node in musicPlayers + sfxPlayers where !engine.attachedNodes.contains(node) {
-                engine.attach(node)
+            if !engine.attachedNodes.contains(musicPlayer) {
+                engine.attach(musicPlayer)
             }
-            for node in musicPlayers {
-                engine.connect(node, to: engine.mainMixerNode, format: format)
-                node.volume = 0
+            if !engine.attachedNodes.contains(sfxPlayer) {
+                engine.attach(sfxPlayer)
             }
-            let sfxLevel = sfxTargetVolume
-            for node in sfxPlayers {
-                engine.connect(node, to: engine.mainMixerNode, format: format)
-                node.volume = sfxLevel
+            if !graphConnected {
+                engine.connect(musicPlayer, to: engine.mainMixerNode, format: format)
+                engine.connect(sfxPlayer, to: engine.mainMixerNode, format: format)
+                graphConnected = true
             }
+            musicPlayer.volume = 0
+            sfxPlayer.volume = sfxTargetVolume
             engine.mainMixerNode.outputVolume = 0.9
 
             try engine.start()
@@ -712,7 +716,8 @@ private final class YumakAudio {
                 if self.musicBuffers[theme] == nil {
                     self.musicBuffers[theme] = buffer
                 }
-                if self.started, self.musicEnabled, self.desiredTheme == theme, self.playingTheme != theme {
+                if self.started, self.musicEnabled, self.desiredTheme == theme,
+                   self.playingTheme != theme, self.switchingTheme != theme {
                     self.ensureMusicPlaying(fadeDuration: 0.6)
                 }
             }
@@ -723,71 +728,68 @@ private final class YumakAudio {
         desiredTheme = theme
         guard started else { return }
         guard musicEnabled else { return }
-        if playingTheme == theme, musicPlayers[activeMusicSlot].isPlaying {
-            return
-        }
+        if playingTheme == theme, musicPlayer.isPlaying { return }
+        if switchingTheme == theme { return }
         ensureMusicPlaying(fadeDuration: 0.55)
     }
 
     private func ensureMusicPlaying(fadeDuration: Double) {
         guard started, musicEnabled else { return }
         let theme = desiredTheme
-        let active = musicPlayers[activeMusicSlot]
-        if playingTheme == theme, active.isPlaying {
-            if abs(active.volume - musicTargetVolume) > 0.01 {
+        if playingTheme == theme, musicPlayer.isPlaying {
+            if abs(musicPlayer.volume - musicTargetVolume) > 0.01 {
                 rampActiveMusic(to: musicTargetVolume, duration: max(0.15, min(fadeDuration, 0.45)))
             }
             return
         }
+        if switchingTheme == theme { return }
         if let buffer = musicBuffers[theme] {
-            crossfadeMusic(to: theme, buffer: buffer, fadeDuration: fadeDuration)
+            switchMusic(to: theme, buffer: buffer, fadeDuration: fadeDuration)
         } else {
             requestThemeBuffer(theme)
         }
     }
 
-    private func crossfadeMusic(
+    private func switchMusic(
         to theme: YumakMusicTheme,
         buffer: AVAudioPCMBuffer,
         fadeDuration: Double
     ) {
         guard started, engine.isRunning else { return }
-        let oldSlot = activeMusicSlot
-        let newSlot = 1 - oldSlot
-        let old = musicPlayers[oldSlot]
-        let next = musicPlayers[newSlot]
-
-        next.stop()
-        next.volume = 0
-        next.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
-        next.play()
-
-        activeMusicSlot = newSlot
-        playingTheme = theme
         musicFadeToken += 1
         let token = musicFadeToken
-        let target = musicTargetVolume
-        let oldStart = old.volume
+        switchingTheme = theme
+        let wasPlaying = musicPlayer.isPlaying
+        let startVolume = musicPlayer.volume
+        let fadeOut = wasPlaying ? min(0.18, max(0.06, fadeDuration * 0.35)) : 0
+        let fadeIn = max(0.12, min(0.45, fadeDuration - fadeOut))
 
-        if fadeDuration <= 0.02 {
-            old.stop()
-            old.volume = 0
-            next.volume = target
+        if fadeOut <= 0.02 {
+            musicPlayer.stop()
+            musicPlayer.volume = 0
+            musicPlayer.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
+            musicPlayer.play()
+            playingTheme = theme
+            switchingTheme = nil
+            rampActiveMusic(to: musicTargetVolume, duration: fadeIn)
             return
         }
 
-        let steps = max(2, Int(fadeDuration / 0.03))
+        let steps = max(1, Int(fadeOut / 0.03))
         for step in 1...steps {
-            let delay = fadeDuration * Double(step) / Double(steps)
+            let delay = fadeOut * Double(step) / Double(steps)
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                 guard let self = self, self.musicFadeToken == token else { return }
                 let progress = Float(step) / Float(steps)
-                next.volume = target * progress
-                old.volume = oldStart * (1.0 - progress)
+                self.musicPlayer.volume = startVolume * (1.0 - progress)
                 if step == steps {
-                    old.stop()
-                    old.volume = 0
-                    next.volume = self.musicEnabled ? self.musicTargetVolume : 0
+                    self.musicPlayer.stop()
+                    self.musicPlayer.volume = 0
+                    self.musicPlayer.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
+                    self.musicPlayer.play()
+                    self.playingTheme = theme
+                    self.switchingTheme = nil
+                    self.rampActiveMusic(to: self.musicTargetVolume, duration: fadeIn)
                 }
             }
         }
@@ -797,30 +799,22 @@ private final class YumakAudio {
         guard started else { return }
         musicFadeToken += 1
         let token = musicFadeToken
-        let active = musicPlayers[activeMusicSlot]
-        let other = musicPlayers[1 - activeMusicSlot]
-        let activeStart = active.volume
-        let otherStart = other.volume
-
-        if duration <= 0.01 {
-            if active.isPlaying { active.volume = target } else { active.volume = 0 }
-            other.stop()
-            other.volume = 0
+        guard musicPlayer.isPlaying else {
+            musicPlayer.volume = 0
             return
         }
-
-        let steps = max(2, Int(duration / 0.03))
+        let start = musicPlayer.volume
+        if duration <= 0.01 || abs(target - start) < 0.002 {
+            musicPlayer.volume = target
+            return
+        }
+        let steps = max(1, Int(duration / 0.03))
         for step in 1...steps {
             let delay = duration * Double(step) / Double(steps)
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                 guard let self = self, self.musicFadeToken == token else { return }
                 let progress = Float(step) / Float(steps)
-                active.volume = activeStart + (target - activeStart) * progress
-                other.volume = otherStart * (1.0 - progress)
-                if step == steps {
-                    other.stop()
-                    other.volume = 0
-                }
+                self.musicPlayer.volume = start + (target - start) * progress
             }
         }
     }
@@ -829,15 +823,11 @@ private final class YumakAudio {
         musicFadeToken += 1
         let token = musicFadeToken
         playingTheme = nil
-        let active = musicPlayers[activeMusicSlot]
-        let other = musicPlayers[1 - activeMusicSlot]
-        let activeStart = active.volume
-        let otherStart = other.volume
-        if activeStart < 0.002, otherStart < 0.002 {
-            active.stop()
-            other.stop()
-            active.volume = 0
-            other.volume = 0
+        switchingTheme = nil
+        let startVolume = musicPlayer.volume
+        if !musicPlayer.isPlaying || startVolume < 0.002 {
+            musicPlayer.stop()
+            musicPlayer.volume = 0
             return
         }
         let steps = 12
@@ -846,13 +836,10 @@ private final class YumakAudio {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
                 guard let self = self, self.musicFadeToken == token else { return }
                 let progress = Float(step) / Float(steps)
-                active.volume = activeStart * (1.0 - progress)
-                other.volume = otherStart * (1.0 - progress)
+                self.musicPlayer.volume = startVolume * (1.0 - progress)
                 if step == steps {
-                    active.stop()
-                    other.stop()
-                    active.volume = 0
-                    other.volume = 0
+                    self.musicPlayer.stop()
+                    self.musicPlayer.volume = 0
                 }
             }
         }
@@ -861,7 +848,6 @@ private final class YumakAudio {
     func applyMusicPreference() {
         if musicEnabled {
             start()
-            ensureMusicPlaying(fadeDuration: 0.45)
         } else {
             stopMusicWithFade()
         }
@@ -869,11 +855,8 @@ private final class YumakAudio {
 
     func applyVolumePreferences() {
         if started {
-            let sfxLevel = sfxTargetVolume
-            for node in sfxPlayers {
-                node.volume = sfxLevel
-            }
-            if musicEnabled {
+            sfxPlayer.volume = sfxTargetVolume
+            if musicEnabled, musicPlayer.isPlaying, playingTheme == desiredTheme {
                 rampActiveMusic(to: musicTargetVolume, duration: 0.08)
             }
         }
@@ -887,7 +870,9 @@ private final class YumakAudio {
 
     private func updateMusicForDuck() {
         guard started, musicEnabled else { return }
-        rampActiveMusic(to: musicTargetVolume, duration: 0.35)
+        if playingTheme == desiredTheme, musicPlayer.isPlaying {
+            rampActiveMusic(to: musicTargetVolume, duration: 0.35)
+        }
     }
 
     private func handleAppBecameActive() {
@@ -897,6 +882,9 @@ private final class YumakAudio {
             try? AVAudioSession.sharedInstance().setActive(true)
             try? engine.start()
             if musicEnabled {
+                musicPlayer.stop()
+                playingTheme = nil
+                switchingTheme = nil
                 ensureMusicPlaying(fadeDuration: 0.6)
             }
             return
@@ -915,12 +903,10 @@ private final class YumakAudio {
         } else {
             return
         }
-        let voice = sfxPlayers[activeSfxSlot]
-        activeSfxSlot = (activeSfxSlot + 1) % sfxPlayers.count
-        voice.stop()
-        voice.volume = sfxTargetVolume
-        voice.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
-        voice.play()
+        sfxPlayer.stop()
+        sfxPlayer.volume = sfxTargetVolume
+        sfxPlayer.scheduleBuffer(buffer, at: nil, options: .interrupts, completionHandler: nil)
+        sfxPlayer.play()
     }
 
     private func handleInterruption(_ notification: Notification) {
@@ -930,12 +916,8 @@ private final class YumakAudio {
 
         switch type {
         case .began:
-            for player in musicPlayers {
-                player.pause()
-            }
-            for player in sfxPlayers {
-                player.stop()
-            }
+            musicPlayer.pause()
+            sfxPlayer.stop()
         case .ended:
             let options = (info[AVAudioSessionInterruptionOptionKey] as? UInt)
                 .map { AVAudioSession.InterruptionOptions(rawValue: $0) } ?? []
@@ -954,10 +936,9 @@ private final class YumakAudio {
                 try engine.start()
             }
             if musicEnabled {
-                for player in musicPlayers {
-                    player.stop()
-                }
+                musicPlayer.stop()
                 playingTheme = nil
+                switchingTheme = nil
                 ensureMusicPlaying(fadeDuration: 0.45)
             }
         } catch {
@@ -1068,6 +1049,7 @@ private final class YumakAudio {
         return buffer
     }
 }
+
 
 // MARK: - Ball skins
 
@@ -10853,10 +10835,6 @@ private struct YumakGameView: View {
         return YumakLevels.all[max(0, min(levelIndex, YumakLevels.all.count - 1))]
     }
 
-    private var gameIdentity: String {
-        "\(levelIndex)-\(dailyStageIndex ?? -1)-\(extraMode?.rawValue ?? "normal")"
-    }
-
     private var musicTheme: YumakMusicTheme {
         if dailyStageIndex != nil { return .dream }
         let index = min(max(activeSpec.chapter, 0), YumakChapter.allCases.count - 1)
@@ -10883,10 +10861,10 @@ private struct YumakGameView: View {
 
     var body: some View {
         ZStack {
-            SpriteView(scene: scene, options: [.ignoresSiblingOrder])
-                .id(gameIdentity)
+            YumakSKViewHost(scene: scene)
                 .ignoresSafeArea()
                 .onAppear {
+                    YumakAudio.shared.start()
                     scene.isPaused = false
                     scene.prepareForPresentation(
                         levelIndex: levelIndex,
@@ -10898,11 +10876,13 @@ private struct YumakGameView: View {
                         extraMode: extraMode
                     )
                     scene.focusOnBall()
-                    scene.onPause = {
+                    scene.onPause = { [weak scene = scene] in
+                        guard let scene = scene else { return }
                         scene.clearInputState()
                         paused = true
                         scene.isPaused = true
                     }
+                    YumakAudio.shared.setPausedDuck(false)
                     YumakAudio.shared.setMusicTheme(musicTheme)
                 }
 
@@ -10962,6 +10942,15 @@ private struct YumakGameView: View {
         }
         .onDisappear {
             YumakAudio.shared.setPausedDuck(false)
+            // Break every closure path back into SwiftUI/RootView and stop
+            // the retired scene so its nodes, actions and textures can be
+            // released as soon as the next screen appears.
+            scene.onPause = nil
+            scene.onSecretFound = nil
+            scene.onComplete = nil
+            scene.onExit = nil
+            scene.onTutorialDismissed = nil
+            scene.isPaused = true
         }
         .onChange(of: paused) { isPaused in
             YumakAudio.shared.setPausedDuck(isPaused)
@@ -11027,6 +11016,32 @@ private struct YumakGameView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Molaya al")
+    }
+}
+
+private struct YumakSKViewHost: UIViewRepresentable {
+    let scene: YumakGameScene
+
+    func makeUIView(context: Context) -> SKView {
+        let view = SKView()
+        view.ignoresSiblingOrder = true
+        view.isMultipleTouchEnabled = true
+        view.allowsTransparency = false
+        view.isOpaque = true
+        view.backgroundColor = .clear
+        view.isPaused = false
+        scene.scaleMode = .resizeFill
+        view.presentScene(scene)
+        return view
+    }
+
+    func updateUIView(_ view: SKView, context: Context) {
+        view.isMultipleTouchEnabled = true
+        view.ignoresSiblingOrder = true
+        if view.scene !== scene {
+            scene.scaleMode = .resizeFill
+            view.presentScene(scene)
+        }
     }
 }
 
@@ -11421,6 +11436,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private var cameraVerticalLeadSmoothed: CGFloat = 0
     private var respawnCameraSettle: CGFloat = 0
     private var safeInsets = UIEdgeInsets.zero
+    private var hasBuiltWorld = false
 
     private let hapticLight = UIImpactFeedbackGenerator(style: .light)
     private let hapticMedium = UIImpactFeedbackGenerator(style: .medium)
@@ -11570,39 +11586,104 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         physicsWorld.gravity = CGVector(dx: 0, dy: gravity * gravityScale)
         physicsWorld.contactDelegate = self
         view.isMultipleTouchEnabled = true
+        view.ignoresSiblingOrder = true
+        view.isPaused = false
         safeInsets = view.window?.safeAreaInsets ?? view.safeAreaInsets
         hapticLight.prepare()
         hapticMedium.prepare()
         YumakAudio.shared.start()
-        if ballNode == nil {
+        if !hasBuiltWorld || ballNode == nil {
             buildWorld()
+        } else {
+            ensureStageVisible()
         }
-        // SpriteView can present its scene before the final view size is
-        // applied. Re-center once after presentation so the camera can never
-        // leave Yumak off-screen on the first frame.
+        // The scene can be presented before the final view size is applied.
+        // Re-center once after presentation so the camera can never leave
+        // Yumak off-screen on the first frame.
         run(.sequence([
             .wait(forDuration: 0.12),
             .run { [weak self] in self?.focusOnBall() }
         ]))
         // Second guarded check after the intro card has settled. This catches
-        // any SpriteView whose final size arrives late without snapping a
-        // camera that is already following the ball normally.
+        // any host whose final size arrives late without snapping a camera
+        // that is already following the ball normally.
         run(.sequence([
             .wait(forDuration: 0.48),
             .run { [weak self] in self?.ensureBallVisible() }
+        ]))
+        // Final safety net: if the host had not yet attached the view or the
+        // scene was somehow left empty, rebuild/re-center so no stage can stay
+        // blank. This runs once per presentation and is a no-op when healthy.
+        run(.sequence([
+            .wait(forDuration: 0.9),
+            .run { [weak self] in self?.recoverPresentationIfNeeded() }
         ]))
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
         safeInsets = view?.window?.safeAreaInsets ?? view?.safeAreaInsets ?? .zero
         layoutHUD()
-        guard ballNode != nil else { return }
+        guard hasBuiltWorld, ballNode != nil, size.width > 2, size.height > 2 else { return }
         updateCamera(immediate: true)
+    }
+
+    /// Makes the root world, camera and HUD layers unconditionally visible.
+    /// A healthy frame is untouched; any hidden/transparent/detached layer is
+    /// restored before the next render pass.
+    private func ensureStageVisible() {
+        backgroundColor = chapter.backdrop
+        if worldLayer.parent !== self {
+            addChild(worldLayer)
+        }
+        if cameraNode.parent !== self {
+            addChild(cameraNode)
+        }
+        camera = cameraNode
+        if hudLayer.parent !== self {
+            addChild(hudLayer)
+        }
+        worldLayer.zPosition = 0
+        worldLayer.isHidden = false
+        worldLayer.alpha = 1
+        cameraNode.isHidden = false
+        cameraNode.alpha = 1
+        hudLayer.zPosition = 1000
+        hudLayer.isHidden = false
+        hudLayer.alpha = 1
+        if let ball = ballNode {
+            if ball.parent !== worldLayer {
+                worldLayer.addChild(ball)
+            }
+            ball.isHidden = false
+            ball.alpha = 1
+            if ball.zPosition < 900 {
+                ball.zPosition = 950
+            }
+        }
+        layoutHUD()
+        if size.width > 2, size.height > 2 {
+            updateCamera(immediate: true)
+            ensureBallVisible()
+        }
+    }
+
+    private func recoverPresentationIfNeeded() {
+        guard let view = view else { return }
+        if view.scene !== self {
+            view.presentScene(self)
+        }
+        if !hasBuiltWorld || ballNode == nil {
+            buildWorld()
+            return
+        }
+        ensureStageVisible()
+        focusOnBall()
     }
 
     // MARK: Build
 
     private func buildWorld() {
+        hasBuiltWorld = false
         hudLayer.removeFromParent()
         worldLayer.removeFromParent()
         cameraNode.removeFromParent()
@@ -11863,9 +11944,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         hudLayer.removeAllActions()
         hudLayer.isHidden = false
         hudLayer.alpha = 1
-        if size.width > 2, size.height > 2 {
-            ensureBallVisible()
-        }
+        worldLayer.isHidden = false
+        worldLayer.alpha = 1
+        hasBuiltWorld = true
+        ensureStageVisible()
         // Only the very first level teaches with small hints. Every other
         // stage starts clean, without intro cards, signs or hint banners.
         if tutorial {
@@ -20202,8 +20284,18 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         tutorial: Bool,
         dreamModifier: YumakDreamModifier?,
         dailyStageIndex: Int? = nil,
-        extraMode: YumakExtraMode? = nil
+        extraMode: YumakExtraMode? = nil,
+        force: Bool = false
     ) {
+        let unchanged = hasBuiltWorld
+            && ballNode != nil
+            && self.levelIndex == levelIndex
+            && self.skin == skin
+            && self.crowns == crowns
+            && self.tutorial == tutorial
+            && self.dreamModifier == dreamModifier
+            && self.dailyStageIndex == dailyStageIndex
+            && self.extraMode == extraMode
         self.levelIndex = levelIndex
         self.skin = skin
         self.crowns = crowns
@@ -20216,6 +20308,14 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         physicsWorld.contactDelegate = self
         isPaused = false
         safeInsets = view?.window?.safeAreaInsets ?? view?.safeAreaInsets ?? safeInsets
+        if unchanged, !force {
+            // A host can call presentation both when the SKView is attached and
+            // when SwiftUI reports onAppear. The world is already complete, so
+            // never tear it down and rebuild on the same frame.
+            ensureStageVisible()
+            focusOnBall()
+            return
+        }
         buildWorld()
     }
 

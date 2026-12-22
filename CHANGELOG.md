@@ -9,6 +9,29 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.6.3] - 2026-12-22
+
+### Bölüm geçişi çökmeleri ve boş ekranlar düzeltildi
+
+- **Müzik geçişi güvenli hale getirildi:** Dünya değişimlerinde (10→11,
+  20→21, 30→31, 40→41) iki ayrı müzik oynatıcısını aynı anda açıp kapatmak
+  yerine tek müzik oynatıcısı ve yumuşak ses geçişi kullanılıyor. Efektler
+  tek oynatıcıda sırayla çalıyor; ses grafiği yalnızca bir kez bağlanıyor.
+- **Boş kalan bölümler için oyun sahnesi sağlamlaştırıldı:** SwiftUI
+  `SpriteView` sarmalayıcısı yerine sahneyi doğrudan sunan bir `SKView`
+  köprüsü kullanılıyor. Ekran düzeni değiştiğinde sahne yeniden sunuluyor ve
+  gerekirse yeniden kuruluyor.
+- **Sahne yaşam döngüsü tekilleştirildi:** Aynı karede hem görünüm
+  çağrısıyla hem de sahne bağlanmasıyla dünya kurulması engellendi; dünya,
+  kamera ve HUD katmanları her sunumda görünür ve opak tutuluyor. 0,9
+  saniyelik kurtarma denetimi boş sahneyi kendiliğinden onarıyor.
+- **Bellek sızıntısı giderildi:** Mola geri çağrısının sahneyi güçlü tutmasıyla
+  oluşan döngü kırıldı; ekrandan çıkılan sahnelerin geri çağrıları temizlenip
+  durduruluyor, böylece art arda bölümlerde biriken sahne ve dokular
+  serbest kalıyor.
+- **Doğrulama:** 50/50 bölüm, 50/50 Swift eşleşmesi, 34/34 yay yörüngesi, 7/7
+  günlük etap ve kod hijyeni denetimi temiz geçti.
+
 ## [1.6.2] - 2026-12-22
 
 ### Mola ekranı yenilendi
