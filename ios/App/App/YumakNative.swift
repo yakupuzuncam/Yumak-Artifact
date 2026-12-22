@@ -10158,22 +10158,23 @@ private struct YumakPauseOverlay: View {
         GeometryReader { geometry in
             let compact = geometry.size.height < 440
             let tight = geometry.size.height < 350
-            let horizontalInset: CGFloat = tight ? 8 : (compact ? 14 : 28)
-            let cardPadding: CGFloat = tight ? 14 : (compact ? 19 : 26)
-            let columnGap: CGFloat = tight ? 12 : (compact ? 16 : 20)
-            let actionWidth: CGFloat = tight ? 188 : (compact ? 218 : 244)
-            let ballSize: CGFloat = tight ? 50 : (compact ? 60 : 70)
-            let headingSize: CGFloat = tight ? 26 : (compact ? 31 : 35)
-            let eyebrowSize: CGFloat = tight ? 9.0 : (compact ? 9.8 : 10.6)
-            let titleSize: CGFloat = tight ? 18.5 : (compact ? 21.5 : 25)
-            let primaryHeight: CGFloat = tight ? 44 : (compact ? 52 : 56)
-            let secondaryHeight: CGFloat = tight ? 38 : (compact ? 44 : 48)
+            let horizontalInset: CGFloat = tight ? 10 : (compact ? 16 : 28)
+            let cardPadding: CGFloat = tight ? 12 : (compact ? 15 : 20)
+            let columnGap: CGFloat = tight ? 10 : (compact ? 14 : 18)
+            let actionWidth: CGFloat = tight ? 156 : (compact ? 176 : 204)
+            let ballSize: CGFloat = tight ? 40 : (compact ? 46 : 54)
+            let headingSize: CGFloat = tight ? 20 : (compact ? 23 : 27)
+            let eyebrowSize: CGFloat = tight ? 8.4 : (compact ? 8.8 : 9.6)
+            let titleSize: CGFloat = tight ? 14.5 : (compact ? 16 : 19)
+            let primaryHeight: CGFloat = tight ? 38 : (compact ? 42 : 46)
+            let secondaryHeight: CGFloat = tight ? 32 : (compact ? 35 : 38)
+            let corner: CGFloat = compact ? 24 : 28
 
             ZStack {
-                Color.black.opacity(0.48).ignoresSafeArea()
+                Color.black.opacity(0.45).ignoresSafeArea()
 
                 ZStack {
-                    RoundedRectangle(cornerRadius: 32, style: .continuous)
+                    RoundedRectangle(cornerRadius: corner, style: .continuous)
                         .fill(
                             LinearGradient(
                                 colors: [
@@ -10187,40 +10188,40 @@ private struct YumakPauseOverlay: View {
                         )
 
                     Circle()
-                        .fill(YumakPalette.gold.opacity(0.17))
-                        .frame(width: compact ? 200 : 240)
-                        .blur(radius: 34)
-                        .offset(x: 210, y: -82)
-
-                    Circle()
-                        .fill(YumakPalette.mint.opacity(0.16))
-                        .frame(width: compact ? 180 : 220)
-                        .blur(radius: 32)
-                        .offset(x: -220, y: 92)
-
-                    Circle()
-                        .fill(YumakPalette.lavender.opacity(0.10))
-                        .frame(width: 150)
+                        .fill(YumakPalette.gold.opacity(0.15))
+                        .frame(width: compact ? 150 : 180)
                         .blur(radius: 28)
-                        .offset(x: 90, y: 96)
+                        .offset(x: 175, y: -68)
 
-                    RoundedRectangle(cornerRadius: 25, style: .continuous)
+                    Circle()
+                        .fill(YumakPalette.mint.opacity(0.14))
+                        .frame(width: compact ? 136 : 156)
+                        .blur(radius: 26)
+                        .offset(x: -180, y: 72)
+
+                    Circle()
+                        .fill(YumakPalette.lavender.opacity(0.09))
+                        .frame(width: 112)
+                        .blur(radius: 24)
+                        .offset(x: 72, y: 72)
+
+                    RoundedRectangle(cornerRadius: max(14, corner - 4), style: .continuous)
                         .strokeBorder(
-                            YumakPalette.teal.opacity(0.17),
-                            style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [7, 7])
+                            YumakPalette.teal.opacity(0.13),
+                            style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [6, 6])
                         )
-                        .padding(9)
+                        .padding(6)
 
                     HStack(alignment: .center, spacing: columnGap) {
-                        VStack(alignment: .leading, spacing: tight ? 7 : 10) {
-                            HStack(alignment: .center, spacing: tight ? 9 : 12) {
+                        VStack(alignment: .leading, spacing: tight ? 6 : 8) {
+                            HStack(alignment: .center, spacing: tight ? 8 : 10) {
                                 ZStack(alignment: .bottomTrailing) {
                                     Circle()
                                         .fill(Color.white.opacity(0.66))
-                                        .frame(width: ballSize + 12, height: ballSize + 12)
+                                        .frame(width: ballSize + 10, height: ballSize + 10)
                                     Circle()
                                         .strokeBorder(YumakPalette.teal.opacity(0.14), lineWidth: 1)
-                                        .frame(width: ballSize + 12, height: ballSize + 12)
+                                        .frame(width: ballSize + 10, height: ballSize + 10)
                                     YumakBallMark(size: ballSize, skin: skin)
                                     ZStack {
                                         Circle().fill(YumakPalette.teal)
@@ -10232,15 +10233,15 @@ private struct YumakPauseOverlay: View {
                                     .overlay(Circle().strokeBorder(Color.white.opacity(0.60), lineWidth: 1))
                                     .offset(x: 2, y: 2)
                                 }
-                                .frame(width: ballSize + 16, height: ballSize + 16)
+                                .frame(width: ballSize + 14, height: ballSize + 14)
 
-                                VStack(alignment: .leading, spacing: 3) {
+                                VStack(alignment: .leading, spacing: 1) {
                                     Text("Mola")
                                         .font(.system(size: headingSize, weight: .bold, design: .serif))
                                         .foregroundColor(YumakPalette.ink)
                                     Text(eyebrow)
                                         .font(.system(size: eyebrowSize, weight: .heavy, design: .rounded))
-                                        .tracking(0.8)
+                                        .tracking(0.7)
                                         .foregroundColor(YumakPalette.teal.opacity(0.76))
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.68)
@@ -10250,9 +10251,12 @@ private struct YumakPauseOverlay: View {
 
                                 Button(action: onResume) {
                                     Image(systemName: "xmark")
-                                        .font(.system(size: tight ? 11 : 12.5, weight: .bold))
+                                        .font(.system(size: tight ? 9.5 : 11, weight: .bold))
                                         .foregroundColor(YumakPalette.teal.opacity(0.76))
-                                        .frame(width: tight ? 30 : 36, height: tight ? 30 : 36)
+                                        .frame(
+                                            width: tight ? 26 : (compact ? 28 : 32),
+                                            height: tight ? 26 : (compact ? 28 : 32)
+                                        )
                                         .background(Circle().fill(YumakPalette.teal.opacity(0.08)))
                                 }
                                 .buttonStyle(.plain)
@@ -10274,7 +10278,7 @@ private struct YumakPauseOverlay: View {
                                         endPoint: .trailing
                                     )
                                 )
-                                .frame(width: tight ? 70 : 96, height: 3)
+                                .frame(width: tight ? 54 : (compact ? 62 : 78), height: 2.5)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -10283,23 +10287,23 @@ private struct YumakPauseOverlay: View {
                                 LinearGradient(
                                     colors: [
                                         YumakPalette.teal.opacity(0.02),
-                                        YumakPalette.teal.opacity(0.22),
+                                        YumakPalette.teal.opacity(0.20),
                                         YumakPalette.teal.opacity(0.02)
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
                             )
-                            .frame(width: 1.2, height: tight ? 74 : (compact ? 94 : 108))
+                            .frame(width: 1, height: tight ? 52 : (compact ? 60 : 72))
 
-                        VStack(spacing: tight ? 7 : 9) {
+                        VStack(spacing: tight ? 6 : 8) {
                             Button(action: onResume) {
-                                HStack(spacing: 7) {
+                                HStack(spacing: 6) {
                                     Image(systemName: "play.fill")
-                                        .font(.system(size: tight ? 11 : 12.5, weight: .black))
+                                        .font(.system(size: tight ? 10 : 11.5, weight: .black))
                                     Text("Sürdür")
                                 }
-                                .font(.system(size: tight ? 14.5 : 16, weight: .heavy, design: .rounded))
+                                .font(.system(size: tight ? 13.5 : 15, weight: .heavy, design: .rounded))
                                 .foregroundColor(.white)
                                 .frame(maxWidth: .infinity, minHeight: primaryHeight)
                                 .background(
@@ -10315,52 +10319,56 @@ private struct YumakPauseOverlay: View {
                                     )
                                 )
                                 .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 1))
-                                .shadow(color: YumakPalette.teal.opacity(0.28), radius: 10, y: 5)
+                                .shadow(color: YumakPalette.teal.opacity(0.24), radius: 8, y: 4)
                             }
                             .buttonStyle(YumakCardButtonStyle())
+                            .accessibilityLabel("Sürdür")
+                            .accessibilityHint("Oyunu kaldığın yerden devam ettir")
 
-                            HStack(spacing: 8) {
+                            HStack(spacing: 6) {
                                 Button(action: onRestart) {
-                                    HStack(spacing: 5) {
+                                    HStack(spacing: 4) {
                                         Image(systemName: "arrow.counterclockwise")
-                                            .font(.system(size: tight ? 10 : 11, weight: .bold))
+                                            .font(.system(size: tight ? 9 : 10, weight: .bold))
                                         Text("Baştan")
                                     }
-                                    .font(.system(size: tight ? 11.5 : 12.5, weight: .bold, design: .rounded))
+                                    .font(.system(size: tight ? 11 : 12, weight: .bold, design: .rounded))
                                     .foregroundColor(YumakPalette.ink.opacity(0.82))
                                     .frame(maxWidth: .infinity, minHeight: secondaryHeight)
                                     .background(Capsule().fill(Color.white.opacity(0.76)))
                                     .overlay(Capsule().strokeBorder(YumakPalette.teal.opacity(0.16), lineWidth: 1))
                                 }
                                 .buttonStyle(YumakCardButtonStyle())
+                                .accessibilityLabel("Baştan başlat")
 
                                 Button(action: onExit) {
-                                    HStack(spacing: 5) {
+                                    HStack(spacing: 4) {
                                         Image(systemName: "arrow.left")
-                                            .font(.system(size: tight ? 10 : 11, weight: .bold))
+                                            .font(.system(size: tight ? 9 : 10, weight: .bold))
                                         Text("Çıkış")
                                     }
-                                    .font(.system(size: tight ? 11.5 : 12.5, weight: .bold, design: .rounded))
+                                    .font(.system(size: tight ? 11 : 12, weight: .bold, design: .rounded))
                                     .foregroundColor(YumakPalette.teal.opacity(0.88))
                                     .frame(maxWidth: .infinity, minHeight: secondaryHeight)
                                     .background(Capsule().fill(YumakPalette.paper.opacity(0.72)))
                                     .overlay(Capsule().strokeBorder(YumakPalette.teal.opacity(0.20), lineWidth: 1))
                                 }
                                 .buttonStyle(YumakCardButtonStyle())
+                                .accessibilityLabel("Bölümlerden çık")
                             }
                         }
                         .frame(width: actionWidth)
                     }
                     .padding(cardPadding)
                 }
-                .frame(maxWidth: compact ? 572 : 660)
-                .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+                .frame(maxWidth: tight ? 400 : (compact ? 470 : 540))
+                .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 32, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.55), lineWidth: 1.1)
+                    RoundedRectangle(cornerRadius: corner, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.55), lineWidth: 1)
                         .allowsHitTesting(false)
                 )
-                .shadow(color: YumakPalette.ink.opacity(0.28), radius: 30, y: 14)
+                .shadow(color: YumakPalette.ink.opacity(0.24), radius: 22, y: 10)
                 .padding(.horizontal, horizontalInset)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
@@ -10731,6 +10739,8 @@ private struct YumakGameView: View {
                     },
                     onExit: onExit
                 )
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                .zIndex(4)
             }
         }
         .overlay(alignment: .topTrailing) {
@@ -12565,16 +12575,18 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let deep = YumakInk.dangerDeep
 
         // Warm pulsing warning halo sits under three unmistakably sharp
-        // needles. The palette stays the friendly coral-amber danger family.
-        let glow = SKShapeNode(ellipseOf: CGSize(width: 74, height: 42))
-        glow.position = CGPoint(x: 0, y: 17)
-        glow.fillColor = danger.withAlphaComponent(0.18)
-        glow.strokeColor = hot.withAlphaComponent(0.42)
-        glow.lineWidth = 1.4
+        // needles. It covers the whole silhouette from the striped plinth to
+        // the tallest tip so the full hazard reads as glowing, not just its
+        // base. The palette stays the friendly coral-amber danger family.
+        let glow = SKShapeNode(ellipseOf: CGSize(width: 88, height: 66))
+        glow.position = CGPoint(x: 0, y: 27)
+        glow.fillColor = danger.withAlphaComponent(0.26)
+        glow.strokeColor = hot.withAlphaComponent(0.60)
+        glow.lineWidth = 1.8
         glow.zPosition = -2
         node.addChild(glow)
         glow.run(.repeatForever(.sequence([
-            .group([.fadeAlpha(to: 0.45, duration: 0.95), .scale(to: 1.05, duration: 0.95)]),
+            .group([.fadeAlpha(to: 0.62, duration: 0.95), .scale(to: 1.05, duration: 0.95)]),
             .group([.fadeAlpha(to: 1.0, duration: 0.95), .scale(to: 0.96, duration: 0.95)])
         ])))
 
@@ -12585,11 +12597,34 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         // Three long tapered needle points: wide at the base, razor-sharp at
         // the tip. No round caps or soft ball tips, so touching them clearly
-        // reads as losing a life.
+        // reads as losing a life. Each point gets a full-length warm aura and
+        // an amber core so the glow reaches the tip instead of stopping at
+        // the base.
         let tipHeights: [CGFloat] = [32, 39, 32]
         for index in 0..<3 {
             let x = CGFloat(index - 1) * 15
             let tipY = 11 + tipHeights[index]
+
+            let auraPath = CGMutablePath()
+            auraPath.move(to: CGPoint(x: x - 9.4, y: 10))
+            auraPath.addLine(to: CGPoint(x: x + 9.4, y: 10))
+            auraPath.addQuadCurve(
+                to: CGPoint(x: x, y: tipY + 3.4),
+                control: CGPoint(x: x + 6.6, y: 12 + tipHeights[index] * 0.58)
+            )
+            auraPath.addQuadCurve(
+                to: CGPoint(x: x - 9.4, y: 10),
+                control: CGPoint(x: x - 6.6, y: 12 + tipHeights[index] * 0.58)
+            )
+            auraPath.closeSubpath()
+            let aura = SKShapeNode(path: auraPath)
+            aura.fillColor = hot.withAlphaComponent(0.24)
+            aura.strokeColor = hot.withAlphaComponent(0.58)
+            aura.lineWidth = 2.8
+            aura.lineJoin = .round
+            aura.zPosition = 0.6
+            node.addChild(aura)
+
             let needlePath = CGMutablePath()
             needlePath.move(to: CGPoint(x: x - 7.2, y: 11))
             needlePath.addLine(to: CGPoint(x: x + 7.2, y: 11))
@@ -12611,20 +12646,44 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             needle.zPosition = 1
             node.addChild(needle)
 
+            let corePath = CGMutablePath()
+            corePath.move(to: CGPoint(x: x - 3.3, y: 13.5))
+            corePath.addQuadCurve(
+                to: CGPoint(x: x, y: tipY - 4.0),
+                control: CGPoint(x: x + 1.7, y: 14 + tipHeights[index] * 0.62)
+            )
+            corePath.addQuadCurve(
+                to: CGPoint(x: x + 3.3, y: 13.5),
+                control: CGPoint(x: x - 1.7, y: 14 + tipHeights[index] * 0.62)
+            )
+            corePath.closeSubpath()
+            let core = SKShapeNode(path: corePath)
+            core.fillColor = hot.withAlphaComponent(0.58)
+            core.strokeColor = .clear
+            core.zPosition = 1.1
+            node.addChild(core)
+
             let glintPath = CGMutablePath()
             glintPath.move(to: CGPoint(x: x - 2.6, y: 15))
-            glintPath.addLine(to: CGPoint(x: x - 0.5, y: 11 + tipHeights[index] * 0.72))
+            glintPath.addLine(to: CGPoint(x: x - 0.4, y: 11 + tipHeights[index] * 0.88))
             let glint = SKShapeNode(path: glintPath)
-            glint.strokeColor = hot.withAlphaComponent(0.92)
+            glint.strokeColor = YumakInk.dangerLight.withAlphaComponent(0.92)
             glint.lineWidth = 1.5
             glint.lineCap = .round
             glint.fillColor = .clear
             glint.zPosition = 1.2
             node.addChild(glint)
 
+            let tipGlow = SKShapeNode(circleOfRadius: 4.2)
+            tipGlow.position = CGPoint(x: x, y: tipY)
+            tipGlow.fillColor = hot.withAlphaComponent(0.36)
+            tipGlow.strokeColor = .clear
+            tipGlow.zPosition = 1.3
+            node.addChild(tipGlow)
+
             // A tiny sharp glint above the point reinforces the needle shape
             // without turning the tip itself into a soft round cap.
-            let tipStar = SKShapeNode(path: starPath(radius: 2.5))
+            let tipStar = SKShapeNode(path: starPath(radius: 2.8))
             tipStar.position = CGPoint(x: x, y: tipY + 1.0)
             tipStar.fillColor = hot
             tipStar.strokeColor = .clear

@@ -9,6 +9,19 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.8.2] - 2026-12-22
+
+### Mola ekranı küçültüldü, iğneler baştan uca parlıyor
+
+- **Mola kartı kompaktlaştı:** Kart genişliği, iç boşluklar, düğme yükseklikleri
+  ve başlık boyutları küçültüldü; yumuşak gölgeler ve ince kesikli çerçeveyle
+  daha zarif bir görünüm kazandı. “Sürdür” birincil, “Baştan” ve “Çıkış” ikincil
+  düğme olarak net hiyerarşide kaldı; ekran geçişine yumuşak ölçek/opaklık geldi.
+- **İğne ışıması tamamlandı:** Üç iğnenin her birine uçtan uca uzanan mercan-amber
+  dış ışıma, iç sıcak çekirdek, parlak uç noktası ve daha geniş nabız halkası
+  eklendi. Işıma artık yalnızca tabanda kalmıyor; iğnelerin tamamı ve uçları
+  net biçimde parlıyor.
+
 ## [1.8.1] - 2026-12-22
 
 ### Ana ekran sadeleşti
