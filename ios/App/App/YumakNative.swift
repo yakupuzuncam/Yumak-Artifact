@@ -1349,7 +1349,7 @@ private enum YumakChapter: Int, CaseIterable {
 }
 
 private let yumakLevelsPerChapter = 10
-private let yumakYarnRushStep = 2
+private let yumakYarnRushStep = 3
 
 // MARK: - Level data
 
@@ -2699,7 +2699,7 @@ private enum YumakDreamModifier: Int, CaseIterable {
         case .floaty: return "Daha hafif yerçekimi, daha yüksek zıplama."
         case .doubleJump: return "Havada bir kez daha zıplayabilirsin."
         case .magnet: return "Yünler daha uzaktan toplanır."
-        case .goldRush: return "Her yün İp Gücü'nü doldurur."
+        case .goldRush: return "Her yün İp Gücü'nü başlatır."
         }
     }
 
@@ -7306,7 +7306,7 @@ struct YumakRootView: View {
                             kind: .collect,
                             number: "02",
                             title: "Yün topla",
-                            text: "Her 2 yün İp Gücü verir; güç sırasında yün toplamak süreyi uzatır. Yıldızlar bölüm sonunda açılır.",
+                            text: "Her 3 yün İp Gücü verir: hız, zıplama ve bir kerelik kalkan. Güç sırasında yün toplamak süreyi uzatır. Yıldızlar bölüm sonunda açılır.",
                             height: cardHeight,
                             compact: compact
                         )
@@ -10568,7 +10568,7 @@ private struct YumakMechanicLegend: View {
                 tint: YumakPalette.mint,
                 symbol: "circle",
                 title: "İP GÜCÜ",
-                detail: "2 yün"
+                detail: "3 yün + kalkan"
             )
             chip(
                 tint: YumakPalette.gold,
@@ -10584,7 +10584,7 @@ private struct YumakMechanicLegend: View {
             )
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("İp Gücü iki yünde açılır. Düşüş sonrası altın koruma halkası gelir. Paraşüt için havada zıpla.")
+        .accessibilityLabel("İp Gücü üç yünde açılır: hız, zıplama ve tek seferlik kalkan verir. Kalkan çarpmayı engeller.")
     }
 
     private func chip(tint: Color, symbol: String, title: String, detail: String) -> some View {
@@ -11495,6 +11495,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private let hudChipGap: CGFloat = 5
     private var yarnLabel: SKLabelNode?
     private var yarnTitleLabel: SKLabelNode?
+    private var yarnPowerTag: SKLabelNode?
     private var yarnChargeDots: [SKShapeNode] = []
     private var missionChip: SKShapeNode?
     private var missionLabel: SKLabelNode?
@@ -11579,6 +11580,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private var glideCanopy: SKNode?
     private var glideCue: SKNode?
     private var yarnRushTimer: CGFloat = 0
+    private var rushCharge = 0
+    private var rushShield = false
     private var rushChain = 0
     private var bestRushChain = 0
     private var comboCount = 0
@@ -11850,6 +11853,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         glideCanopy = nil
         glideCue = nil
         yarnRushTimer = 0
+        rushCharge = 0
+        rushShield = false
         rushChain = 0
         bestRushChain = 0
         comboCount = 0
@@ -16797,13 +16802,32 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         node.addChild(grace)
         graceRing = grace
 
-        let rush = SKShapeNode(circleOfRadius: ballRadius + 11)
+        let rush = SKShapeNode(circleOfRadius: ballRadius + 12)
         rush.name = "rush-ring"
-        rush.strokeColor = YumakInk.mint.withAlphaComponent(0.9)
-        rush.lineWidth = 1.8
-        rush.fillColor = .clear
+        rush.strokeColor = YumakInk.paleMint.withAlphaComponent(0.95)
+        rush.lineWidth = 2.6
+        rush.fillColor = YumakInk.mint.withAlphaComponent(0.10)
         rush.alpha = 0
         rush.zPosition = 13
+        let rushStars = SKNode()
+        rushStars.name = "rush-stars"
+        for index in 0..<3 {
+            let angle = CGFloat(index) * (.pi * 2 / 3)
+            let star = SKShapeNode(path: starPath(radius: index == 0 ? 3.6 : 2.8))
+            star.position = CGPoint(
+                x: cos(angle) * (ballRadius + 17),
+                y: sin(angle) * (ballRadius + 17)
+            )
+            star.fillColor = (index == 0 ? YumakInk.gold : YumakInk.paper)
+                .withAlphaComponent(0.95)
+            star.strokeColor = .clear
+            star.zPosition = 0.5
+            rushStars.addChild(star)
+        }
+        rush.addChild(rushStars)
+        if !UIAccessibility.isReduceMotionEnabled {
+            rushStars.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 2.2)))
+        }
         node.addChild(rush)
         rushGlow = rush
 
@@ -17536,6 +17560,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         yarnRushTimer = max(0, yarnRushTimer - dt)
         if wasRushing, yarnRushTimer == 0 {
             rushTrailTimer = 0
+            rushShield = false
+            rushChain = 0
             updateHUD()
         }
         comboTimer = max(0, comboTimer - dt)
@@ -17693,9 +17719,12 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             glideCue?.setScale(pulse)
         }
 
-        let speedCap = maxSpeed * (yarnRushTimer > 0 ? 1.30 : 1)
+        let rushingNow = yarnRushTimer > 0
+        let speedCap = maxSpeed * (rushingNow ? 1.42 : 1)
         let target = direction * speedCap
-        let acceleration = (grounded ? 3000 : 1900) * dt
+        let acceleration = (grounded
+            ? (rushingNow ? 3900 : 3000)
+            : (rushingNow ? 2600 : 1900)) * dt
 
         if direction != 0 {
             body.velocity.dx = approach(body.velocity.dx, target, acceleration)
@@ -17965,7 +17994,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         // physics units and was not enough to overcome the old gravity.
         body.velocity = CGVector(
             dx: body.velocity.dx,
-            dy: activeJumpSpeed + (yarnRushTimer > 0 ? 65 : 0)
+            dy: activeJumpSpeed * (yarnRushTimer > 0 ? 1.12 : 1)
         )
         jumpBuffer = 0
         jumpAssist = 0.10
@@ -18182,8 +18211,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let velocityX = ballNode.physicsBody?.velocity.dx ?? 0
         let rushing = yarnRushTimer > 0
         let lookAhead = min(
-            rushing ? 72 : 55,
-            max(rushing ? -60 : -45, velocityX * (rushing ? 0.16 : 0.12))
+            rushing ? 86 : 55,
+            max(rushing ? -70 : -45, velocityX * (rushing ? 0.17 : 0.12))
         )
         if immediate {
             cameraLookAheadSmoothed = lookAhead
@@ -18482,13 +18511,14 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         yarnLabel = yarnText
 
         let ipTag = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        ipTag.text = "İP"
-        ipTag.fontSize = 6.2
-        ipTag.fontColor = YumakInk.paper.withAlphaComponent(0.62)
+        ipTag.text = "GÜÇ"
+        ipTag.fontSize = 6.0
+        ipTag.fontColor = YumakInk.paper.withAlphaComponent(0.72)
         ipTag.horizontalAlignmentMode = .left
         ipTag.verticalAlignmentMode = .center
         ipTag.position = CGPoint(x: 32, y: 11)
         yarn.addChild(ipTag)
+        yarnPowerTag = ipTag
 
         for index in 0..<yarnRushStep {
             let dot = SKShapeNode(circleOfRadius: 3.0)
@@ -18899,13 +18929,18 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         yarnChip?.strokeColor = rushing
             ? YumakInk.gold.withAlphaComponent(0.84)
             : YumakInk.mint.withAlphaComponent(0.58)
+        yarnPowerTag?.text = rushing ? "AKTİF" : "GÜÇ"
+        yarnPowerTag?.fontColor = rushing
+            ? YumakInk.gold
+            : YumakInk.paper.withAlphaComponent(0.72)
 
-        let yarnCharge = yarnRushTimer > 0 ? yarnRushStep : collectedYarn % yarnRushStep
+        let yarnCharge = rushing ? yarnRushStep : max(0, min(yarnRushStep, rushCharge))
         for (index, dot) in yarnChargeDots.enumerated() {
-            dot.fillColor = index < yarnCharge
+            let lit = index < yarnCharge
+            dot.fillColor = lit
                 ? (rushing ? YumakInk.gold : YumakInk.mint)
                 : YumakInk.white.withAlphaComponent(0.18)
-            dot.alpha = index < yarnCharge ? 1 : 0.72
+            dot.alpha = lit ? 1 : 0.72
         }
 
         let gaugeVisible = rushing || yarnCharge > 0
@@ -18916,7 +18951,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 ? (rushing ? YumakInk.gold : YumakInk.mint)
                 : YumakInk.white.withAlphaComponent(0.18)
         }
-        rushGaugeLabel?.text = rushing ? "İp Gücü" : "Güç \(yarnCharge)/\(yarnRushStep)"
+        rushGaugeLabel?.text = rushing
+            ? "Hız + Zıpla + Kalkan"
+            : "Güç \(yarnCharge)/\(yarnRushStep)"
         rushGaugeLabel?.fontColor = rushing
             ? YumakInk.gold
             : YumakInk.paper.withAlphaComponent(0.78)
@@ -19761,7 +19798,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             return
         }
         if !explainedRush, !isDailyMode, extraMode == nil, levelIndex < 5 {
-            hintLabel?.text = "2 yün = İp Gücü • hız + zıplama"
+            hintLabel?.text = "3 yün = İp Gücü • hız + zıplama + kalkan"
             hintChip?.run(.sequence([
                 .wait(forDuration: 6.0),
                 .fadeOut(withDuration: 0.7)
@@ -19813,7 +19850,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         } else if tutorialStep == 1 {
             if (ballNode.physicsBody?.velocity.dy ?? 0) > 160 {
                 tutorialStep = 2
-                hintLabel?.text = "Altın yünleri topla • 2 yün = İp Gücü"
+                hintLabel?.text = "Altın yünleri topla • 3 yün = İp Gücü"
             }
         } else if tutorialStep == 2 {
             if collectedYarn > 0 {
@@ -19887,7 +19924,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         banner.addChild(title)
 
         let subtitle = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
-        subtitle.text = "Hız + zıplama"
+        subtitle.text = "Hız + zıplama + kalkan"
         subtitle.fontSize = 7.5
         subtitle.fontColor = YumakInk.paper.withAlphaComponent(0.72)
         subtitle.horizontalAlignmentMode = .left
@@ -19909,6 +19946,38 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             ]),
             .removeFromParent()
         ]))
+    }
+
+    /// While İp Gücü is active Yumak carries a one-hit mint shield. Taking a
+    /// hazard or side-swiping a butterfly pops the shield instead of costing
+    /// a heart, bounces Yumak clear and ends the boost.
+    @discardableResult
+    private func breakRushShield() -> Bool {
+        guard rushShield, yarnRushTimer > 0, !isChillMode,
+              !didComplete, !didFail, deadTimer <= 0 else { return false }
+        rushShield = false
+        yarnRushTimer = 0
+        rushCharge = 0
+        rushChain = 0
+        rushTrailTimer = 0
+        invulnerableTimer = max(invulnerableTimer, 1.25)
+        if let body = ballNode?.physicsBody {
+            body.isResting = false
+            body.velocity = CGVector(dx: body.velocity.dx * 0.35, dy: max(body.velocity.dy, 430))
+        }
+        let point = ballNode?.position ?? .zero
+        spawnRushRing()
+        spawnBurst(
+            at: point,
+            colors: [YumakInk.paleMint, YumakInk.mint, YumakInk.gold, YumakInk.paper],
+            count: 22,
+            power: 220,
+            size: 4
+        )
+        mediumHaptic(0.95)
+        YumakAudio.shared.play("spring")
+        updateHUD()
+        return true
     }
 
     private func spawnRushRing() {
@@ -20017,38 +20086,51 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             .removeFromParent()
         ]))
 
-        if collectedYarn % yarnRushStep == 0 {
-            yarnRushTimer = 2.4 + (wasRushing ? 0.5 : 0)
-            explainedRush = true
+        if wasRushing {
+            // Collecting more yarn during the boost extends both the active
+            // window and the rush chain, so the power rewards momentum.
+            yarnRushTimer = min(8.0, yarnRushTimer + 0.65)
             updateHUD()
-            spawnRushRing()
-            yarnChip?.removeAllActions()
-            yarnChip?.run(.sequence([
-                .scale(to: 1.12, duration: 0.10),
-                .scale(to: 1.0, duration: 0.16)
-            ]))
             rushGauge?.run(.sequence([
-                .scale(to: 1.18, duration: 0.10),
-                .scale(to: 1.0, duration: 0.16)
+                .scale(to: 1.14, duration: 0.08),
+                .scale(to: 1.0, duration: 0.14)
             ]))
-            mediumHaptic(0.85)
-            YumakAudio.shared.play("rush")
-            spawnBurst(
-                at: ballNode.position,
-                colors: [YumakInk.gold, YumakInk.paleMint, YumakInk.lavender],
-                count: 18,
-                power: 200,
-                size: 4
-            )
-        } else if wasRushing {
-            // Collecting more yarn while the boost is active extends the chain.
-            yarnRushTimer = min(4.2, yarnRushTimer + 0.45)
-        } else if collectedYarn % yarnRushStep == 1, !didShowRushChargeHint {
-            didShowRushChargeHint = true
-            rushGauge?.run(.sequence([
-                .scale(to: 1.12, duration: 0.10),
-                .scale(to: 1.0, duration: 0.16)
-            ]))
+        } else {
+            rushCharge += 1
+            if rushCharge >= yarnRushStep {
+                rushCharge = 0
+                yarnRushTimer = 5.0
+                rushShield = true
+                explainedRush = true
+                didShowRushChargeHint = true
+                updateHUD()
+                spawnRushRing()
+                yarnChip?.removeAllActions()
+                yarnChip?.run(.sequence([
+                    .scale(to: 1.12, duration: 0.10),
+                    .scale(to: 1.0, duration: 0.16)
+                ]))
+                rushGauge?.run(.sequence([
+                    .scale(to: 1.18, duration: 0.10),
+                    .scale(to: 1.0, duration: 0.16)
+                ]))
+                mediumHaptic(0.85)
+                YumakAudio.shared.play("rush")
+                spawnBurst(
+                    at: ballNode.position,
+                    colors: [YumakInk.gold, YumakInk.paleMint, YumakInk.mint, YumakInk.paper],
+                    count: 20,
+                    power: 210,
+                    size: 4
+                )
+            } else {
+                didShowRushChargeHint = true
+                updateHUD()
+                rushGauge?.run(.sequence([
+                    .scale(to: 1.12, duration: 0.10),
+                    .scale(to: 1.0, duration: 0.16)
+                ]))
+            }
         }
 
     }
@@ -20154,7 +20236,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 power: 165,
                 size: 3.5
             )
-        } else {
+        } else if !breakRushShield() {
             die()
         }
     }
@@ -20333,6 +20415,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         ballNode?.physicsBody?.velocity = .zero
         ballNode?.physicsBody?.isDynamic = false
         yarnRushTimer = 0
+        rushShield = false
+        rushCharge = 0
         rushGlow?.alpha = 0
         rushGauge?.alpha = 0
 
@@ -20556,6 +20640,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         glideTime = 0
         wasGliding = false
         yarnRushTimer = 0
+        rushShield = false
+        rushCharge = 0
         comboCount = 0
         comboTimer = 0
         falls += 1
@@ -20616,6 +20702,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         clearSwing()
         swingCooldown = 0
         yarnRushTimer = 0
+        rushShield = false
+        rushCharge = 0
         comboCount = 0
         comboTimer = 0
         glideRequested = false
@@ -20674,6 +20762,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         didFail = true
         clearSwing()
         yarnRushTimer = 0
+        rushShield = false
+        rushCharge = 0
         deadTimer = 0
         heldDirections.removeAll()
         jumpTouches.removeAll()
@@ -21246,7 +21336,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             collectYarn(otherNode)
         } else if otherMask == Category.hazard {
             if invulnerableTimer <= 0, !isChillMode {
-                die()
+                if !breakRushShield() {
+                    die()
+                }
             }
         } else if otherMask == Category.spring {
             bounceSpring(otherNode)

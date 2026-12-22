@@ -9,6 +9,26 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.7.2] - 2026-12-22
+
+### İp Gücü artık gerçekten işe yarıyor
+
+- **Üç yünde doluyor:** İp Gücü artık 2 yerine 3 yün toplayınca açılıyor.
+  Yün çipindeki üç güç noktası birer birer doluyor; çip “GÜÇ” etiketiyle
+  durumu gösteriyor, dolunca “İp Gücü / AKTİF” oluyor. Altın İp rüyasında
+  her yün gücü başlatmaya devam ediyor.
+- **Belirgin güçlendirme:** İp Gücü açıkken Yumak %42 daha hızlı koşuyor,
+  %12 daha yükseğe zıplıyor ve havada daha çabuk yön değiştiriyor. Kamera
+  daha ileriye bakıyor; Yumak’ın çevresinde nane kalkan halkası ve dönen
+  yıldızlar beliriyor. Gösterge “Hız + Zıpla + Kalkan” yazıyor.
+- **Tek seferlik kalkan:** İp Gücü açıkken iğne, makas veya sarılı kelebeğe
+  çarpınca can gitmiyor; kalkan patlıyor, Yumak yukarı sıçrıyor ve güç sona
+  eriyor. Çukur ölümlerini kalkan engellemiyor.
+- **Süre uzatma:** Güç açıkken yün toplamaya devam etmek süreyi her yünde
+  0,65 saniye uzatıyor (en fazla 8 saniye) ve ustalık zincirini büyütüyor.
+- **Doğrulama:** 50/50 bölüm, 50/50 Swift eşleşmesi, 34/34 yay yörüngesi, 7/7
+  günlük etap, Swift sözdizimi ve kod hijyeni denetimi temiz geçti.
+
 ## [1.7.1] - 2026-12-22
 
 ### Ortak görsel dil: topla / dokunma / dev görev yıldızı
