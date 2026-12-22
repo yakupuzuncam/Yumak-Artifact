@@ -10358,108 +10358,219 @@ private struct YumakSettingsPanel: View {
 private struct YumakPauseOverlay: View {
     let eyebrow: String
     let title: String
+    let skin: YumakSkin
     let onResume: () -> Void
     let onRestart: () -> Void
     let onExit: () -> Void
 
     var body: some View {
         GeometryReader { geometry in
-            let compact = geometry.size.height < 400
+            let compact = geometry.size.height < 440
+            let tight = geometry.size.height < 350
+            let horizontalInset: CGFloat = tight ? 8 : (compact ? 14 : 28)
+            let cardPadding: CGFloat = tight ? 14 : (compact ? 19 : 26)
+            let columnGap: CGFloat = tight ? 12 : (compact ? 16 : 20)
+            let actionWidth: CGFloat = tight ? 188 : (compact ? 218 : 244)
+            let ballSize: CGFloat = tight ? 50 : (compact ? 60 : 70)
+            let headingSize: CGFloat = tight ? 26 : (compact ? 31 : 35)
+            let eyebrowSize: CGFloat = tight ? 9.0 : (compact ? 9.8 : 10.6)
+            let titleSize: CGFloat = tight ? 18.5 : (compact ? 21.5 : 25)
+            let primaryHeight: CGFloat = tight ? 44 : (compact ? 52 : 56)
+            let secondaryHeight: CGFloat = tight ? 38 : (compact ? 44 : 48)
 
             ZStack {
-                Color.black.opacity(0.44).ignoresSafeArea()
+                Color.black.opacity(0.48).ignoresSafeArea()
 
-                VStack(spacing: compact ? 10 : 13) {
-                    HStack(spacing: 8) {
-                        Text("Mola")
-                            .font(.system(size: compact ? 20 : 25, weight: .bold, design: .serif))
-                            .foregroundColor(YumakPalette.ink)
-                        Spacer(minLength: 6)
-                        Button(action: onResume) {
-                            Image(systemName: "xmark")
-                                .font(.system(size: compact ? 12 : 13.5, weight: .bold))
-                                .foregroundColor(YumakPalette.teal.opacity(0.80))
-                                .frame(width: compact ? 34 : 40, height: compact ? 34 : 40)
-                                .background(Circle().fill(YumakPalette.teal.opacity(0.08)))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Molayı kapat ve oyuna dön")
-                    }
+                ZStack {
+                    RoundedRectangle(cornerRadius: 32, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color(red: 0.992, green: 0.972, blue: 0.930),
+                                    YumakPalette.paper,
+                                    Color(red: 0.925, green: 0.875, blue: 0.780)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
 
-                    VStack(spacing: compact ? 2 : 3) {
-                        Text(eyebrow)
-                            .font(.system(size: compact ? 9.5 : 10.5, weight: .heavy, design: .rounded))
-                            .tracking(0.8)
-                            .foregroundColor(YumakPalette.teal.opacity(0.72))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                        Text(title)
-                            .font(.system(size: compact ? 18 : 22, weight: .heavy, design: .rounded))
-                            .foregroundColor(YumakPalette.ink)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.72)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, compact ? 10 : 13)
-                    .background(
-                        RoundedRectangle(cornerRadius: 17, style: .continuous)
-                            .fill(YumakPalette.teal.opacity(0.07))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 17, style: .continuous)
-                            .strokeBorder(YumakPalette.teal.opacity(0.12), lineWidth: 1)
-                            .allowsHitTesting(false)
-                    )
+                    Circle()
+                        .fill(YumakPalette.gold.opacity(0.17))
+                        .frame(width: compact ? 200 : 240)
+                        .blur(radius: 34)
+                        .offset(x: 210, y: -82)
 
-                    VStack(spacing: compact ? 7 : 9) {
-                        Button(action: onResume) {
-                            HStack(spacing: 7) {
-                                Image(systemName: "play.fill")
-                                    .font(.system(size: compact ? 11 : 12, weight: .black))
-                                Text("Sürdür")
-                            }
-                            .frame(maxWidth: .infinity, minHeight: compact ? 44 : 50)
-                        }
-                        .buttonStyle(YumakPrimaryButtonStyle())
+                    Circle()
+                        .fill(YumakPalette.mint.opacity(0.16))
+                        .frame(width: compact ? 180 : 220)
+                        .blur(radius: 32)
+                        .offset(x: -220, y: 92)
 
-                        HStack(spacing: 8) {
-                            Button(action: onRestart) {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "arrow.counterclockwise")
-                                        .font(.system(size: 11, weight: .bold))
-                                    Text("Baştan")
+                    Circle()
+                        .fill(YumakPalette.lavender.opacity(0.10))
+                        .frame(width: 150)
+                        .blur(radius: 28)
+                        .offset(x: 90, y: 96)
+
+                    RoundedRectangle(cornerRadius: 25, style: .continuous)
+                        .strokeBorder(
+                            YumakPalette.teal.opacity(0.17),
+                            style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [7, 7])
+                        )
+                        .padding(9)
+
+                    HStack(alignment: .center, spacing: columnGap) {
+                        VStack(alignment: .leading, spacing: tight ? 7 : 10) {
+                            HStack(alignment: .center, spacing: tight ? 9 : 12) {
+                                ZStack(alignment: .bottomTrailing) {
+                                    Circle()
+                                        .fill(Color.white.opacity(0.66))
+                                        .frame(width: ballSize + 12, height: ballSize + 12)
+                                    Circle()
+                                        .strokeBorder(YumakPalette.teal.opacity(0.14), lineWidth: 1)
+                                        .frame(width: ballSize + 12, height: ballSize + 12)
+                                    YumakBallMark(size: ballSize, skin: skin)
+                                    ZStack {
+                                        Circle().fill(YumakPalette.teal)
+                                        Image(systemName: "pause.fill")
+                                            .font(.system(size: ballSize * 0.16, weight: .black))
+                                            .foregroundColor(YumakPalette.paper)
+                                    }
+                                    .frame(width: ballSize * 0.36, height: ballSize * 0.36)
+                                    .overlay(Circle().strokeBorder(Color.white.opacity(0.60), lineWidth: 1))
+                                    .offset(x: 2, y: 2)
                                 }
-                                .frame(maxWidth: .infinity, minHeight: compact ? 40 : 44)
-                            }
-                            .buttonStyle(YumakSecondaryButtonStyle())
+                                .frame(width: ballSize + 16, height: ballSize + 16)
 
-                            Button(action: onExit) {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "house.fill")
-                                        .font(.system(size: 10.5, weight: .bold))
-                                    Text("Çıkış")
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("Mola")
+                                        .font(.system(size: headingSize, weight: .bold, design: .serif))
+                                        .foregroundColor(YumakPalette.ink)
+                                    Text(eyebrow)
+                                        .font(.system(size: eyebrowSize, weight: .heavy, design: .rounded))
+                                        .tracking(0.8)
+                                        .foregroundColor(YumakPalette.teal.opacity(0.76))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.68)
                                 }
-                                .frame(maxWidth: .infinity, minHeight: compact ? 40 : 44)
+
+                                Spacer(minLength: 2)
+
+                                Button(action: onResume) {
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: tight ? 11 : 12.5, weight: .bold))
+                                        .foregroundColor(YumakPalette.teal.opacity(0.76))
+                                        .frame(width: tight ? 30 : 36, height: tight ? 30 : 36)
+                                        .background(Circle().fill(YumakPalette.teal.opacity(0.08)))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Molayı kapat ve oyuna dön")
                             }
-                            .buttonStyle(YumakSecondaryButtonStyle())
+
+                            Text(title)
+                                .font(.system(size: titleSize, weight: .heavy, design: .rounded))
+                                .foregroundColor(YumakPalette.ink)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.70)
+                                .fixedSize(horizontal: false, vertical: true)
+
+                            Capsule()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [YumakPalette.gold, YumakPalette.gold.opacity(0.25)],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .frame(width: tight ? 70 : 96, height: 3)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        YumakPalette.teal.opacity(0.02),
+                                        YumakPalette.teal.opacity(0.22),
+                                        YumakPalette.teal.opacity(0.02)
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .frame(width: 1.2, height: tight ? 74 : (compact ? 94 : 108))
+
+                        VStack(spacing: tight ? 7 : 9) {
+                            Button(action: onResume) {
+                                HStack(spacing: 7) {
+                                    Image(systemName: "play.fill")
+                                        .font(.system(size: tight ? 11 : 12.5, weight: .black))
+                                    Text("Sürdür")
+                                }
+                                .font(.system(size: tight ? 14.5 : 16, weight: .heavy, design: .rounded))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity, minHeight: primaryHeight)
+                                .background(
+                                    Capsule().fill(
+                                        LinearGradient(
+                                            colors: [
+                                                Color(red: 0.12, green: 0.38, blue: 0.40),
+                                                YumakPalette.teal
+                                            ],
+                                            startPoint: .topLeading,
+                                            endPoint: .bottomTrailing
+                                        )
+                                    )
+                                )
+                                .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 1))
+                                .shadow(color: YumakPalette.teal.opacity(0.28), radius: 10, y: 5)
+                            }
+                            .buttonStyle(YumakCardButtonStyle())
+
+                            HStack(spacing: 8) {
+                                Button(action: onRestart) {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: "arrow.counterclockwise")
+                                            .font(.system(size: tight ? 10 : 11, weight: .bold))
+                                        Text("Baştan")
+                                    }
+                                    .font(.system(size: tight ? 11.5 : 12.5, weight: .bold, design: .rounded))
+                                    .foregroundColor(YumakPalette.ink.opacity(0.82))
+                                    .frame(maxWidth: .infinity, minHeight: secondaryHeight)
+                                    .background(Capsule().fill(Color.white.opacity(0.76)))
+                                    .overlay(Capsule().strokeBorder(YumakPalette.teal.opacity(0.16), lineWidth: 1))
+                                }
+                                .buttonStyle(YumakCardButtonStyle())
+
+                                Button(action: onExit) {
+                                    HStack(spacing: 5) {
+                                        Image(systemName: "arrow.left")
+                                            .font(.system(size: tight ? 10 : 11, weight: .bold))
+                                        Text("Çıkış")
+                                    }
+                                    .font(.system(size: tight ? 11.5 : 12.5, weight: .bold, design: .rounded))
+                                    .foregroundColor(YumakPalette.teal.opacity(0.88))
+                                    .frame(maxWidth: .infinity, minHeight: secondaryHeight)
+                                    .background(Capsule().fill(YumakPalette.paper.opacity(0.72)))
+                                    .overlay(Capsule().strokeBorder(YumakPalette.teal.opacity(0.20), lineWidth: 1))
+                                }
+                                .buttonStyle(YumakCardButtonStyle())
+                            }
+                        }
+                        .frame(width: actionWidth)
                     }
+                    .padding(cardPadding)
                 }
-                .padding(compact ? 14 : 18)
-                .frame(maxWidth: compact ? 326 : 372)
-                .background(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .fill(YumakPalette.paper.opacity(0.98))
-                )
+                .frame(maxWidth: compact ? 572 : 660)
+                .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .strokeBorder(YumakPalette.teal.opacity(0.14), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 32, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.55), lineWidth: 1.1)
                         .allowsHitTesting(false)
                 )
-                .shadow(color: YumakPalette.ink.opacity(0.22), radius: 24, y: 12)
-                .padding(compact ? 10 : 20)
+                .shadow(color: YumakPalette.ink.opacity(0.28), radius: 30, y: 14)
+                .padding(.horizontal, horizontalInset)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
@@ -10818,6 +10929,7 @@ private struct YumakGameView: View {
                 YumakPauseOverlay(
                     eyebrow: pauseEyebrow,
                     title: pauseTitle,
+                    skin: skin,
                     onResume: {
                         paused = false
                         scene.isPaused = false
@@ -11171,7 +11283,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private let hudChipHeight: CGFloat = 38
     private let hudTitleWidth: CGFloat = 196
     private let hudLivesWidth: CGFloat = 132
-    private let hudYarnWidth: CGFloat = 92
+    private let hudYarnWidth: CGFloat = 112
+    private let hudYarnHeight: CGFloat = 46
     private let hudTimerWidth: CGFloat = 62
     private let hudChipGap: CGFloat = 5
     private var yarnLabel: SKLabelNode?
@@ -11714,6 +11827,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         }
 
         buildTerrain(grid: grid, width: width)
+        addLeftStartApron()
         addAutoCheckpointIfNeeded(grid: grid, width: width)
         for mover in spec.movers {
             addMover(spec: mover, isBridge: true)
@@ -11877,6 +11991,85 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 addPlank(col: start, row: row, width: col - start)
             }
         }
+    }
+
+    /// The camera shows a little extra scene space to the left of every
+    /// start so Yumak is born clear of the touch controls. Extend the opening
+    /// ground through that space so the stage begins on solid, continuous
+    /// floor instead of beside an empty cliff.
+    private func addLeftStartApron() {
+        let groundTop = cellBottom(row: 9)
+        let extraLeft: CGFloat = 28
+        let overlapRight: CGFloat = 40
+        let width = backdropLeftOverscan + extraLeft + overlapRight
+        let leftX = -backdropLeftOverscan - extraLeft
+        let height = groundTop
+        let corner: CGFloat = 12
+
+        let node = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: corner)
+        node.position = CGPoint(x: leftX + width / 2, y: height / 2)
+        node.fillColor = chapter.ground
+        // No outline: the apron has to blend into the authored start block.
+        node.strokeColor = .clear
+        node.zPosition = 10.5
+
+        let mood = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: corner)
+        mood.fillColor = levelTint.withAlphaComponent(0.045)
+        mood.strokeColor = .clear
+        mood.zPosition = 2
+        node.addChild(mood)
+
+        let top = SKShapeNode(rectOf: CGSize(width: max(4, width - 6), height: 9), cornerRadius: 3)
+        top.position = CGPoint(x: 0, y: height / 2 - 4.5)
+        top.fillColor = chapter.groundTop
+        top.strokeColor = .clear
+        top.zPosition = 1
+        node.addChild(top)
+
+        let topLight = SKShapeNode(rectOf: CGSize(width: max(4, width - 12), height: 2), cornerRadius: 1)
+        topLight.position = CGPoint(x: 0, y: height / 2 - 1.2)
+        topLight.fillColor = YumakInk.paper.withAlphaComponent(0.74)
+        topLight.strokeColor = .clear
+        topLight.zPosition = 3
+        node.addChild(topLight)
+
+        let tintLine = SKShapeNode(rectOf: CGSize(width: max(4, width - 24), height: 1.4), cornerRadius: 0.7)
+        tintLine.position = CGPoint(x: 0, y: height / 2 - 7)
+        tintLine.fillColor = levelTint.withAlphaComponent(0.36)
+        tintLine.strokeColor = .clear
+        tintLine.zPosition = 3
+        node.addChild(tintLine)
+
+        var grainY = height / 2 - 23
+        while grainY > -height / 2 + 10 {
+            var grainX = -width / 2 + 26
+            while grainX < width / 2 - 20 {
+                let grain = SKShapeNode(rectOf: CGSize(width: 26, height: 2.2), cornerRadius: 1)
+                grain.position = CGPoint(x: grainX, y: grainY)
+                grain.fillColor = chapter.detail.withAlphaComponent(0.18)
+                grain.strokeColor = .clear
+                grain.zPosition = 1
+                node.addChild(grain)
+                grainX += 62
+            }
+            grainY -= 24
+        }
+
+        addPlatformTheme(to: node, width: width, height: height, isPlank: false)
+
+        let colliderWidth = width - overlapRight
+        let body = SKPhysicsBody(
+            rectangleOf: CGSize(width: colliderWidth, height: height),
+            center: CGPoint(x: -overlapRight / 2, y: 0)
+        )
+        body.isDynamic = false
+        body.friction = 0
+        body.categoryBitMask = Category.ground
+        body.collisionBitMask = Category.ball
+        body.contactTestBitMask = Category.ball
+        node.physicsBody = body
+
+        worldLayer.addChild(node)
     }
 
     private func addSolidRect(col: Int, row: Int, width: Int, height: Int) {
@@ -12648,8 +12841,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         node.name = "yarn"
         node.zPosition = 30
 
-        let glow = SKShapeNode(ellipseOf: CGSize(width: 52, height: 40))
-        glow.fillColor = tint.withAlphaComponent(0.13)
+        let glow = SKShapeNode(ellipseOf: CGSize(width: 62, height: 48))
+        glow.fillColor = tint.withAlphaComponent(0.16)
         glow.strokeColor = .clear
         glow.zPosition = -2
         node.addChild(glow)
@@ -12658,9 +12851,23 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             .group([.scale(to: 0.96, duration: 1.0), .fadeAlpha(to: 1.0, duration: 1.0)])
         ])))
 
+        // A soft halo makes the main collectible read clearly against every
+        // world backdrop, including busy upper-platform skies.
+        let halo = SKShapeNode(circleOfRadius: 25)
+        halo.fillColor = .clear
+        halo.strokeColor = YumakInk.paper.withAlphaComponent(0.36)
+        halo.lineWidth = 1.5
+        halo.zPosition = -1.6
+        node.addChild(halo)
+        halo.run(.repeatForever(.sequence([
+            .group([.scale(to: 1.16, duration: 1.15), .fadeAlpha(to: 0.22, duration: 1.15)]),
+            .group([.scale(to: 0.94, duration: 1.15), .fadeAlpha(to: 0.72, duration: 1.15)])
+        ])))
+
         // A two-loop yarn bow/skein instead of another round ball.
         let bow = SKNode()
         bow.zPosition = 0.4
+        bow.setScale(1.15)
         node.addChild(bow)
 
         for side: CGFloat in [-1, 1] {
@@ -12744,15 +12951,27 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         tailTip.zPosition = 1.1
         bow.addChild(tailTip)
 
-        let sparkle = SKShapeNode(path: starPath(radius: 3.4))
-        sparkle.position = CGPoint(x: 13, y: 15)
-        sparkle.fillColor = YumakInk.paper.withAlphaComponent(0.92)
+        let sparkle = SKShapeNode(path: starPath(radius: 4.0))
+        sparkle.position = CGPoint(x: 14, y: 16)
+        sparkle.fillColor = YumakInk.paper.withAlphaComponent(0.94)
         sparkle.strokeColor = .clear
         sparkle.zPosition = 1.5
         node.addChild(sparkle)
         sparkle.run(.repeatForever(.sequence([
             .group([.scale(to: 0.55, duration: 0.6), .fadeAlpha(to: 0.25, duration: 0.6)]),
             .group([.scale(to: 1.0, duration: 0.6), .fadeAlpha(to: 1.0, duration: 0.6)])
+        ])))
+
+        let goldSpark = SKShapeNode(path: starPath(radius: 2.7))
+        goldSpark.position = CGPoint(x: -17, y: 11)
+        goldSpark.fillColor = YumakInk.gold.withAlphaComponent(0.95)
+        goldSpark.strokeColor = .clear
+        goldSpark.zPosition = 1.5
+        node.addChild(goldSpark)
+        goldSpark.run(.repeatForever(.sequence([
+            .wait(forDuration: 0.35),
+            .group([.scale(to: 0.60, duration: 0.65), .fadeAlpha(to: 0.28, duration: 0.65)]),
+            .group([.scale(to: 1.0, duration: 0.65), .fadeAlpha(to: 1.0, duration: 0.65)])
         ])))
 
         bow.run(.repeatForever(.sequence([
@@ -16993,8 +17212,19 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         previousBallVelocityY = body.velocity.dy
 
+        // The extended start apron is solid, but its left edge sits just past
+        // the visible frame. Keep Yumak on the stage instead of letting him
+        // roll into the scene margin.
+        let leftLimit = -backdropLeftOverscan + 76
+        if ballNode.position.x < leftLimit {
+            ballNode.position.x = leftLimit
+            if body.velocity.dx < 0 {
+                body.velocity.dx = 0
+            }
+        }
+
         if ballNode.position.y < -120
-            || ballNode.position.x < -70
+            || ballNode.position.x < -backdropLeftOverscan - 160
             || ballNode.position.x > worldWidth + 70 {
             die()
         }
@@ -17659,59 +17889,69 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         livesChip = livesBar
 
         let yarn = SKShapeNode(
-            rectOf: CGSize(width: hudYarnWidth, height: hudChipHeight),
-            cornerRadius: hudChipHeight / 2
+            rectOf: CGSize(width: hudYarnWidth, height: hudYarnHeight),
+            cornerRadius: hudYarnHeight / 2
         )
-        yarn.fillColor = YumakInk.ink.withAlphaComponent(0.56)
-        yarn.strokeColor = YumakInk.white.withAlphaComponent(0.18)
-        yarn.lineWidth = 1
+        yarn.fillColor = YumakInk.ink.withAlphaComponent(0.70)
+        yarn.strokeColor = YumakInk.mint.withAlphaComponent(0.58)
+        yarn.lineWidth = 1.5
         yarn.zPosition = 1
-        let yarnSheen = SKShapeNode(
-            rectOf: CGSize(width: hudYarnWidth - 24, height: 1.1),
-            cornerRadius: 0.55
+
+        let yarnGlow = SKShapeNode(
+            rectOf: CGSize(width: hudYarnWidth - 6, height: hudYarnHeight - 6),
+            cornerRadius: (hudYarnHeight - 6) / 2
         )
-        yarnSheen.position = CGPoint(x: 0, y: hudChipHeight / 2 - 7)
-        yarnSheen.fillColor = YumakInk.white.withAlphaComponent(0.13)
+        yarnGlow.fillColor = YumakInk.mint.withAlphaComponent(0.11)
+        yarnGlow.strokeColor = .clear
+        yarnGlow.zPosition = 0.4
+        yarn.addChild(yarnGlow)
+
+        let yarnSheen = SKShapeNode(
+            rectOf: CGSize(width: hudYarnWidth - 26, height: 1.4),
+            cornerRadius: 0.7
+        )
+        yarnSheen.position = CGPoint(x: 0, y: hudYarnHeight / 2 - 8)
+        yarnSheen.fillColor = YumakInk.white.withAlphaComponent(0.18)
         yarnSheen.strokeColor = .clear
         yarn.addChild(yarnSheen)
 
         // The HUD icon is the same two-loop yarn skein the player collects in
         // every level, not a round ball.
-        let miniYarn = makeYarnSkeinMark(scale: 0.52)
-        miniYarn.position = CGPoint(x: -30, y: 0)
+        let miniYarn = makeYarnSkeinMark(scale: 0.70)
+        miniYarn.position = CGPoint(x: -35, y: 0)
         yarn.addChild(miniYarn)
 
         let yarnTitle = SKLabelNode(fontNamed: "AvenirNext-Bold")
         yarnTitle.text = "Yün"
-        yarnTitle.fontSize = 6.6
-        yarnTitle.fontColor = YumakInk.white.withAlphaComponent(0.62)
+        yarnTitle.fontSize = 7.4
+        yarnTitle.fontColor = YumakInk.mint.withAlphaComponent(0.88)
         yarnTitle.horizontalAlignmentMode = .left
         yarnTitle.verticalAlignmentMode = .center
-        yarnTitle.position = CGPoint(x: -14, y: 8)
+        yarnTitle.position = CGPoint(x: -17, y: 11)
         yarn.addChild(yarnTitle)
         yarnTitleLabel = yarnTitle
 
-        let yarnText = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        yarnText.fontSize = 11.6
+        let yarnText = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        yarnText.fontSize = 14.6
         yarnText.fontColor = YumakInk.white
         yarnText.horizontalAlignmentMode = .left
         yarnText.verticalAlignmentMode = .center
-        yarnText.position = CGPoint(x: -14, y: -6)
+        yarnText.position = CGPoint(x: -17, y: -4.5)
         yarn.addChild(yarnText)
         yarnLabel = yarnText
 
         let ipTag = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         ipTag.text = "İP"
-        ipTag.fontSize = 5.6
-        ipTag.fontColor = YumakInk.paper.withAlphaComponent(0.58)
+        ipTag.fontSize = 6.2
+        ipTag.fontColor = YumakInk.paper.withAlphaComponent(0.62)
         ipTag.horizontalAlignmentMode = .left
         ipTag.verticalAlignmentMode = .center
-        ipTag.position = CGPoint(x: 22, y: 8)
+        ipTag.position = CGPoint(x: 32, y: 11)
         yarn.addChild(ipTag)
 
         for index in 0..<yarnRushStep {
-            let dot = SKShapeNode(circleOfRadius: 2.6)
-            dot.position = CGPoint(x: 24 + CGFloat(index) * 9, y: -6)
+            let dot = SKShapeNode(circleOfRadius: 3.0)
+            dot.position = CGPoint(x: 32 + CGFloat(index) * 10, y: -5)
             dot.fillColor = YumakInk.white.withAlphaComponent(0.18)
             dot.strokeColor = YumakInk.ink.withAlphaComponent(0.24)
             dot.lineWidth = 0.5
@@ -17923,13 +18163,16 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         // hearts dead-centre, compact yarn + timer beside a 52 pt pause button
         // on the same centreline. Very narrow screens gently shrink the side
         // chips so nothing ever crowds the hearts.
-        let narrowShelf = width < 620
+        let narrowShelf = width < 660
         let titleScale: CGFloat = narrowShelf ? 0.88 : 1
         let statScale: CGFloat = narrowShelf ? 0.84 : 1
+        // The yarn counter is the game's main goal, so it stays the largest
+        // chip on the shelf even on very narrow phones.
+        let yarnScale: CGFloat = narrowShelf ? 0.78 : 1
         let titleWidth = hudTitleWidth * titleScale
-        let yarnWidth = hudYarnWidth * statScale
+        let yarnWidth = hudYarnWidth * yarnScale
         let timerWidth = hudTimerWidth * statScale
-        let statGap = hudChipGap * statScale
+        let statGap = hudChipGap * yarnScale
 
         let titleLeft = -width / 2 + (narrowShelf ? 12 : 16) + safeInsets.left
         titleChip?.setScale(titleScale)
@@ -17944,7 +18187,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             max(preferredStatsLeft, hudLivesWidth / 2 + 8),
             pauseLeftEdge - 4 - statsWidth
         )
-        yarnChip?.setScale(statScale)
+        yarnChip?.setScale(yarnScale)
         yarnChip?.position = CGPoint(
             x: statsLeft + yarnWidth / 2,
             y: topY
@@ -18038,16 +18281,16 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             titleLabel?.fontSize = 12.0
         }
         yarnLabel?.text = "\(collectedYarn)/\(totalYarn)"
-        yarnLabel?.fontColor = collectedYarn >= totalYarn ? YumakInk.gold : YumakInk.white
+        yarnLabel?.fontColor = collectedYarn >= totalYarn ? YumakInk.gold : YumakInk.paper
 
         let rushing = yarnRushTimer > 0
         yarnTitleLabel?.text = rushing ? "İp Gücü" : "Yün"
         yarnTitleLabel?.fontColor = rushing
-            ? YumakInk.mint
-            : YumakInk.white.withAlphaComponent(0.60)
+            ? YumakInk.gold
+            : YumakInk.mint.withAlphaComponent(0.90)
         yarnChip?.strokeColor = rushing
-            ? YumakInk.mint.withAlphaComponent(0.72)
-            : YumakInk.white.withAlphaComponent(0.15)
+            ? YumakInk.gold.withAlphaComponent(0.84)
+            : YumakInk.mint.withAlphaComponent(0.58)
 
         let yarnCharge = yarnRushTimer > 0 ? yarnRushStep : collectedYarn % yarnRushStep
         for (index, dot) in yarnChargeDots.enumerated() {

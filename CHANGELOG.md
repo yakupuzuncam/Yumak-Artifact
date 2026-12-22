@@ -9,6 +9,40 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.6.2] - 2026-12-22
+
+### Mola ekranı yenilendi
+
+- **Daha büyük ve şık mola kartı:** Küçük dikey kart yerine geniş yatay
+  kompozisyon geldi. Yumuşak kâğıt degrade, sıcak altın/nane ışık lekeleri,
+  kesik çizgili çerçevesi, oynanan Yumak görünümü ve duraklat rozetiyle
+  tasarlandı.
+- **Net bilgi hiyerarşisi:** Solda “Mola” başlığı, mod/dünya etiketi ve
+  örneğin “Bölüm 46 • Balon Geçidi” biçiminde bölüm adı; sağda büyük
+  **Sürdür** düğmesi ile **Baştan** ve **Çıkış**. Ayarlar ve mekanik
+  açıklamaları molada yer almıyor.
+
+### Sol başlangıç artık uçurum değil
+
+- **Kesintisiz başlangıç zemini:** Kameranın sol taraftaki ekstra sahne payı,
+  seviyenin kendi zemin dokusuyla (üst çizgi, ışık, desen ve platform süsleri)
+  devam eden sağlam bir başlangıç apronuyla dolduruldu. Bölüm artık solda boş
+  uçurumla başlamıyor.
+- **Sol sınır güvencesi:** Yumak aprona çıktıktan sonra görünür çerçevenin sol
+  kenarında yumuşak biçimde durduruluyor; sola yuvarlanınca düşmüyor. Bu
+  düzen 50 bölümün tamamında aynı.
+
+### Yün toplama öne çıkarıldı
+
+- **HUD yün sayacı büyüdü:** Üst rafın ana hedefi olan yün çipi 92×38’den
+  112×46’ya çıkarıldı; nane ışıması, belirgin çerçeve, daha büyük yün çilesi
+  simgesi, kalın sayı yazısı ve daha okunaklı güç noktaları eklendi. Dar
+  ekranlarda diğer çiplerden daha büyük kalacak şekilde ölçekleniyor.
+- **Toplanabilir yünler güzelleşti:** Dünyadaki yün çileleri %15 büyütüldü;
+  yumuşak nabız atan halka, geniş ışıma, büyük beyaz parıltı ve altın kıvılcım
+  eklendi. Özellikle üst platformlarda ve kalabalık gökyüzlerinde daha net
+  görünüyor.
+
 ## [1.6.1] - 2026-12-17
 
 ### Arayüz ve mola ekranı
