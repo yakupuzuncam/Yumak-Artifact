@@ -11305,6 +11305,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private var yarnLabel: SKLabelNode?
     private var yarnTitleLabel: SKLabelNode?
     private var yarnChargeDots: [SKShapeNode] = []
+    private var missionChip: SKShapeNode?
+    private var missionLabel: SKLabelNode?
+    private var missionStars: [SKShapeNode] = []
+    private let hudMissionWidth: CGFloat = 240
+    private let hudMissionHeight: CGFloat = 30
     private var hintChip: SKNode?
     private var hintLabel: SKLabelNode?
     private var explainedRush = false
@@ -11741,6 +11746,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         timerChip = nil
         timerLabel = nil
         timerRefresh = 0
+        missionChip = nil
+        missionLabel = nil
+        missionStars.removeAll()
         bridgeHintX = 0
         didShowBridgeHint = false
         retryButton = nil
@@ -14985,10 +14993,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 .scale(to: 1.0, duration: 0.14)
             ]))
 
-            // A small spark flies from the station to the boss status bar, so
-            // the connection between "I activated this" and the boss is clear.
+            // A small gold star flies from the collected medal into the boss
+            // status bar, so the player sees the pickup being spent on the
+            // boss and filling one of its three lock slots.
             if bossNode != nil {
-                let start = node.position
+                let start = CGPoint(x: node.position.x, y: node.position.y + 40)
                 let end = pip.parent?.convert(pip.position, to: worldLayer)
                     ?? bossNode?.position
                     ?? start
@@ -15001,10 +15010,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                         y: max(start.y, end.y) + 54
                     )
                 )
-                let token = SKShapeNode(circleOfRadius: 4.5)
-                token.fillColor = bossKind?.tint ?? YumakInk.gold
-                token.strokeColor = YumakInk.paper.withAlphaComponent(0.88)
-                token.lineWidth = 1
+                let token = SKShapeNode(path: starPath(radius: 6.8))
+                token.fillColor = YumakInk.gold
+                token.strokeColor = YumakInk.paper.withAlphaComponent(0.92)
+                token.lineWidth = 1.3
                 token.zPosition = 72
                 token.position = start
                 worldLayer.addChild(token)
@@ -15025,7 +15034,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         }
 
         spawnBurst(
-            at: node.position,
+            at: CGPoint(x: node.position.x, y: node.position.y + 40),
             colors: [bossKind?.tint ?? YumakInk.gold, YumakInk.paper, YumakInk.gold],
             count: 14,
             power: 150,
@@ -15045,6 +15054,16 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             revealBossCore()
         } else {
             updateHUD()
+        }
+        let missionIndex = bossMechanismsActivated - 1
+        if missionIndex >= 0, missionIndex < missionStars.count {
+            let missionStar = missionStars[missionIndex]
+            missionStar.removeAllActions()
+            missionStar.setScale(1.6)
+            missionStar.run(.group([
+                .scale(to: 1.0, duration: 0.24),
+                .rotate(byAngle: .pi * 2, duration: 0.32)
+            ]))
         }
     }
 
@@ -15101,6 +15120,19 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         boss.addChild(core)
         bossCore = core
+
+        boss.run(.sequence([
+            .scale(to: 1.06, duration: 0.12),
+            .scale(to: 1.0, duration: 0.18)
+        ]))
+        let coreWorld = boss.convert(core.position, to: worldLayer)
+        spawnBurst(
+            at: coreWorld,
+            colors: [YumakInk.gold, YumakInk.paper, YumakInk.dangerHot],
+            count: 18,
+            power: 210,
+            size: 4
+        )
 
         core.run(.sequence([
             .scale(to: 1.14, duration: 0.16),
@@ -18385,6 +18417,66 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         controls["control.skipTutorial"] = skip
         hudLayer.addChild(skip)
         tutorialSkip = skip
+
+        missionChip = nil
+        missionLabel = nil
+        missionStars.removeAll()
+        if isBossLevel {
+            // Boss levels have a second, mandatory mission on top of yarn:
+            // collect the three gold star medals to unlock the boss. The chip
+            // sits just below the top shelf so it never crowds the title,
+            // hearts or stats, and it fills its star pips as medals are used.
+            let chip = SKShapeNode(
+                rectOf: CGSize(width: hudMissionWidth, height: hudMissionHeight),
+                cornerRadius: hudMissionHeight / 2
+            )
+            chip.fillColor = YumakInk.ink.withAlphaComponent(0.72)
+            chip.strokeColor = YumakInk.gold.withAlphaComponent(0.70)
+            chip.lineWidth = 1.4
+            chip.zPosition = 2
+
+            let badgeGlow = SKShapeNode(circleOfRadius: 13)
+            badgeGlow.position = CGPoint(x: -104, y: 0)
+            badgeGlow.fillColor = YumakInk.gold.withAlphaComponent(0.20)
+            badgeGlow.strokeColor = .clear
+            chip.addChild(badgeGlow)
+
+            let badge = SKShapeNode(circleOfRadius: 10)
+            badge.position = CGPoint(x: -104, y: 0)
+            badge.fillColor = YumakInk.gold
+            badge.strokeColor = YumakInk.paper.withAlphaComponent(0.72)
+            badge.lineWidth = 1.2
+            chip.addChild(badge)
+
+            let badgeStar = SKShapeNode(path: starPath(radius: 6.2))
+            badgeStar.fillColor = YumakInk.paper
+            badgeStar.strokeColor = YumakInk.woodDark.withAlphaComponent(0.48)
+            badgeStar.lineWidth = 0.7
+            badgeStar.zPosition = 1
+            badge.addChild(badgeStar)
+
+            let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
+            label.fontSize = 9.0
+            label.fontColor = YumakInk.paper
+            label.horizontalAlignmentMode = .left
+            label.verticalAlignmentMode = .center
+            label.position = CGPoint(x: -89, y: 0)
+            chip.addChild(label)
+            missionLabel = label
+
+            for index in 0..<bossMechanismsNeeded {
+                let pip = SKShapeNode(path: starPath(radius: 6.8))
+                pip.position = CGPoint(x: 64 + CGFloat(index) * 17, y: 0)
+                pip.fillColor = YumakInk.white.withAlphaComponent(0.16)
+                pip.strokeColor = YumakInk.gold.withAlphaComponent(0.36)
+                pip.lineWidth = 0.8
+                pip.zPosition = 1
+                chip.addChild(pip)
+                missionStars.append(pip)
+            }
+            hudLayer.addChild(chip)
+            missionChip = chip
+        }
     }
 
     private func updateTimerHUD() {
@@ -18525,6 +18617,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             x: statsLeft + yarnWidth + statGap + timerWidth / 2,
             y: topY
         )
+        let missionY = topY - max(hudChipHeight, hudYarnHeight * yarnScale) / 2
+            - 5 - hudMissionHeight / 2
+        missionChip?.position = CGPoint(x: 0, y: missionY)
         controls["control.exit"]?.position = CGPoint(x: width / 2 - 22 - safeInsets.right, y: topY)
         controls["control.restart"]?.position = CGPoint(x: width / 2 - 65 - safeInsets.right, y: topY)
         controls["control.pause"]?.position = CGPoint(x: width / 2 - 108 - safeInsets.right, y: topY)
@@ -18569,6 +18664,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         yarnChip?.alpha = 1
         timerChip?.isHidden = false
         timerChip?.alpha = 1
+        if missionChip != nil {
+            missionChip?.isHidden = false
+            missionChip?.alpha = 1
+        }
         if !hudLayer.isHidden || hudLayer.alpha < 0.999 {
             hudLayer.isHidden = false
             hudLayer.alpha = 1
@@ -18653,6 +18752,41 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             dot.alpha = 1.0
             dot.childNode(withName: "heart-glow")?.alpha = alive ? 0.78 : 0
             dot.childNode(withName: "heart-shine")?.alpha = alive ? 0.90 : 0.20
+        }
+
+        if isBossLevel {
+            let needed = max(1, bossMechanismsNeeded)
+            let collected = max(0, min(needed, bossMechanismsActivated))
+            let missionText: String
+            let missionColor: UIColor
+            if bossDefeated {
+                missionText = "Dev engel • geçildi"
+                missionColor = YumakInk.mint
+            } else if collected >= needed {
+                missionText = "Dev engel • \(collected)/\(needed) • Zıpla!"
+                missionColor = YumakInk.gold
+            } else {
+                missionText = "Dev engel • \(collected)/\(needed) yıldız"
+                missionColor = YumakInk.paper
+            }
+            missionLabel?.text = missionText
+            missionLabel?.fontColor = missionColor
+            missionChip?.fillColor = YumakInk.ink.withAlphaComponent(0.72)
+            missionChip?.strokeColor = (bossDefeated ? YumakInk.mint : YumakInk.gold)
+                .withAlphaComponent(0.72)
+            missionChip?.isHidden = false
+            missionChip?.alpha = 1
+            for (index, pip) in missionStars.enumerated() {
+                let lit = index < collected
+                pip.fillColor = lit
+                    ? (bossDefeated ? YumakInk.mint : YumakInk.gold)
+                    : YumakInk.white.withAlphaComponent(0.16)
+                pip.strokeColor = lit
+                    ? YumakInk.paper.withAlphaComponent(0.88)
+                    : YumakInk.gold.withAlphaComponent(0.36)
+                pip.setScale(lit ? 1.0 : 0.86)
+                pip.alpha = 1
+            }
         }
 
         updateTimerHUD()

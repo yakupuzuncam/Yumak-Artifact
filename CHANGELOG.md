@@ -9,6 +9,21 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.6.5] - 2026-12-22
+
+### Dev engel görevleri HUD’da görünür oldu
+
+- **Üstte ikinci görev çipi:** Dev engel bölümlerinde üst rafın hemen
+  altında altın yıldız rozetli “Dev engel • 0/3 yıldız” çipi görünüyor.
+  Toplanan her altın yıldız madalyası bu çipteki üç yıldız yuvasından birini
+  dolduruyor.
+- **Toplananlar dev engelde kullanılıyor:** Madalya alınınca altın yıldız
+  doğrudan dev engelin üç kilit yuvasına uçup birini dolduruyor ve dev engel
+  sarsılıyor. Üçüncü yıldızda çip “3/3 • Zıpla!” durumuna geçiyor, dev engelin
+  zayıf noktası açılıyor. Dev engel geçilince çip “geçildi” oluyor.
+- **Doğrulama:** 50/50 bölüm, 50/50 Swift eşleşmesi, 34/34 yay yörüngesi, 7/7
+  günlük etap, Swift sözdizimi ve kod hijyeni denetimi temiz geçti.
+
 ## [1.6.4] - 2026-12-22
 
 ### Tehlike ve toplanabilir dilleri netleştirildi
