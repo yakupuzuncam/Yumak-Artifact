@@ -12564,15 +12564,14 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let danger = YumakInk.danger
         let hot = YumakInk.dangerHot
         let deep = YumakInk.dangerDeep
-        let ink = YumakInk.ink
 
-        // Pulsing warning halo and striped base share the red-orange danger
-        // language with the thorn butterflies and scissors.
-        let glow = SKShapeNode(ellipseOf: CGSize(width: 70, height: 30))
-        glow.position = CGPoint(x: 0, y: 12)
-        glow.fillColor = danger.withAlphaComponent(0.16)
-        glow.strokeColor = hot.withAlphaComponent(0.36)
-        glow.lineWidth = 1.2
+        // Warm pulsing warning halo sits under three unmistakably sharp
+        // needles. The palette stays the friendly coral-amber danger family.
+        let glow = SKShapeNode(ellipseOf: CGSize(width: 74, height: 42))
+        glow.position = CGPoint(x: 0, y: 17)
+        glow.fillColor = danger.withAlphaComponent(0.18)
+        glow.strokeColor = hot.withAlphaComponent(0.42)
+        glow.lineWidth = 1.4
         glow.zPosition = -2
         node.addChild(glow)
         glow.run(.repeatForever(.sequence([
@@ -12598,40 +12597,56 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             base.addChild(stripe)
         }
 
+        // Three long tapered needle points: wide at the base, razor-sharp at
+        // the tip. No round caps or soft ball tips, so touching them clearly
+        // reads as losing a life.
+        let tipHeights: [CGFloat] = [32, 39, 32]
         for index in 0..<3 {
             let x = CGFloat(index - 1) * 15
-            let spike = SKShapeNode(rectOf: CGSize(width: 8, height: 25), cornerRadius: 4)
-            spike.position = CGPoint(x: x, y: 17)
-            spike.fillColor = danger
-            spike.strokeColor = deep
-            spike.lineWidth = 1.4
-            spike.zPosition = 1
-            node.addChild(spike)
+            let tipY = 11 + tipHeights[index]
+            let needlePath = CGMutablePath()
+            needlePath.move(to: CGPoint(x: x - 7.2, y: 11))
+            needlePath.addLine(to: CGPoint(x: x + 7.2, y: 11))
+            needlePath.addQuadCurve(
+                to: CGPoint(x: x, y: tipY),
+                control: CGPoint(x: x + 5.0, y: 11 + tipHeights[index] * 0.58)
+            )
+            needlePath.addQuadCurve(
+                to: CGPoint(x: x - 7.2, y: 11),
+                control: CGPoint(x: x - 5.0, y: 11 + tipHeights[index] * 0.58)
+            )
+            needlePath.closeSubpath()
 
-            let shine = SKShapeNode(rectOf: CGSize(width: 1.8, height: 16), cornerRadius: 0.9)
-            shine.position = CGPoint(x: x - 0.8, y: 18)
-            shine.fillColor = hot.withAlphaComponent(0.86)
-            shine.strokeColor = .clear
-            shine.zPosition = 1.2
-            node.addChild(shine)
+            let needle = SKShapeNode(path: needlePath)
+            needle.fillColor = danger
+            needle.strokeColor = deep
+            needle.lineWidth = 1.9
+            needle.lineJoin = .miter
+            needle.zPosition = 1
+            node.addChild(needle)
 
-            let tip = SKShapeNode(circleOfRadius: 3.6)
-            tip.position = CGPoint(x: x, y: 31)
-            tip.fillColor = hot
-            tip.strokeColor = deep.withAlphaComponent(0.80)
-            tip.lineWidth = 1.1
-            tip.zPosition = 1.3
-            node.addChild(tip)
+            let glintPath = CGMutablePath()
+            glintPath.move(to: CGPoint(x: x - 2.6, y: 15))
+            glintPath.addLine(to: CGPoint(x: x - 0.5, y: 11 + tipHeights[index] * 0.72))
+            let glint = SKShapeNode(path: glintPath)
+            glint.strokeColor = hot.withAlphaComponent(0.92)
+            glint.lineWidth = 1.5
+            glint.lineCap = .round
+            glint.fillColor = .clear
+            glint.zPosition = 1.2
+            node.addChild(glint)
 
-            let tipDot = SKShapeNode(circleOfRadius: 1.2)
-            tipDot.position = CGPoint(x: x - 0.8, y: 32)
-            tipDot.fillColor = ink.withAlphaComponent(0.42)
-            tipDot.strokeColor = .clear
-            tipDot.zPosition = 1.4
-            node.addChild(tipDot)
+            // A tiny sharp glint above the point reinforces the needle shape
+            // without turning the tip itself into a soft round cap.
+            let tipStar = SKShapeNode(path: starPath(radius: 2.5))
+            tipStar.position = CGPoint(x: x, y: tipY + 1.0)
+            tipStar.fillColor = hot
+            tipStar.strokeColor = .clear
+            tipStar.zPosition = 1.4
+            node.addChild(tipStar)
         }
 
-        let body = SKPhysicsBody(rectangleOf: CGSize(width: 38, height: 26), center: CGPoint(x: 0, y: 17))
+        let body = SKPhysicsBody(rectangleOf: CGSize(width: 40, height: 30), center: CGPoint(x: 0, y: 22))
         body.isDynamic = false
         body.categoryBitMask = Category.hazard
         body.collisionBitMask = 0
@@ -12650,12 +12665,15 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let danger = YumakInk.danger
         let hot = YumakInk.dangerHot
         let deep = YumakInk.dangerDeep
+        let ink = YumakInk.ink
 
-        let base = SKShapeNode(rectOf: CGSize(width: 48, height: 13), cornerRadius: 6.5)
+        // Striped plinth and warm pulsing halo mark the whole object as a
+        // hazard, never as a pickup.
+        let base = SKShapeNode(rectOf: CGSize(width: 50, height: 13), cornerRadius: 6.5)
         base.position = CGPoint(x: 0, y: 5)
-        base.fillColor = YumakInk.woodDark.withAlphaComponent(0.92)
-        base.strokeColor = danger.withAlphaComponent(0.82)
-        base.lineWidth = 1.4
+        base.fillColor = deep
+        base.strokeColor = danger
+        base.lineWidth = 1.6
         node.addChild(base)
 
         for index in -2...2 {
@@ -12668,11 +12686,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             base.addChild(stripe)
         }
 
-        let glow = SKShapeNode(circleOfRadius: 31)
-        glow.position = CGPoint(x: 0, y: 30)
-        glow.fillColor = danger.withAlphaComponent(0.17)
-        glow.strokeColor = hot.withAlphaComponent(0.38)
-        glow.lineWidth = 1.3
+        let glow = SKShapeNode(circleOfRadius: 36)
+        glow.position = CGPoint(x: 0, y: 32)
+        glow.fillColor = YumakInk.danger.withAlphaComponent(0.18)
+        glow.strokeColor = hot.withAlphaComponent(0.42)
+        glow.lineWidth = 1.5
         glow.zPosition = -2
         node.addChild(glow)
         glow.run(.repeatForever(.sequence([
@@ -12681,125 +12699,137 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         ])))
 
         let rotor = SKNode()
-        rotor.position = CGPoint(x: 0, y: 28)
+        rotor.position = CGPoint(x: 0, y: 32)
         node.addChild(rotor)
 
-        // Two rotating warning arcs make the spinning blades read as a hazard
-        // even before the player is close enough to see the red handles.
         for index in 0..<2 {
             let start = CGFloat(index) * .pi + 0.35
             let arcPath = CGMutablePath()
             arcPath.addArc(
                 center: .zero,
-                radius: 32,
+                radius: 37,
                 startAngle: start,
                 endAngle: start + 1.05,
                 clockwise: false
             )
             let arc = SKShapeNode(path: arcPath)
-            arc.strokeColor = hot.withAlphaComponent(0.62)
-            arc.lineWidth = 2.2
+            arc.strokeColor = hot.withAlphaComponent(0.66)
+            arc.lineWidth = 2.4
             arc.lineCap = .round
             arc.fillColor = .clear
             arc.zPosition = -1.4
             rotor.addChild(arc)
         }
 
-        let steel = UIColor(red: 0.88, green: 0.92, blue: 0.93, alpha: 1)
-        let outline = deep
+        // Every part of the spinning scissors uses the coral-red danger
+        // family: sharp coral blades with an amber glint and deep-coral loop
+        // handles. There is no pale metal or pastel fill that could be
+        // mistaken for a collectible.
         let handle = danger
 
         for side: CGFloat in [-1, 1] {
-            // Each rigid half carries one pointed blade above the pivot and one
-            // finger loop below it. Tilting the two halves in opposite
-            // directions makes them cross at the screw like real open scissors.
             let half = SKNode()
-            half.zRotation = side * -0.26
+            half.zRotation = side * -0.30
             rotor.addChild(half)
 
             let bladePath = CGMutablePath()
-            bladePath.move(to: CGPoint(x: -3.4, y: 1.5))
-            bladePath.addLine(to: CGPoint(x: 3.4, y: 1.5))
-            bladePath.addLine(to: CGPoint(x: 2.2, y: 15.5))
-            bladePath.addLine(to: CGPoint(x: 0.0, y: 27.5))
-            bladePath.addLine(to: CGPoint(x: -2.2, y: 15.5))
+            bladePath.move(to: CGPoint(x: -5.2, y: 1.5))
+            bladePath.addLine(to: CGPoint(x: 5.2, y: 1.5))
+            bladePath.addQuadCurve(
+                to: CGPoint(x: 0.0, y: 35.0),
+                control: CGPoint(x: 4.8, y: 20.0)
+            )
+            bladePath.addQuadCurve(
+                to: CGPoint(x: -5.2, y: 1.5),
+                control: CGPoint(x: -4.8, y: 20.0)
+            )
             bladePath.closeSubpath()
             let blade = SKShapeNode(path: bladePath)
-            blade.fillColor = steel
-            blade.strokeColor = outline
-            blade.lineWidth = 1.8
-            blade.lineJoin = .round
+            blade.fillColor = danger
+            blade.strokeColor = deep
+            blade.lineWidth = 2.0
+            blade.lineJoin = .miter
             blade.zPosition = 1
             half.addChild(blade)
 
             let edgePath = CGMutablePath()
-            edgePath.move(to: CGPoint(x: -1.3, y: 5.5))
-            edgePath.addLine(to: CGPoint(x: 0.0, y: 23.0))
+            edgePath.move(to: CGPoint(x: -1.5, y: 6.0))
+            edgePath.addQuadCurve(
+                to: CGPoint(x: -0.2, y: 31.0),
+                control: CGPoint(x: -2.0, y: 19.0)
+            )
             let edge = SKShapeNode(path: edgePath)
             edge.strokeColor = hot
-            edge.lineWidth = 1.8
+            edge.lineWidth = 1.7
             edge.lineCap = .round
             edge.fillColor = .clear
             edge.zPosition = 1.2
             half.addChild(edge)
 
-            let tipGlow = SKShapeNode(circleOfRadius: 3.4)
-            tipGlow.position = CGPoint(x: 0, y: 26.8)
-            tipGlow.fillColor = hot.withAlphaComponent(0.48)
+            let tipGlow = SKShapeNode(circleOfRadius: 3.2)
+            tipGlow.position = CGPoint(x: 0, y: 34.2)
+            tipGlow.fillColor = hot.withAlphaComponent(0.42)
             tipGlow.strokeColor = .clear
             tipGlow.zPosition = 0.8
             half.addChild(tipGlow)
 
-            let tip = SKShapeNode(circleOfRadius: 1.7)
-            tip.position = CGPoint(x: 0, y: 26.8)
-            tip.fillColor = hot
-            tip.strokeColor = deep
-            tip.lineWidth = 0.6
-            tip.zPosition = 1.4
-            half.addChild(tip)
+            let tipStar = SKShapeNode(path: starPath(radius: 3.0))
+            tipStar.position = CGPoint(x: 0, y: 35.6)
+            tipStar.fillColor = hot
+            tipStar.strokeColor = deep.withAlphaComponent(0.55)
+            tipStar.lineWidth = 0.6
+            tipStar.zPosition = 1.5
+            half.addChild(tipStar)
 
             let shankPath = CGMutablePath()
             shankPath.move(to: CGPoint(x: 0, y: -2.5))
-            shankPath.addLine(to: CGPoint(x: 0, y: -13.5))
+            shankPath.addLine(to: CGPoint(x: 0, y: -14.5))
             let shankInk = SKShapeNode(path: shankPath)
             shankInk.strokeColor = deep
-            shankInk.lineWidth = 6.4
+            shankInk.lineWidth = 7.4
             shankInk.lineCap = .round
             shankInk.fillColor = .clear
             shankInk.zPosition = 0.7
             half.addChild(shankInk)
             let shank = SKShapeNode(path: shankPath)
             shank.strokeColor = handle
-            shank.lineWidth = 3.6
+            shank.lineWidth = 4.2
             shank.lineCap = .round
             shank.fillColor = .clear
             shank.zPosition = 0.8
             half.addChild(shank)
 
-            let loopInk = SKShapeNode(ellipseOf: CGSize(width: 16, height: 11.5))
-            loopInk.position = CGPoint(x: 0, y: -19)
+            let loopInk = SKShapeNode(ellipseOf: CGSize(width: 19, height: 13.5))
+            loopInk.position = CGPoint(x: 0, y: -22)
             loopInk.fillColor = .clear
             loopInk.strokeColor = deep
-            loopInk.lineWidth = 6.2
+            loopInk.lineWidth = 7.2
             loopInk.zPosition = 0.4
             half.addChild(loopInk)
-            let loop = SKShapeNode(ellipseOf: CGSize(width: 16, height: 11.5))
-            loop.position = CGPoint(x: 0, y: -19)
+            let loop = SKShapeNode(ellipseOf: CGSize(width: 19, height: 13.5))
+            loop.position = CGPoint(x: 0, y: -22)
             loop.fillColor = .clear
             loop.strokeColor = handle
-            loop.lineWidth = 3.4
+            loop.lineWidth = 4.2
             loop.zPosition = 0.5
             half.addChild(loop)
+            let loopGlint = SKShapeNode(ellipseOf: CGSize(width: 12.5, height: 8.0))
+            loopGlint.position = CGPoint(x: 0, y: -22)
+            loopGlint.fillColor = .clear
+            loopGlint.strokeColor = hot.withAlphaComponent(0.82)
+            loopGlint.lineWidth = 1.2
+            loopGlint.zPosition = 0.6
+            half.addChild(loopGlint)
         }
 
-        let pivot = SKShapeNode(circleOfRadius: 4.6)
+        let pivot = SKShapeNode(circleOfRadius: 5.2)
         pivot.fillColor = hot
         pivot.strokeColor = deep
-        pivot.lineWidth = 1.3
+        pivot.lineWidth = 1.6
         pivot.zPosition = 3
         rotor.addChild(pivot)
 
-        let screw = SKShapeNode(circleOfRadius: 1.4)
+        let screw = SKShapeNode(circleOfRadius: 1.6)
         screw.fillColor = deep
         screw.strokeColor = .clear
         screw.zPosition = 3.1
@@ -12807,7 +12837,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         rotor.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 4.2)))
 
-        let body = SKPhysicsBody(circleOfRadius: 18, center: CGPoint(x: 0, y: 28))
+        let body = SKPhysicsBody(circleOfRadius: 21, center: CGPoint(x: 0, y: 32))
         body.isDynamic = false
         body.categoryBitMask = Category.hazard
         body.collisionBitMask = 0
@@ -14208,6 +14238,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         node.zPosition = 34
 
         let glow = SKShapeNode(circleOfRadius: 88)
+        glow.position = CGPoint(x: 0, y: kind == .giantScissors ? 36 : 0)
         glow.fillColor = kind.tint.withAlphaComponent(0.16)
         glow.strokeColor = .clear
         glow.zPosition = -2
@@ -14237,11 +14268,19 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             .moveBy(x: 0, y: -3, duration: 1.4)
         ])))
 
-        let labelY: CGFloat = kind == .buttonGolem ? 162 : 126
+        let labelY: CGFloat
+        switch kind {
+        case .buttonGolem:
+            labelY = 162
+        case .giantScissors:
+            labelY = 154
+        case .spoolBeast, .sewingRobot:
+            labelY = 126
+        }
         let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
         label.text = kind.title
-        label.fontSize = 8
-        label.fontColor = YumakInk.paper.withAlphaComponent(0.78)
+        label.fontSize = 9
+        label.fontColor = YumakInk.paper.withAlphaComponent(0.86)
         label.position = CGPoint(x: 0, y: labelY)
         label.zPosition = 3
         node.addChild(label)
@@ -14260,8 +14299,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         for index in 0..<bossMechanismsNeeded {
             let pip = SKShapeNode(rectOf: CGSize(width: 22, height: 5), cornerRadius: 2.5)
             pip.position = CGPoint(x: -24 + CGFloat(index) * 24, y: 0)
-            pip.fillColor = YumakInk.white.withAlphaComponent(0.16)
-            pip.strokeColor = .clear
+            pip.fillColor = YumakInk.gold.withAlphaComponent(0.22)
+            pip.strokeColor = YumakInk.gold.withAlphaComponent(0.40)
+            pip.lineWidth = 0.6
             pip.zPosition = 1
             pipPlate.addChild(pip)
             bossSockets.append(pip)
@@ -14272,7 +14312,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func addBossMechanism(col: Int, row: Int) {
-        guard let kind = bossKind else { return }
+        guard bossKind != nil else { return }
         let node = SKNode()
         node.name = "boss-mechanism"
         node.position = CGPoint(
@@ -14281,106 +14321,140 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         )
         node.zPosition = 30
 
-        let base = SKShapeNode(rectOf: CGSize(width: 46, height: 9), cornerRadius: 4)
-        base.position = CGPoint(x: 0, y: 4.5)
-        base.fillColor = YumakInk.woodDark
-        base.strokeColor = .clear
+        let gold = YumakInk.gold
+        let goldLight = UIColor(red: 1.00, green: 0.91, blue: 0.62, alpha: 1)
+        let paper = YumakInk.paper
+        let ink = YumakInk.ink
+        let deep = YumakInk.woodDark
+        let phase = bossMechanismBuilt
+        bossMechanismBuilt += 1
+
+        // Low wooden plinth keeps the station anchored to its platform.
+        let base = SKShapeNode(rectOf: CGSize(width: 52, height: 10), cornerRadius: 5)
+        base.position = CGPoint(x: 0, y: 5)
+        base.fillColor = deep
+        base.strokeColor = gold.withAlphaComponent(0.85)
+        base.lineWidth = 1.4
         node.addChild(base)
 
-        let glow = SKShapeNode(ellipseOf: CGSize(width: 62, height: 38))
+        // Gold + cream + star is the game's pickup/objective language. It is
+        // intentionally different from the coral-red spiky hazards, and the
+        // big pulsing aura reads as "touch and collect me".
+        let glow = SKShapeNode(ellipseOf: CGSize(width: 78, height: 66))
         glow.name = "mechanism-glow"
-        glow.position = CGPoint(x: 0, y: 26)
-        glow.fillColor = kind.tint.withAlphaComponent(0.18)
-        glow.strokeColor = .clear
+        glow.position = CGPoint(x: 0, y: 38)
+        glow.fillColor = gold.withAlphaComponent(0.30)
+        glow.strokeColor = paper.withAlphaComponent(0.42)
+        glow.lineWidth = 1.4
+        glow.zPosition = -2
         node.addChild(glow)
         glow.run(.repeatForever(.sequence([
-            .fadeAlpha(to: 0.35, duration: 0.8),
-            .fadeAlpha(to: 0.95, duration: 0.8)
+            .group([.fadeAlpha(to: 0.55, duration: 0.8), .scale(to: 1.08, duration: 0.8)]),
+            .group([.fadeAlpha(to: 1.0, duration: 0.8), .scale(to: 0.96, duration: 0.8)])
         ])))
 
-        switch kind {
-        case .giantScissors:
-            let gear = SKShapeNode(circleOfRadius: 11)
-            gear.position = CGPoint(x: 0, y: 27)
-            gear.fillColor = kind.tint.withAlphaComponent(0.24)
-            gear.strokeColor = kind.tint
-            gear.lineWidth = 2
-            node.addChild(gear)
-        case .buttonGolem:
-            let button = SKShapeNode(circleOfRadius: 14)
-            button.position = CGPoint(x: 0, y: 28)
-            button.fillColor = kind.tint
-            button.strokeColor = YumakInk.ink.withAlphaComponent(0.32)
-            button.lineWidth = 1.4
-            node.addChild(button)
-            for hole in 0..<4 {
-                let dot = SKShapeNode(circleOfRadius: 2.4)
-                dot.position = CGPoint(
-                    x: CGFloat(hole % 2 == 0 ? -5 : 5),
-                    y: 28 + CGFloat(hole < 2 ? 5 : -5)
-                )
-                dot.fillColor = YumakInk.ink.withAlphaComponent(0.42)
-                dot.strokeColor = .clear
-                node.addChild(dot)
-            }
-        case .spoolBeast:
-            let knot = SKShapeNode(circleOfRadius: 13)
-            knot.position = CGPoint(x: 0, y: 29)
-            knot.strokeColor = YumakInk.paleMint
-            knot.lineWidth = 4
-            knot.fillColor = .clear
-            node.addChild(knot)
-            let loop = SKShapeNode(circleOfRadius: 8)
-            loop.position = CGPoint(x: 5, y: 34)
-            loop.strokeColor = YumakInk.paleMint.withAlphaComponent(0.72)
-            loop.lineWidth = 3
-            loop.fillColor = .clear
-            node.addChild(loop)
-        case .sewingRobot:
-            let panel = SKShapeNode(rectOf: CGSize(width: 30, height: 22), cornerRadius: 6)
-            panel.position = CGPoint(x: 0, y: 28)
-            panel.fillColor = kind.tint.withAlphaComponent(0.28)
-            panel.strokeColor = kind.tint
-            panel.lineWidth = 1.6
-            node.addChild(panel)
-            let light = SKShapeNode(circleOfRadius: 3.2)
-            light.position = CGPoint(x: 0, y: 28)
-            light.fillColor = YumakInk.gold
-            light.strokeColor = .clear
-            node.addChild(light)
+        let ring = SKShapeNode(circleOfRadius: 30)
+        ring.name = "mechanism-ring"
+        ring.position = CGPoint(x: 0, y: 38)
+        ring.fillColor = .clear
+        ring.strokeColor = gold.withAlphaComponent(0.72)
+        ring.lineWidth = 2.4
+        ring.zPosition = -1
+        node.addChild(ring)
+        ring.run(.repeatForever(.sequence([
+            .scale(to: 1.07, duration: 0.8),
+            .scale(to: 0.96, duration: 0.8)
+        ])))
+
+        let aura = SKNode()
+        aura.position = CGPoint(x: 0, y: 38)
+        aura.zPosition = -0.8
+        node.addChild(aura)
+        for index in 0..<3 {
+            let angle = CGFloat(index) * (.pi * 2 / 3) + 0.4
+            let spark = SKShapeNode(path: starPath(radius: index == 0 ? 4.2 : 3.2))
+            spark.position = CGPoint(x: cos(angle) * 30, y: sin(angle) * 30)
+            spark.fillColor = index == 0 ? paper : goldLight
+            spark.strokeColor = .clear
+            spark.zPosition = 1
+            aura.addChild(spark)
+        }
+        aura.run(.repeatForever(.rotate(byAngle: -.pi * 2, duration: 6.4)))
+
+        // The collectible token: a large gold star medal, clearly bigger and
+        // brighter than the old tiny lever knob.
+        let token = SKNode()
+        token.name = "mechanism-token"
+        token.position = CGPoint(x: 0, y: 40)
+        token.zPosition = 1
+        node.addChild(token)
+
+        let coinShadow = SKShapeNode(circleOfRadius: 25)
+        coinShadow.position = CGPoint(x: 0, y: -2.5)
+        coinShadow.fillColor = ink.withAlphaComponent(0.22)
+        coinShadow.strokeColor = .clear
+        coinShadow.zPosition = -1
+        token.addChild(coinShadow)
+
+        let coin = SKShapeNode(circleOfRadius: 24)
+        coin.fillColor = gold
+        coin.strokeColor = deep.withAlphaComponent(0.82)
+        coin.lineWidth = 2.6
+        coin.zPosition = 0
+        token.addChild(coin)
+
+        let coinInner = SKShapeNode(circleOfRadius: 18.5)
+        coinInner.fillColor = paper
+        coinInner.strokeColor = gold.withAlphaComponent(0.60)
+        coinInner.lineWidth = 1.6
+        coinInner.zPosition = 0.4
+        token.addChild(coinInner)
+
+        let star = SKShapeNode(path: starPath(radius: 13.5))
+        star.fillColor = gold
+        star.strokeColor = deep.withAlphaComponent(0.42)
+        star.lineWidth = 1.4
+        star.zPosition = 1
+        token.addChild(star)
+
+        let starCore = SKShapeNode(circleOfRadius: 3.2)
+        starCore.fillColor = paper.withAlphaComponent(0.92)
+        starCore.strokeColor = .clear
+        starCore.zPosition = 1.2
+        token.addChild(starCore)
+
+        let shine = SKShapeNode(ellipseOf: CGSize(width: 9, height: 4.6))
+        shine.position = CGPoint(x: -10.5, y: 12.5)
+        shine.zRotation = -0.6
+        shine.fillColor = YumakInk.white.withAlphaComponent(0.86)
+        shine.strokeColor = .clear
+        shine.zPosition = 1.4
+        token.addChild(shine)
+
+        for index in 0..<2 {
+            let twinkle = SKShapeNode(path: starPath(radius: index == 0 ? 3.6 : 2.6))
+            twinkle.position = index == 0
+                ? CGPoint(x: 25, y: 9)
+                : CGPoint(x: -26, y: -8)
+            twinkle.fillColor = paper.withAlphaComponent(0.92)
+            twinkle.strokeColor = gold.withAlphaComponent(0.50)
+            twinkle.lineWidth = 0.6
+            twinkle.zPosition = 1.6
+            token.addChild(twinkle)
+            let pulse = 0.7 + Double(index) * 0.25
+            twinkle.run(.repeatForever(.sequence([
+                .group([.fadeAlpha(to: 0.25, duration: pulse), .scale(to: 0.72, duration: pulse)]),
+                .group([.fadeAlpha(to: 1.0, duration: pulse), .scale(to: 1.0, duration: pulse)])
+            ])))
         }
 
-        let lever = SKShapeNode()
-        lever.name = "boss-mechanism-lever"
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: 0, y: 8))
-        path.addLine(to: CGPoint(x: 0, y: 34))
-        path.addLine(to: CGPoint(x: 18, y: 44))
-        lever.path = path
-        lever.strokeColor = kind.tint
-        lever.lineWidth = 5
-        lever.lineCap = .round
-        lever.fillColor = .clear
-        node.addChild(lever)
+        let bob = 1.25 + Double(phase % 3) * 0.18
+        token.run(.repeatForever(.sequence([
+            .moveBy(x: 0, y: 4.5, duration: bob),
+            .moveBy(x: 0, y: -4.5, duration: bob)
+        ])))
 
-        let knob = SKShapeNode(circleOfRadius: 6)
-        knob.position = CGPoint(x: 18, y: 44)
-        knob.fillColor = kind.tint
-        knob.strokeColor = YumakInk.ink.withAlphaComponent(0.32)
-        knob.lineWidth = 1
-        node.addChild(knob)
-
-        let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        bossMechanismBuilt += 1
-        label.text = "\(bossMechanismBuilt)"
-        label.fontSize = 9
-        label.fontColor = YumakInk.paper
-        label.verticalAlignmentMode = .center
-        label.position = CGPoint(x: 0, y: 18)
-        label.zPosition = 2
-        node.addChild(label)
-
-        let body = SKPhysicsBody(rectangleOf: CGSize(width: 46, height: 48), center: CGPoint(x: 0, y: 26))
+        let body = SKPhysicsBody(rectangleOf: CGSize(width: 54, height: 58), center: CGPoint(x: 0, y: 38))
         body.isDynamic = false
         body.categoryBitMask = Category.mechanism
         body.collisionBitMask = 0
@@ -14391,38 +14465,181 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func addScissorsBossArt(to node: SKNode) {
-        let pivot = SKShapeNode(circleOfRadius: 10)
-        pivot.fillColor = YumakInk.gold
-        pivot.strokeColor = YumakInk.ink.withAlphaComponent(0.48)
-        pivot.lineWidth = 2
-        pivot.zPosition = 4
-        node.addChild(pivot)
+        let steel = UIColor(red: 0.86, green: 0.91, blue: 0.91, alpha: 1)
+        let handle = YumakInk.danger
+        let hot = YumakInk.dangerHot
+        let deep = YumakInk.dangerDeep
+        let ink = YumakInk.ink
+        let gold = YumakInk.gold
+        let paper = YumakInk.paper
+        let pivotY: CGFloat = 38
 
+        // Faint warm halo frames the whole giant open-scissors silhouette.
+        let halo = SKShapeNode(circleOfRadius: 78)
+        halo.position = CGPoint(x: 0, y: pivotY + 6)
+        halo.fillColor = gold.withAlphaComponent(0.10)
+        halo.strokeColor = gold.withAlphaComponent(0.22)
+        halo.lineWidth = 2
+        halo.zPosition = -3
+        node.addChild(halo)
+
+        // Two long crossed steel blades form a tall open V above the pivot.
         for side: CGFloat in [-1, 1] {
-            let blade = SKShapeNode(rectOf: CGSize(width: 102, height: 24), cornerRadius: 12)
-            blade.position = CGPoint(x: side * 44, y: side * 22)
-            blade.zRotation = side * 0.34
-            blade.fillColor = UIColor(red: 0.78, green: 0.84, blue: 0.84, alpha: 1)
-            blade.strokeColor = YumakInk.ink.withAlphaComponent(0.42)
-            blade.lineWidth = 2
+            let bladePath = CGMutablePath()
+            bladePath.move(to: CGPoint(x: side * 4, y: pivotY - 12))
+            bladePath.addLine(to: CGPoint(x: side * 16, y: pivotY + 2))
+            bladePath.addQuadCurve(
+                to: CGPoint(x: side * 70, y: pivotY + 80),
+                control: CGPoint(x: side * 43, y: pivotY + 29)
+            )
+            bladePath.addQuadCurve(
+                to: CGPoint(x: side * 23, y: pivotY + 15),
+                control: CGPoint(x: side * 42, y: pivotY + 40)
+            )
+            bladePath.addLine(to: CGPoint(x: side * 8, y: pivotY - 2))
+            bladePath.closeSubpath()
+
+            let blade = SKShapeNode(path: bladePath)
+            blade.fillColor = steel
+            blade.strokeColor = ink.withAlphaComponent(0.64)
+            blade.lineWidth = 2.6
+            blade.lineJoin = .miter
             blade.zPosition = 2
             node.addChild(blade)
 
-            let handle = SKShapeNode(circleOfRadius: 20)
-            handle.position = CGPoint(x: side * 78, y: -side * 40)
-            handle.fillColor = YumakInk.rose
-            handle.strokeColor = YumakInk.ink.withAlphaComponent(0.42)
-            handle.lineWidth = 2
-            handle.zPosition = 1
-            node.addChild(handle)
+            // Warm coral cutting edge on the inner side of each blade.
+            let edgePath = CGMutablePath()
+            edgePath.move(to: CGPoint(x: side * 66, y: pivotY + 73))
+            edgePath.addQuadCurve(
+                to: CGPoint(x: side * 16, y: pivotY + 8),
+                control: CGPoint(x: side * 40, y: pivotY + 42)
+            )
+            let edge = SKShapeNode(path: edgePath)
+            edge.strokeColor = handle
+            edge.lineWidth = 4.2
+            edge.lineCap = .round
+            edge.fillColor = .clear
+            edge.zPosition = 2.4
+            node.addChild(edge)
+
+            // Bright steel highlight along the outer cheek.
+            let shinePath = CGMutablePath()
+            shinePath.move(to: CGPoint(x: side * 19, y: pivotY + 4))
+            shinePath.addQuadCurve(
+                to: CGPoint(x: side * 57, y: pivotY + 55),
+                control: CGPoint(x: side * 38, y: pivotY + 25)
+            )
+            let shine = SKShapeNode(path: shinePath)
+            shine.strokeColor = YumakInk.white.withAlphaComponent(0.68)
+            shine.lineWidth = 2.4
+            shine.lineCap = .round
+            shine.fillColor = .clear
+            shine.zPosition = 2.6
+            node.addChild(shine)
+
+            // Sharp glint sits just off each blade tip.
+            let tipGlint = SKShapeNode(path: starPath(radius: 5.0))
+            tipGlint.position = CGPoint(x: side * 70, y: pivotY + 81)
+            tipGlint.fillColor = hot.withAlphaComponent(0.92)
+            tipGlint.strokeColor = paper.withAlphaComponent(0.9)
+            tipGlint.lineWidth = 0.8
+            tipGlint.zPosition = 3
+            node.addChild(tipGlint)
+
+            // Handle shank crosses through the pivot to the opposite loop.
+            let shankPath = CGMutablePath()
+            shankPath.move(to: CGPoint(x: -side * 4, y: pivotY - 2))
+            shankPath.addLine(to: CGPoint(x: -side * 46, y: pivotY - 44))
+            let shankInk = SKShapeNode(path: shankPath)
+            shankInk.strokeColor = ink.withAlphaComponent(0.70)
+            shankInk.lineWidth = 12.5
+            shankInk.lineCap = .round
+            shankInk.fillColor = .clear
+            shankInk.zPosition = 1.4
+            node.addChild(shankInk)
+            let shank = SKShapeNode(path: shankPath)
+            shank.strokeColor = handle
+            shank.lineWidth = 8.0
+            shank.lineCap = .round
+            shank.fillColor = .clear
+            shank.zPosition = 1.6
+            node.addChild(shank)
+            let shankGlint = SKShapeNode(path: shankPath)
+            shankGlint.strokeColor = hot.withAlphaComponent(0.72)
+            shankGlint.lineWidth = 2.2
+            shankGlint.lineCap = .round
+            shankGlint.fillColor = .clear
+            shankGlint.zPosition = 1.8
+            node.addChild(shankGlint)
+
+            // Big chunky loop handle.
+            let loopCenter = CGPoint(x: -side * 54, y: pivotY - 54)
+            let loopInk = SKShapeNode(ellipseOf: CGSize(width: 48, height: 38))
+            loopInk.position = loopCenter
+            loopInk.fillColor = .clear
+            loopInk.strokeColor = ink.withAlphaComponent(0.70)
+            loopInk.lineWidth = 13.0
+            loopInk.zPosition = 1.8
+            node.addChild(loopInk)
+            let loop = SKShapeNode(ellipseOf: CGSize(width: 48, height: 38))
+            loop.position = loopCenter
+            loop.fillColor = .clear
+            loop.strokeColor = handle
+            loop.lineWidth = 8.4
+            loop.zPosition = 2
+            node.addChild(loop)
+            let loopGlint = SKShapeNode(ellipseOf: CGSize(width: 34, height: 24))
+            loopGlint.position = loopCenter
+            loopGlint.fillColor = .clear
+            loopGlint.strokeColor = hot.withAlphaComponent(0.78)
+            loopGlint.lineWidth = 2.2
+            loopGlint.zPosition = 2.2
+            node.addChild(loopGlint)
         }
 
-        let eye = SKShapeNode(circleOfRadius: 6)
-        eye.position = CGPoint(x: 0, y: 2)
-        eye.fillColor = YumakInk.ink
-        eye.strokeColor = .clear
-        eye.zPosition = 5
-        node.addChild(eye)
+        // Pivot screw sits in front of both crossing halves.
+        let pivotShadow = SKShapeNode(circleOfRadius: 13)
+        pivotShadow.position = CGPoint(x: 0, y: pivotY)
+        pivotShadow.fillColor = deep.withAlphaComponent(0.55)
+        pivotShadow.strokeColor = .clear
+        pivotShadow.zPosition = 3
+        node.addChild(pivotShadow)
+
+        let pivot = SKShapeNode(circleOfRadius: 10.5)
+        pivot.position = CGPoint(x: 0, y: pivotY)
+        pivot.fillColor = gold
+        pivot.strokeColor = ink.withAlphaComponent(0.64)
+        pivot.lineWidth = 2.4
+        pivot.zPosition = 3.4
+        node.addChild(pivot)
+
+        let pivotDot = SKShapeNode(circleOfRadius: 3.4)
+        pivotDot.position = CGPoint(x: 0, y: pivotY)
+        pivotDot.fillColor = ink.withAlphaComponent(0.68)
+        pivotDot.strokeColor = .clear
+        pivotDot.zPosition = 3.6
+        node.addChild(pivotDot)
+
+        // Small gold ribbon knot at the pivot ties the boss to Yumak's world.
+        for side: CGFloat in [-1, 1] {
+            let ribbonPath = CGMutablePath()
+            ribbonPath.move(to: CGPoint(x: side * 10, y: pivotY - 2))
+            ribbonPath.addQuadCurve(
+                to: CGPoint(x: side * 30, y: pivotY - 15),
+                control: CGPoint(x: side * 24, y: pivotY + 2)
+            )
+            ribbonPath.addQuadCurve(
+                to: CGPoint(x: side * 11, y: pivotY - 9),
+                control: CGPoint(x: side * 22, y: pivotY - 18)
+            )
+            ribbonPath.closeSubpath()
+            let ribbon = SKShapeNode(path: ribbonPath)
+            ribbon.fillColor = gold.withAlphaComponent(0.42)
+            ribbon.strokeColor = gold.withAlphaComponent(0.78)
+            ribbon.lineWidth = 1.2
+            ribbon.zPosition = 3.8
+            node.addChild(ribbon)
+        }
     }
 
     private func addGolemBossArt(to node: SKNode) {
@@ -14700,11 +14917,40 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             body.velocity = CGVector(dx: body.velocity.dx, dy: max(body.velocity.dy, 560))
         }
 
-        // The station stays in the level in a clearly "fixed" state. It used
-        // to fade out immediately, which made the activation hard to read.
-        if let lever = node.childNode(withName: "boss-mechanism-lever") as? SKShapeNode {
-            lever.run(.rotate(toAngle: -0.9, duration: 0.22, shortestUnitArc: true))
-            lever.strokeColor = YumakInk.gold
+        // The station stays in the level in a clearly "fixed" state: the gold
+        // star medal spins once, settles and gains a mint check badge while
+        // the aura turns mint. No sign or sentence is needed.
+        if let token = node.childNode(withName: "mechanism-token") {
+            token.removeAllActions()
+            token.run(.sequence([
+                .group([
+                    .scale(to: 1.18, duration: 0.14),
+                    .rotate(byAngle: .pi * 2, duration: 0.32)
+                ]),
+                .scale(to: 1.0, duration: 0.16)
+            ]))
+            let doneBadge = SKShapeNode(circleOfRadius: 10.5)
+            doneBadge.position = CGPoint(x: 16, y: 16)
+            doneBadge.fillColor = YumakInk.mint
+            doneBadge.strokeColor = YumakInk.paper
+            doneBadge.lineWidth = 2
+            doneBadge.zPosition = 3
+            token.addChild(doneBadge)
+            let checkPath = CGMutablePath()
+            checkPath.move(to: CGPoint(x: -4.2, y: 0.2))
+            checkPath.addLine(to: CGPoint(x: -1.1, y: -3.2))
+            checkPath.addLine(to: CGPoint(x: 4.6, y: 3.6))
+            let checkMark = SKShapeNode(path: checkPath)
+            checkMark.strokeColor = YumakInk.ink
+            checkMark.lineWidth = 2.6
+            checkMark.lineCap = .round
+            checkMark.lineJoin = .round
+            checkMark.fillColor = .clear
+            checkMark.zPosition = 3.2
+            doneBadge.addChild(checkMark)
+        }
+        if let ring = node.childNode(withName: "mechanism-ring") as? SKShapeNode {
+            ring.strokeColor = YumakInk.mint.withAlphaComponent(0.70)
         }
         if let glow = node.childNode(withName: "mechanism-glow") as? SKShapeNode {
             glow.fillColor = YumakInk.gold.withAlphaComponent(0.22)
@@ -14720,7 +14966,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         check.fillColor = YumakInk.gold
         check.strokeColor = YumakInk.paper.withAlphaComponent(0.72)
         check.lineWidth = 0.8
-        check.position = CGPoint(x: 0, y: 56)
+        check.position = CGPoint(x: 0, y: 72)
         check.zPosition = 4
         check.alpha = 0
         node.addChild(check)

@@ -9,6 +9,28 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.6.4] - 2026-12-22
+
+### Tehlike ve toplanabilir dilleri netleştirildi
+
+- **İğneler artık gerçekten sivri:** Mercan-amber tehlike paletindeki üç iğne,
+  yuvarlak uçlar yerine tabandan incecik sivri uçlara daralan keskin üçgen
+  biçiminde yeniden çizildi; taban çizgileri ve uyarı ışıması korundu.
+- **Makas tuzağı tek tehlike dili:** Dönen makas tuzağındaki soluk çelik
+  bıçaklar ve kırmızı halkalar karışıklığı kaldırıldı; bıçaklar, keskin uçlar
+  ve halkalar mercan-amber tehlike ailesine boyandı, etrafına uyarı yayları ve
+  ışıma eklendi.
+- **Dev Makas yeniden çizildi:** İki uzun çapraz çelik bıçak, keskin uçlar,
+  mercan kesim kenarı, büyük halkalı kollar ve altın perçinli açık makas
+  siluetiyle net bir dev makas görünümü kazandı.
+- **Sarı küçük parçalar artık altın yıldız madalyası:** Dev engel
+  istasyonlarındaki belirsiz küçük kollar, büyük altın yıldız madalyasına
+  dönüştü; nabız atan altın halka, yörüngedeki yıldızlar ve parıltılar
+  “dokun ve topla” dilini kuruyor. Her madalya toplandığında dönüp nane
+  onay rozeti kazanıyor; dev engel göstergesindeki üç yuva doluyor.
+- **Doğrulama:** 50/50 bölüm, 50/50 Swift eşleşmesi, 34/34 yay yörüngesi, 7/7
+  günlük etap, Swift sözdizimi ve kod hijyeni denetimi temiz geçti.
+
 ## [1.6.3] - 2026-12-22
 
 ### Bölüm geçişi çökmeleri ve boş ekranlar düzeltildi
