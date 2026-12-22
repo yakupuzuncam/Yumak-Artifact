@@ -9,6 +9,17 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.8.1] - 2026-12-22
+
+### Ana ekran sadeleşti
+
+- **Kafa Dağıt kaldırıldı:** Ana ekrandaki Sakin Tur, Hızlı Tur ve Rastgele
+  kısayolları ile bölüm başlığı kaldırıldı. Ana ekran artık yalnızca kampanya,
+  günlük oyun ve oyna akışına odaklanıyor.
+- **Tekrarlayan ilerleme özeti kaldırıldı:** Sağdaki “Mırmır’ın Dünyaları”
+  kartındaki tamamlanan bölüm/yıldız sayacı ve ilerleme çubuğu kaldırıldı;
+  bölüm, yıldız ve dokuma ilerlemesi yalnızca soldaki özet kartında gösteriliyor.
+
 ## [1.8.0] - 2026-12-22
 
 ### 50 bölüm baştan aşağı uzatıldı ve çeşitlendirildi

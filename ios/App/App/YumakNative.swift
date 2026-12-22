@@ -5338,27 +5338,6 @@ struct YumakRootView: View {
         return YumakDailyLevels.dreams[index]
     }
 
-    private var unlockedNormalIndices: [Int] {
-        let total = YumakLevels.all.count
-        guard total > 0 else { return [0] }
-        let maxIndex = max(0, min(total - 1, progress.unlockedIndex))
-        let normal = (0...maxIndex).filter { index in
-            let spec = YumakLevels.all[index]
-            return !spec.trial && spec.boss == nil && index < total - 1
-        }
-        return normal.isEmpty ? [min(maxIndex, total - 1)] : normal
-    }
-
-    private func startExtraRun(_ mode: YumakExtraMode) {
-        let pick = unlockedNormalIndices.randomElement() ?? 0
-        beginGame(level: pick, extra: mode)
-    }
-
-    private func startRandomRun() {
-        let pick = unlockedNormalIndices.randomElement() ?? 0
-        beginGame(level: pick)
-    }
-
     private var dailyDone: Bool {
         dailyLastDay == todayNumber
     }
@@ -5729,9 +5708,6 @@ struct YumakRootView: View {
 
     private func home(size: CGSize) -> some View {
         let compact = size.height < 360
-        let chapterCounts = YumakChapter.allCases.map {
-            progress.completedCount(chapter: $0.rawValue)
-        }
         let safe = windowSafeInsets
         let horizontalPadding = max(
             max(compact ? 22 : 28, size.width * 0.052),
@@ -5784,11 +5760,7 @@ struct YumakRootView: View {
                             compact: compact,
                             skin: selectedSkin,
                             rows: progress.rows,
-                            totalRows: progress.totalRows,
-                            chapterCounts: chapterCounts,
-                            chapterTotal: yumakLevelsPerChapter,
-                            earnedStars: progress.earnedStars,
-                            totalStars: progress.totalStars
+                            totalRows: progress.totalRows
                         )
 
                         modernDailyCard(compact: compact, height: dailyHeight)
@@ -5884,23 +5856,6 @@ struct YumakRootView: View {
                 }
                 Spacer(minLength: 0)
             }
-
-            VStack(alignment: .leading, spacing: dense ? 3 : 5) {
-                HStack(spacing: 5) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: compact ? 7.5 : 8.5, weight: .bold))
-                        .foregroundColor(YumakPalette.mint)
-                    Text("Kafa Dağıt")
-                        .font(.system(size: compact ? 8.4 : 9.4, weight: .heavy, design: .rounded))
-                        .foregroundColor(YumakPalette.mint.opacity(0.95))
-                    Spacer(minLength: 2)
-                }
-                HStack(spacing: compact ? 5 : (dense ? 6 : 8)) {
-                    extraChallengeButton(mode: .chill, tint: YumakPalette.mint, compact: small)
-                    extraChallengeButton(mode: .speed, tint: YumakPalette.gold, compact: small)
-                    randomChallengeButton(compact: small)
-                }
-            }
         }
         .padding(.horizontal, compact ? 10 : 16)
         .padding(.vertical, compact ? 7 : (dense ? 9 : 14))
@@ -5937,86 +5892,6 @@ struct YumakRootView: View {
                 .allowsHitTesting(false)
         )
         .shadow(color: Color.black.opacity(0.20), radius: 16, y: 8)
-    }
-
-    private func extraChallengeButton(
-        mode: YumakExtraMode,
-        tint: Color,
-        compact: Bool
-    ) -> some View {
-        Button {
-            startExtraRun(mode)
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Image(systemName: mode.symbol)
-                        .font(.system(size: compact ? 8.5 : 9.5, weight: .bold))
-                        .foregroundColor(tint)
-                    Text(mode.title)
-                        .font(.system(size: compact ? 9.2 : 10.2, weight: .heavy, design: .rounded))
-                        .foregroundColor(YumakPalette.paper.opacity(0.94))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.68)
-                }
-                Text(mode.subtitle)
-                    .font(.system(size: compact ? 6.8 : 7.6, weight: .semibold, design: .rounded))
-                    .foregroundColor(YumakPalette.paper.opacity(0.60))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.68)
-            }
-            .padding(.horizontal, compact ? 6 : 8)
-            .padding(.vertical, compact ? 5 : 7)
-            .frame(maxWidth: .infinity, minHeight: compact ? 38 : 44, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(tint.opacity(0.12))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(tint.opacity(0.28), lineWidth: 0.9)
-            )
-        }
-        .buttonStyle(YumakCardButtonStyle())
-        .accessibilityLabel("\(mode.title): \(mode.subtitle)")
-        .accessibilityHint("Rastgele bir bölümde bu turu başlat")
-    }
-
-    private func randomChallengeButton(compact: Bool) -> some View {
-        Button {
-            startRandomRun()
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Image(systemName: "shuffle")
-                        .font(.system(size: compact ? 8.5 : 9.5, weight: .bold))
-                        .foregroundColor(YumakPalette.lavender)
-                    Text("Rastgele")
-                        .font(.system(size: compact ? 9.2 : 10.2, weight: .heavy, design: .rounded))
-                        .foregroundColor(YumakPalette.paper.opacity(0.94))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.68)
-                }
-                Text("Karışık bölüm")
-                    .font(.system(size: compact ? 6.8 : 7.6, weight: .semibold, design: .rounded))
-                    .foregroundColor(YumakPalette.paper.opacity(0.60))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.68)
-            }
-            .padding(.horizontal, compact ? 6 : 8)
-            .padding(.vertical, compact ? 5 : 7)
-            .frame(maxWidth: .infinity, minHeight: compact ? 38 : 44, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(YumakPalette.lavender.opacity(0.12))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(YumakPalette.lavender.opacity(0.28), lineWidth: 0.9)
-            )
-        }
-        .buttonStyle(YumakCardButtonStyle())
-        .accessibilityLabel("Rastgele bölüm")
-        .accessibilityHint("Açık normal bölümlerden rastgele birini başlat")
     }
 
     private func homeStatTile(
@@ -9654,10 +9529,6 @@ private struct YumakHomeHero: View {
     let skin: YumakSkin
     let rows: Int
     let totalRows: Int
-    let chapterCounts: [Int]
-    let chapterTotal: Int
-    let earnedStars: Int
-    let totalStars: Int
 
     @State private var float = false
     @State private var reveal = false
@@ -9668,15 +9539,8 @@ private struct YumakHomeHero: View {
         let h = max(1, height)
         let artSide = max(1, min(h - 2, w * 0.50))
         let leftWidth = max(1, w - artSide)
-        let chapters = YumakChapter.allCases
-        let chapterTints = chapters.map { Color(uiColor: $0.accent) }
-        let fraction: CGFloat = totalRows > 0
-            ? min(1, max(0, CGFloat(rows) / CGFloat(totalRows)))
-            : 0
         let gold = YumakPalette.gold
-        let mint = YumakPalette.mint
         let paper = YumakPalette.paper
-        let ink = YumakPalette.ink
         let corner: CGFloat = compact ? 18 : 22
 
         return ZStack {
@@ -9754,91 +9618,12 @@ private struct YumakHomeHero: View {
                         .padding(.vertical, compact ? 2.5 : 3.5)
                         .background(Capsule().fill(paper.opacity(0.09)))
                         .overlay(Capsule().stroke(paper.opacity(0.14), lineWidth: 0.8))
-
-                    Spacer(minLength: 2)
-
-                    VStack(alignment: .leading, spacing: compact ? 4 : 5) {
-                        HStack(alignment: .center, spacing: 4) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text("Tamamlanan")
-                                    .font(.system(size: compact ? 7.0 : 7.8, weight: .bold, design: .rounded))
-                                    .foregroundColor(paper.opacity(0.68))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.78)
-                                Text("\(rows) / \(totalRows)")
-                                    .font(.system(
-                                        size: compact ? 15 : (h < 185 ? 17 : 20),
-                                        weight: .heavy,
-                                        design: .rounded
-                                    ))
-                                    .foregroundColor(paper.opacity(0.96))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.66)
-                            }
-
-                            Spacer(minLength: 2)
-
-                            HStack(spacing: 3) {
-                                Image(systemName: "star.fill")
-                                    .font(.system(size: compact ? 7.5 : 8.5, weight: .bold))
-                                    .foregroundColor(gold)
-                                Text("\(earnedStars)/\(totalStars)")
-                                    .font(.system(size: compact ? 7.8 : 8.8, weight: .heavy, design: .rounded))
-                                    .foregroundColor(paper.opacity(0.92))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
-                            }
-                            .padding(.horizontal, compact ? 5 : 7)
-                            .padding(.vertical, compact ? 3 : 4)
-                            .background(Capsule().fill(gold.opacity(0.14)))
-                            .overlay(Capsule().stroke(gold.opacity(0.30), lineWidth: 0.8))
-                        }
-
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(paper.opacity(0.12))
-                                Capsule()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [mint, gold],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                    )
-                                    .frame(width: max(6, geo.size.width * fraction))
-                            }
-                        }
-                        .frame(height: compact ? 5 : 6)
-
-                        HStack(spacing: compact ? 3 : 4) {
-                            ForEach(0..<chapters.count, id: \.self) { index in
-                                let count = index < chapterCounts.count ? chapterCounts[index] : 0
-                                let complete = chapterTotal > 0 && count >= chapterTotal
-                                Capsule()
-                                    .fill(complete
-                                          ? chapterTints[index].opacity(0.95)
-                                          : paper.opacity(0.16))
-                                    .frame(height: compact ? 3.5 : 4)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, compact ? 7 : 9)
-                    .padding(.vertical, compact ? 6 : 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: compact ? 11 : 14, style: .continuous)
-                            .fill(ink.opacity(0.32))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: compact ? 11 : 14, style: .continuous)
-                            .strokeBorder(paper.opacity(0.12), lineWidth: 0.9)
-                    )
                 }
                 .padding(.leading, compact ? 10 : 13)
                 .padding(.top, compact ? 9 : 12)
                 .padding(.bottom, compact ? 8 : 11)
                 .padding(.trailing, 3)
-                .frame(width: leftWidth, height: h, alignment: .topLeading)
+                .frame(width: leftWidth, height: h, alignment: .leading)
 
                 Spacer(minLength: 0)
             }
