@@ -9,6 +9,30 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.8.0] - 2026-12-22
+
+### 50 bölüm baştan aşağı uzatıldı ve çeşitlendirildi
+
+- **Bölümler yaklaşık 2,4 kat uzadı:** 50 kampanya bölümünün ortalama genişliği
+  84 karodan 200,6 karoya çıktı (165–236 karo). Tek düz koşu süresi ortalama
+  30 saniyeye, gerçek oynanış 45–65 saniyeye ulaşıyor; 50 bölümlük kampanya
+  artık yaklaşık 15 dakika yerine 40–50 dakikalık bir yolculuk.
+- **Tekrar eden kalıplar kırıldı:** Her bölüm 9–13 farklı bloktan oluşan kendi
+  ritim zincirini kullanıyor. İğne koridorları, makas slalomları, kelebek
+  koruları, çift yaylar, asansör + tahta adalar, hareketli köprüler, H2/H3/H4
+  tahta yolları, çukurlar, salıncak halkaları ve süzülme boşlukları bölüm bölüm
+  farklı sıralarla birleştirildi.
+- **Daha fazla içerik:** Bölüm başına 30–44 yün, 1–4 yay, 2–8 iğne, 1–3 makas
+  ve 2–4 kelebek; ustalık turlarında iki hareketli platform, normal bölümlerde
+  bir hareketli platform var. 73 yay hücresinin tamamı güvenli inişli.
+- **Dev engel arenaları büyüdü:** 10, 20, 30 ve 40. bölümler uzun bir yaklaşım
+  parkuru, üç yıldız istasyonu ve geniş dev engel arenasıyla yeniden kuruldu.
+- **Uzun dünyalar için manzara yoğunluğu:** 10 özgün manzara, zemin/platform
+  desenleri, ışık huzmeleri, paralaks katmanları ve ortam parçacıkları bölüm
+  genişliğine göre ölçekleniyor; uzun bölümlerde boş arka plan kalmıyor.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 50/50 Swift eşleşmesi, 73/73 yay
+  yörüngesi, 7/7 günlük etap, Swift sözdizimi ve kod hijyeni temiz geçti.
+
 ## [1.7.2] - 2026-12-22
 
 ### İp Gücü artık gerçekten işe yarıyor
