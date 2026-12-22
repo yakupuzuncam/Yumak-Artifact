@@ -9,6 +9,32 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.7.0] - 2026-12-22
+
+### 50 bölüm artık 50 ayrı dünya gibi görünüyor
+
+- **Her bölüme özel palet:** 50 bölümün tamamı kendi gökyüzü, ufuk ışıması,
+  zemin, kenar, vurgu ve gölge renklerini kullanıyor. On farklı ruh hâli
+  (nane sabahı, gül bahçesi, lavanta, gökyüzü, altın saat, çiçek, orman,
+  alacakaranlık fenerleri, şeker gökyüzü, ay ışığı) bölüm bölüm değişen renk
+  kaymalarıyla birleşiyor; art arda gelen hiçbir bölüm aynı görünmüyor.
+- **On özgün sahne kurulumu:** Her bölüm kendi manzarasını alıyor: çatı katı
+  atölyesi, cam sera, nilüfer göleti, fener festivali, uçurtma tepeleri, dev
+  saat kulesi, yıldız rasathanesi, şeker bostanı, kâğıt tiyatrosu ve yıldızlı
+  çatılar. Eski tekrar eden dünya süsleri oyun içinden kaldırıldı.
+- **Zemin ve platformlar da dünyaya uyuyor:** Zemin üstü süslemeleri, platform
+  desenleri, ip/tahta süsleri ve yuvarlak/köşeli detaylar bölümün dünyasına göre
+  beş farklı stilde çiziliyor; alacakaranlık bölümlerinde aydınlık zemin ve
+  ışık dengesi korunuyor.
+- **Canlı ortam parçacıkları:** Her bölümde kendi hafif atmosferi var: yüzen
+  yapraklar, ateş böcekleri, sabun baloncukları, düşen yapraklar, parıldayan
+  yıldız tozları veya yavaş simler; “Hareketi azalt” tercihine uyuluyor.
+- **Dev engel ve günlük etaplar:** Günlük etapların yedisi de kendi paleti,
+  manzarası ve atmosferiyle eşleştirildi. Oyun mekaniği, 50 bölümün ızgaraları,
+  tehlike renkleri, Yumak ve HUD okunabilirliği değişmedi.
+- **Doğrulama:** 50/50 bölüm, 50/50 Swift eşleşmesi, 34/34 yay yörüngesi, 7/7
+  günlük etap, Swift sözdizimi ve kod hijyeni denetimi temiz geçti.
+
 ## [1.6.5] - 2026-12-22
 
 ### Dev engel görevleri HUD’da görünür oldu
