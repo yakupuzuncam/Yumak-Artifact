@@ -9,6 +9,31 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.12.0] - 2026-12-23
+
+### Yeni imza mekaniği: Yün Sarmalı
+
+- **İsim ve kimlik:** “İp Gücü” adı kaldırıldı. Üç yün toplayınca açılan güç
+  artık **Yün Sarmalı**: Yumak altın iplikle sarılıyor, çevresinde sarmal
+  halkalar dönüyor ve tek bir sade buff yerine birbirini tamamlayan dört
+  yetenek veriyor.
+- **Havada çifte zıplama:** Sarmal açıkken havada bir kez daha zıplanıyor;
+  ikinci zıplama yükselirken de çalışıyor ve altın-nane parçacıklarıyla
+  hissediliyor. Rehber ve ipuçları yeni ada göre güncellendi.
+- **Yün çekimi:** Yakındaki yünler altın/nane iplik çizgileriyle Yumak’a
+  çekiliyor; toplanan her yün süreyi +0,8 sn uzatıyor (en fazla 10 sn).
+- **Sarmal dalgası:** Açılış anında genişleyen altın-nane halkaları çevredeki
+  iğneleri ve makasları sarmalayıp zararsız yün konfetisine çeviriyor; sarılı
+  kelebekleri özgür bırakıyor.
+- **Koruyucu sarma:** Yumak’ın çevresindeki altın sarmal bir tehlikeyi veya
+  kelebeği bir kez emiyor; Yumak yukarı sıçrıyor, sarmal açılıyor ve can
+  gitmiyor.
+- **Görsel dil:** Bildirim “YÜN SARMALI! • Havada Zıpla • Yün Çek • Koru”;
+  sayaç “SARMAL 1/3 → SARMAL AKTİF”; HUD’da “Yün” → “Sarmal” oluyor. Çizilen
+  ve çevredeki tehlikeleri saran iplik halkaları eklendi.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 50/50 Swift eşleşmesi, 73/73 yay
+  yörüngesi, 7/7 günlük etap, Swift sözdizimi ve kod hijyeni temiz geçti.
+
 ## [1.11.0] - 2026-12-23
 
 ### İp Gücü artık somut bir güç: çifte zıplama + yün mıknatısı
