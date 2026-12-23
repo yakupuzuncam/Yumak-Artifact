@@ -9,6 +9,47 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.16.0] - 2026-12-23
+
+### Kademeli öğretici, dünya imzaları ve ödül döngüsü
+
+- **İlk on bölüm kademeli öğretici:** Yün Atölyesi'nin ilk on bölümü kısaltıldı
+  (74–146 karo) ve affedileştirildi; her bölüm tek bir yeni fikir öğretiyor:
+  temel hareket, iğneler, kelebekler, dönen makaslar, yaylar, hareketli köprü,
+  ustalık tekrarı, ip salıncağı, mıknatıs/kombo ve Dev Makas. İlk on bölümün
+  başında kısa bir ders ipucu birkaç saniye görünüp kaybolur; ilk bölümdeki
+  etkileşimli öğretici korunur. Bu bölümlere uygun görevler seçildi.
+- **Dünyaların imza mekanikleri:** Yün Atölyesi'nde ip salıncağı (artık yalnız
+  bu dünyada), Düğmeler Diyarı'nda düğme trambolini (`d`), İplik Fabrikası'nda
+  adım atınca yükselen makara asansörü (`.elevator`), Dev Makine'de kırmızı
+  ışıyıp inen pres (`p`) ve Büyük Sepet'te yün paraşütü (41, 44, 45, 47, 49)
+  var. Paraşüt dışındaki dünyalardaki salıncak halkaları kaldırıldı; her dünya
+  kendi mekaniğiyle ayrışıyor.
+- **Farklı dev engel davranışları:** Dev Makas'ın çekirdeği sağa sola
+  süzülüyor, Düğme Örümceği'nin çekirdeği yukarı aşağı zıplıyor, Makara
+  Canavarı'nın çekirdeği dönüyor, Atölye Robotu'nun çekirdeği iki nokta
+  arasında ışınlanıyor. Çekirdek ortaya çıkınca kısa bir davranış ipucu
+  gösteriliyor.
+- **Rozetler ve açılan Yumaklar:** 13 başarım (İlk İlmek'ten Yıldızlı Atkı'ya)
+  eklendi. Klasik ve Pembe başlangıçta açık; Kırmızı (Yün Atölyesi 10 bölüm),
+  Lavanta (15 dokuma ipi), Gece (40 yıldız), Ponpon (5 Ustalık Turu) ve Ahşap
+  (50 bölüm) rozetlerle açılıyor. Yumak ekranına rozet şeridi, kilitli görünüm
+  koşulları ve sonuç ekranına yeni rozet/Yumak bildirimi eklendi.
+- **Haftalık hedefler:** Bölümler ekranında üç haftalık hedef (6 bölüm,
+  50 yün, 4 kelebek) ve ilerleme çipleri gösteriliyor; hafta değişince
+  sıfırlanıyor. Tamamlanan hafta “Haftanın Yıldızı” rozetini açıyor.
+- **Game Center ve iCloud kaydı:** Toplam puan ve günün en iyi puanı Game
+  Center'a gönderiliyor; Ayarlar'a “Skor tablosu” satırı eklendi. İlerleme,
+  görevler, rozet sayaçları ve haftalık hedefler iCloud anahtar-değer deposuna
+  yedekleniyor ve cihazlar arasında birleştiriliyor. `App.entitlements` ve
+  Xcode yetkileri eklendi.
+- **Doküman ve mağaza senkronu:** Nasıl Oynanır kartları, README, mağaza
+  metni, tanıtım görseli ve bölüm haritası yeni mekanikler ve ödüllerle
+  güncellendi.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 62 yay + 11 trambolin güvenli
+  iniş, 50/50 Swift eşleşmesi, 7/7 günlük etap, Swift sözdizimi ve kod hijyeni
+  temiz geçti.
+
 ## [1.15.1] - 2026-12-23
 
 ### Nasıl Oynanır ve tüm dokümanlar Mıknatıs'a senkronlandı
