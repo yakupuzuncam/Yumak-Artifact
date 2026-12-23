@@ -9,6 +9,25 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.15.0] - 2026-12-23
+
+### Yün Topu yerine Mıknatıs: hız yok, sade güç
+
+- **Yün Topu kaldırıldı:** Otomatik tehlike avı, top fırlatma ve ilgili tüm
+  görseller kaldırıldı. Yumak artık hızlanmıyor, zıplaması değişmiyor.
+- **Mıknatıs gücü:** 3 yün (Altın İp rüyasında 2 yün) bir Mıknatıs başlatır.
+  4 saniye boyunca yakındaki yünler yumuşakça Yumak’a doğru çekilir.
+- **Sınırlı ve sonsuz değil:** Süre uzatma, biriktirme, kalkan, çifte zıplama
+  veya tehlike temizleme yok. Mıknatıs açıkken toplanan yünler sonraki
+  Mıknatıs’ı doldurmaz; süre bitince yeniden 3 yün gerekir.
+- **Görsel dil:** Mıknatıs açıkken Yumak’ın çevresinde altın-nane aura halkası ve
+  dönen yıldızlar belirir, “MIKNATIS!” bildirimi kısa süre görünür; HUD’daki çip
+  “Mıknatıs / AKTİF” olur.
+- **Görevler:** Eski “Yün Topu” görevi “Mıknatısla 3 yün topla” oldu; bölüm
+  görevleri dağılımı buna göre güncellendi.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 50/50 Swift eşleşmesi, 73/73 yay
+  yörüngesi, 7/7 günlük etap, Swift sözdizimi ve kod hijyeni temiz geçti.
+
 ## [1.14.0] - 2026-12-23
 
 ### Yün Topu otomatikleşti, her bölüme özel görev geldi
