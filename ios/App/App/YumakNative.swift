@@ -1,6 +1,5 @@
 import AVFoundation
 import Combine
-import GameKit
 import QuartzCore
 import SpriteKit
 import SwiftUI
@@ -2987,11 +2986,7 @@ private final class YumakProgress: ObservableObject {
 
     private let defaults = UserDefaults.standard
     private let key = "yumak.progress.v2"
-    private let cloudKey = "yumak.progress.v2"
     private let scoreModel = 2
-    private let cloud = NSUbiquitousKeyValueStore.default
-    private var cloudObserver: NSObjectProtocol? = nil
-    private var lastCloudData: Data? = nil
 
     init() {
         var needsSave = false
@@ -3021,13 +3016,7 @@ private final class YumakProgress: ObservableObject {
             }
         }
         if refreshWeek(saveIfChanged: false) { needsSave = true }
-        configureCloud(hadLocalChanges: needsSave)
-    }
-
-    deinit {
-        if let cloudObserver = cloudObserver {
-            NotificationCenter.default.removeObserver(cloudObserver)
-        }
+        if needsSave { save() }
     }
 
     var rows: Int { completed.count }
@@ -3331,133 +3320,7 @@ private final class YumakProgress: ObservableObject {
         let snapshot = currentSnapshot()
         if let data = try? JSONEncoder().encode(snapshot) {
             defaults.set(data, forKey: key)
-            pushToCloudIfNeeded(data)
         }
-    }
-
-    // MARK: iCloud key-value save
-
-    private func configureCloud(hadLocalChanges: Bool) {
-        cloudObserver = NotificationCenter.default.addObserver(
-            forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
-            object: cloud,
-            queue: .main
-        ) { [weak self] _ in
-            self?.mergeCloudIntoLocal()
-        }
-        _ = cloud.synchronize()
-        if let data = cloud.data(forKey: cloudKey) {
-            lastCloudData = data
-            let changed = mergeCloudData(data)
-            if changed || hadLocalChanges { save() }
-        } else if hadLocalChanges || !completed.isEmpty {
-            save()
-        } else {
-            pushToCloudIfNeeded(JSONEncoder().encode(currentSnapshot()) ?? Data())
-        }
-    }
-
-    private func mergeCloudIntoLocal() {
-        guard let data = cloud.data(forKey: cloudKey) else { return }
-        lastCloudData = data
-        let changed = mergeCloudData(data)
-        if changed { save() }
-    }
-
-    private func pushToCloudIfNeeded(_ data: Data) {
-        guard data != lastCloudData else { return }
-        lastCloudData = data
-        cloud.set(data, forKey: cloudKey)
-        _ = cloud.synchronize()
-    }
-
-    /// Cloud saves merge instead of overwriting: both devices keep the union
-    /// of cleared stages, the best records and the higher counters.
-    private func mergeCloudData(_ data: Data) -> Bool {
-        guard let raw = try? JSONDecoder().decode(Snapshot.self, from: data) else { return false }
-        let remote = migratedSnapshot(raw)
-        var changed = false
-
-        for value in remote.completed where !completed.contains(value) {
-            completed.insert(value)
-            changed = true
-        }
-        for (level, value) in remote.yarn where value > (yarn[level] ?? 0) {
-            yarn[level] = value
-            changed = true
-        }
-        for (level, value) in remote.challenges {
-            let merged = (challenges[level] ?? 0) | value
-            if merged != (challenges[level] ?? 0) {
-                challenges[level] = merged
-                changed = true
-            }
-        }
-        for value in remote.buttons ?? [] where !buttons.contains(value) {
-            buttons.insert(value)
-            changed = true
-        }
-        for (level, value) in remote.bestTimes ?? [:] {
-            if value < (bestTimes[level] ?? .greatestFiniteMagnitude) {
-                bestTimes[level] = value
-                changed = true
-            }
-        }
-        for value in remote.speedSeals ?? [] where !speedSeals.contains(value) {
-            speedSeals.insert(value)
-            changed = true
-        }
-        for (level, value) in remote.bestScores ?? [:] where value > (bestScores[level] ?? 0) {
-            bestScores[level] = value
-            changed = true
-        }
-        if let value = remote.totalYarnCollected, value > totalYarnCollected {
-            totalYarnCollected = value
-            changed = true
-        }
-        if let value = remote.totalEnemiesFreed, value > totalEnemiesFreed {
-            totalEnemiesFreed = value
-            changed = true
-        }
-        if let value = remote.totalMagnetYarns, value > totalMagnetYarns {
-            totalMagnetYarns = value
-            changed = true
-        }
-        if let value = remote.bestDailyStreak, value > bestDailyStreak {
-            bestDailyStreak = value
-            changed = true
-        }
-        if remote.everCompletedWeekly == true, !everCompletedWeekly {
-            everCompletedWeekly = true
-            changed = true
-        }
-
-        let currentWeek = Self.currentWeekKey()
-        if remote.weekKey == currentWeek, weekKey == currentWeek {
-            if let value = remote.weeklyRuns, value > weeklyRuns {
-                weeklyRuns = value
-                changed = true
-            }
-            if let value = remote.weeklyYarn, value > weeklyYarn {
-                weeklyYarn = value
-                changed = true
-            }
-            if let value = remote.weeklyEnemies, value > weeklyEnemies {
-                weeklyEnemies = value
-                changed = true
-            }
-        } else if let remoteWeek = remote.weekKey, remoteWeek > weekKey {
-            weekKey = remoteWeek
-            weeklyRuns = remote.weeklyRuns ?? 0
-            weeklyYarn = remote.weeklyYarn ?? 0
-            weeklyEnemies = remote.weeklyEnemies ?? 0
-            changed = true
-        }
-        if weeklyGoalsComplete && !everCompletedWeekly {
-            everCompletedWeekly = true
-            changed = true
-        }
-        return changed
     }
 
     private func migratedSnapshot(_ stored: Snapshot) -> Snapshot {
@@ -3537,94 +3400,6 @@ private final class YumakProgress: ObservableObject {
         snapshot.bestScores = bestScores
         snapshot.levelCount = newCount
         return snapshot
-    }
-}
-
-// MARK: - Game Center & iCloud helpers
-
-private final class YumakGameCenter {
-    static let shared = YumakGameCenter()
-    static let totalLeaderboardID = "yumak.total.score"
-    static let dailyLeaderboardID = "yumak.daily.score"
-
-    private var started = false
-
-    private init() {}
-
-    func start() {
-        guard !started else { return }
-        started = true
-        GKLocalPlayer.local.authenticateHandler = { viewController, _ in
-            guard let viewController = viewController else { return }
-            DispatchQueue.main.async {
-                YumakGameCenter.topViewController()?.present(viewController, animated: true)
-            }
-        }
-    }
-
-    func submit(total: Int, daily: Int) {
-        guard GKLocalPlayer.local.isAuthenticated else { return }
-        if total > 0 {
-            GKLeaderboard.submitScore(
-                total,
-                context: 0,
-                player: GKLocalPlayer.local,
-                leaderboardIDs: [Self.totalLeaderboardID]
-            ) { _ in }
-        }
-        if daily > 0 {
-            GKLeaderboard.submitScore(
-                daily,
-                context: 0,
-                player: GKLocalPlayer.local,
-                leaderboardIDs: [Self.dailyLeaderboardID]
-            ) { _ in }
-        }
-    }
-
-    private static func topViewController() -> UIViewController? {
-        let window = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .flatMap { $0.windows }
-            .first { $0.isKeyWindow }
-        var top = window?.rootViewController
-        while let presented = top?.presentedViewController {
-            top = presented
-        }
-        return top
-    }
-}
-
-private struct YumakGameCenterSheet: UIViewControllerRepresentable {
-    let leaderboardID: String
-    @Binding var isPresented: Bool
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(isPresented: $isPresented)
-    }
-
-    func makeUIViewController(context: Context) -> GKGameCenterViewController {
-        let controller = GKGameCenterViewController(
-            leaderboardID: leaderboardID,
-            playerScope: .global,
-            timeScope: .allTime
-        )
-        controller.gameCenterDelegate = context.coordinator
-        return controller
-    }
-
-    func updateUIViewController(_ uiViewController: GKGameCenterViewController, context: Context) {}
-
-    final class Coordinator: NSObject, GKGameCenterControllerDelegate {
-        private let isPresented: Binding<Bool>
-
-        init(isPresented: Binding<Bool>) {
-            self.isPresented = isPresented
-        }
-
-        func gameCenterViewControllerDidFinish(_ gameCenterViewController: GKGameCenterViewController) {
-            isPresented.wrappedValue = false
-        }
     }
 }
 
@@ -5806,7 +5581,6 @@ struct YumakRootView: View {
     @State private var skinMessage: String?
     @State private var selectedBadge: YumakAchievement?
     @State private var lastRewardNote: String?
-    @State private var showGameCenter = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
@@ -6083,10 +5857,6 @@ struct YumakRootView: View {
                                 } else {
                                     lastRewardNote = nil
                                 }
-                                YumakGameCenter.shared.submit(
-                                    total: progress.totalScore,
-                                    daily: dailyBestScore
-                                )
                                 completionReveal = false
                                 completionScoreDisplay = 0
                                 page = .complete
@@ -6141,7 +5911,6 @@ struct YumakRootView: View {
         .statusBarHidden()
         .onAppear {
             YumakAudio.shared.start()
-            YumakGameCenter.shared.start()
             progress.refreshWeeklyIfNeeded()
             prepareDailyLevel()
             updateMenuMusic()
@@ -8059,7 +7828,7 @@ struct YumakRootView: View {
                         Text("Ayarlar")
                             .font(.system(size: size.height < 360 ? 24 : 28, weight: .bold, design: .serif))
                             .foregroundColor(YumakPalette.ink)
-                        Text("Ses, titreşim, kontrol ve skorlar.")
+                        Text("Ses, titreşim ve kontrol düzeni.")
                             .font(.system(size: 12, weight: .medium, design: .rounded))
                             .foregroundColor(YumakPalette.ink.opacity(0.64))
                     }
@@ -8088,11 +7857,7 @@ struct YumakRootView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         settingsSectionHeader("Kontrol ve bilgi", symbol: "slider.horizontal.3", tint: YumakPalette.lavender)
 
-                        YumakSettingsPanel(
-                            showsVersion: true,
-                            section: .controls,
-                            onOpenLeaderboard: { showGameCenter = true }
-                        )
+                        YumakSettingsPanel(showsVersion: true, section: .controls)
                             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(0.62)))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -8120,12 +7885,6 @@ struct YumakRootView: View {
                 vertical: max(12, size.height * 0.035)
             ))
             }
-        }
-        .sheet(isPresented: $showGameCenter) {
-            YumakGameCenterSheet(
-                leaderboardID: YumakGameCenter.totalLeaderboardID,
-                isPresented: $showGameCenter
-            )
         }
     }
 
@@ -11179,7 +10938,6 @@ private struct YumakSettingsPanel: View {
     var section: YumakSettingsSection = .all
     var compact: Bool = false
     var onPreferencesChanged: (() -> Void)? = nil
-    var onOpenLeaderboard: (() -> Void)? = nil
 
     @AppStorage("yumak.music") private var music = true
     @AppStorage("yumak.sound") private var sound = true
@@ -11212,33 +10970,6 @@ private struct YumakSettingsPanel: View {
                         divider
                         hintRow("Zıplamak için altın pede dokun", symbol: "arrow.up.circle.fill")
                     }
-                }
-            }
-            if let onOpenLeaderboard = onOpenLeaderboard {
-                divider
-                Button(action: onOpenLeaderboard) {
-                    HStack(spacing: compact ? 8 : 10) {
-                        Image(systemName: "trophy.fill")
-                            .font(.system(size: compact ? 12 : 13, weight: .semibold))
-                            .foregroundColor(YumakPalette.gold)
-                            .frame(width: compact ? 19 : 22)
-                        Text("Skor tablosu")
-                            .font(.system(size: compact ? 12 : 12.5, weight: .semibold, design: .rounded))
-                            .foregroundColor(YumakPalette.ink.opacity(0.78))
-                        Spacer(minLength: 8)
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundColor(YumakPalette.teal.opacity(0.52))
-                    }
-                    .padding(.horizontal, compact ? 10 : 12)
-                    .frame(height: compact ? 32 : 42)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Game Center skor tablosunu aç")
-                if showsVersion {
-                    divider
-                    hintRow("İlerleme iCloud'a otomatik yedeklenir", symbol: "icloud.and.arrow.up.fill")
                 }
             }
             if showsVersion {

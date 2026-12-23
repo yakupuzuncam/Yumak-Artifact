@@ -9,6 +9,23 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.16.1] - 2026-12-23
+
+### Game Center ve iCloud kaldırıldı; kayıt tamamen yerel
+
+- **Game Center kaldırıldı:** `GameKit` bağlantısı, oturum açma akışı, skor
+  gönderimi, skor tablosu satırı ve ilgili yardımcı görünüm kaldırıldı.
+  Ayarlar yeniden sadece ses, titreşim ve kontrol düzeniyle ilgileniyor.
+- **iCloud yedeği kaldırıldı:** İlerleme, yıldızlar, görevler, rozetler,
+  puanlar ve haftalık hedefler yalnızca cihazdaki `UserDefaults` kaydında
+  saklanır. `App.entitlements`, `CODE_SIGN_ENTITLEMENTS` ve Xcode yetkileri
+  kaldırıldı; ek imza veya App Store Connect kurulumu gerekmez.
+- **Doküman ve mağaza metni:** README, mağaza metni, sürüm geçmişi ve bölüm
+  haritası yerel kayda göre güncellendi. Rozetler, açılan Yumaklar, haftalık
+  hedefler, günlük seri ve tüm 1.16.0 oynanış değişiklikleri korunuyor.
+- **Doğrulama:** 50/50 bölüm, 62 yay + 11 trambolin, 7/7 günlük etap, Swift
+  sözdizimi, sürüm senkronu ve kod hijyeni temiz geçti.
+
 ## [1.16.0] - 2026-12-23
 
 ### Kademeli öğretici, dünya imzaları ve ödül döngüsü
