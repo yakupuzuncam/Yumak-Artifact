@@ -9,6 +9,26 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.15.1] - 2026-12-23
+
+### Nasıl Oynanır ve tüm dokümanlar Mıknatıs'a senkronlandı
+
+- **Nasıl oynanır on karta çıkarıldı:** “Yün topla” kartı sadeleştirildi;
+  ayrı bir **Mıknatıs** kartı eklendi (her 3 yün 4 saniye Mıknatıs açar,
+  yakındaki yünler sana gelir, hız/zıplama değişmez, süre uzatılamaz ve açıkken
+  toplanan yünler sayacı doldurmaz). Yeni **Bölüm görevleri** kartı değişen
+  isteğe bağlı görevleri anlatıyor. Kartlar 01–10 olarak yeniden numaralandı ve
+  Mıknatıs ile görev kartlarına özel illüstrasyonlar eklendi.
+- **README oynanış bölümü güncellendi:** Hız/kalkan/çifte zıplama ifadeleri
+  kaldırıldı; Mıknatıs, bölüm görevleri, güncel paraşüt bölümleri, kontrol
+  noktaları ve mola ekranı anlatımı gerçek oyunla eşitlendi. Ana ekran ve dünya
+  onarımı bölümleri mevcut tasarıma göre yenilendi.
+- **Mağaza metni ve görseli senkronlandı:** Kafa Dağıt turları ve eski İp Gücü
+  hız desteği metinleri kaldırıldı; Mıknatıs gücü ve bölüm görevleri eklendi.
+  Tanıtım hero görseli güncellenmiş HTML’den yeniden üretildi.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 50/50 Swift eşleşmesi, 73/73 yay
+  yörüngesi, 7/7 günlük etap, Swift sözdizimi ve kod hijyeni temiz geçti.
+
 ## [1.15.0] - 2026-12-23
 
 ### Yün Topu yerine Mıknatıs: hız yok, sade güç

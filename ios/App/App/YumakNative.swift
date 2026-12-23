@@ -7385,7 +7385,7 @@ struct YumakRootView: View {
                         Text("Nasıl oynanır?")
                             .font(.system(size: compact ? 23 : 27, weight: .bold, design: .serif))
                             .foregroundColor(YumakPalette.paper)
-                        Text("Sekiz kısa adımda oyunu öğren. Kartları kaydır.")
+                        Text("On kısa adımda oyunu öğren. Kartları kaydır.")
                             .font(.system(size: compact ? 11 : 12, weight: .medium, design: .rounded))
                             .foregroundColor(YumakPalette.paper.opacity(0.70))
                     }
@@ -7422,7 +7422,7 @@ struct YumakRootView: View {
                             kind: .move,
                             number: "01",
                             title: "Yuvarla ve zıpla",
-                            text: "Sol/sağ oklarla yuvarlan, büyük altın ZIPLA düğmesiyle zıpla. Üç canın var; iğnelerden ve boşluklardan uzak dur.",
+                            text: "Sol/sağ oklarla yuvarlan, büyük altın ZIPLA düğmesiyle zıpla. Üç canın var; iğnelerden, makaslardan ve boşluklardan uzak dur.",
                             height: cardHeight,
                             compact: compact
                         )
@@ -7430,13 +7430,21 @@ struct YumakRootView: View {
                             kind: .collect,
                             number: "02",
                             title: "Yün topla",
-                            text: "Her 3 yün Mıknatıs'ı başlatır: 4 saniye boyunca yakındaki yünler sana doğru çekilir. Hız, zıplama veya kalkan değişmez. Yıldızlar bölüm sonunda açılır.",
+                            text: "Altın yünleri topla; her yün puanını artırır. Bölüm sonunda tüm yünleri toplamak ve hiç düşmemek yıldızları belirler.",
+                            height: cardHeight,
+                            compact: compact
+                        )
+                        guideCard(
+                            kind: .magnet,
+                            number: "03",
+                            title: "Mıknatıs",
+                            text: "Her 3 yün Mıknatıs'ı 4 saniye açar: yakındaki yünler sana gelir. Hız ve zıplama değişmez; Mıknatıs açıkken toplanan yünler sayacı doldurmaz.",
                             height: cardHeight,
                             compact: compact
                         )
                         guideCard(
                             kind: .stomp,
-                            number: "03",
+                            number: "04",
                             title: "Kelebeğin üstüne zıpla",
                             text: "Turuncu-mercan kelebekler yerde gezinir; çarparsan canın azalır. Üstüne inince sargı çözülür, kelebek özgür kalır.",
                             height: cardHeight,
@@ -7444,7 +7452,7 @@ struct YumakRootView: View {
                         )
                         guideCard(
                             kind: .goal,
-                            number: "04",
+                            number: "05",
                             title: "Köprü ve sepet",
                             text: "Bölüm sonunda geniş bir boşluk var: hareketli platforma bin, dur, karşıya geç. Bayrak ilerlemeyi kaydeder; sepete gir.",
                             height: cardHeight,
@@ -7452,23 +7460,23 @@ struct YumakRootView: View {
                         )
                         guideCard(
                             kind: .swing,
-                            number: "05",
+                            number: "06",
                             title: "İp salıncağı",
-                            text: "İsteğe bağlı: salıncak halkası yakınında havadayken ZIPLA’ya tekrar bas. İpe tutun, sallan; bırakmak için tekrar bas.",
+                            text: "İsteğe bağlı: salıncak halkası yakınında havadayken ZIPLA'ya tekrar bas. İpe tutun, sallan; bırakmak için tekrar bas.",
                             height: cardHeight,
                             compact: compact
                         )
                         guideCard(
                             kind: .glide,
-                            number: "06",
+                            number: "07",
                             title: "Yün paraşütü",
-                            text: "İsteğe bağlı: \(parachuteLevelList) bölümlerinde havadayken ZIPLA’ya bir kez bas; paraşüt açılır ve inişe kadar açık kalır. Yıldız ve puanı etkilemez.",
+                            text: "İsteğe bağlı: \(parachuteLevelList) bölümlerinde havadayken ZIPLA'ya bir kez bas; paraşüt açılır ve inişe kadar açık kalır. Yıldız ve puanı etkilemez.",
                             height: cardHeight,
                             compact: compact
                         )
                         guideCard(
                             kind: .trial,
-                            number: "07",
+                            number: "08",
                             title: "Ustalık turu",
                             text: "İnternet gerektirmez, tek kişiliktir. Her dünyada ekstra zorlu bir tur; 3 canın olur, bitirince taç kazanırsın.",
                             height: cardHeight,
@@ -7476,9 +7484,17 @@ struct YumakRootView: View {
                         )
                         guideCard(
                             kind: .boss,
-                            number: "08",
+                            number: "09",
                             title: "Dev engeli durdur",
                             text: "Dünyanın sonunda dev bir engel var: 3 mekanizmayı aç, kırmızı çekirdeğe zıpla, sepet açılsın.",
+                            height: cardHeight,
+                            compact: compact
+                        )
+                        guideCard(
+                            kind: .mission,
+                            number: "10",
+                            title: "Bölüm görevleri",
+                            text: "Her bölümün bir görevi var: Mıknatısla 3 yün topla, 5'li kombo yap, kelebekleri özgür bırak, gizli düğmeyi bul... İsteğe bağlıdır; yıldız kuralı değişmez.",
                             height: cardHeight,
                             compact: compact
                         )
@@ -8856,6 +8872,7 @@ private struct YumakYarnLines: Shape {
 private enum YumakGuideKind {
     case move
     case collect
+    case magnet
     case stomp
     case goal
     case swing
@@ -8863,6 +8880,7 @@ private enum YumakGuideKind {
     case chase
     case trial
     case boss
+    case mission
 }
 
 private struct YumakYarnLoop: Shape {
@@ -9000,6 +9018,12 @@ private struct YumakGuideArtView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
+        case .magnet:
+            return LinearGradient(
+                colors: [Color(red: 0.99, green: 0.87, blue: 0.56), Color(red: 0.36, green: 0.72, blue: 0.68)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
         case .stomp:
             return LinearGradient(
                 colors: [Color(red: 0.97, green: 0.92, blue: 0.80), Color(red: 0.62, green: 0.82, blue: 0.74)],
@@ -9042,6 +9066,12 @@ private struct YumakGuideArtView: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
+        case .mission:
+            return LinearGradient(
+                colors: [Color(red: 0.18, green: 0.40, blue: 0.43), Color(red: 0.10, green: 0.22, blue: 0.30)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
         }
     }
 
@@ -9052,6 +9082,8 @@ private struct YumakGuideArtView: View {
             moveScene
         case .collect:
             collectScene
+        case .magnet:
+            magnetScene
         case .stomp:
             stompScene
         case .goal:
@@ -9066,6 +9098,8 @@ private struct YumakGuideArtView: View {
             trialScene
         case .boss:
             bossScene
+        case .mission:
+            missionScene
         }
     }
 
@@ -9567,6 +9601,110 @@ private struct YumakGuideArtView: View {
                 .font(.system(size: s * 0.095, weight: .black))
                 .foregroundColor(YumakPalette.paper.opacity(0.80))
                 .position(x: s * 0.50, y: s * 0.225)
+        }
+    }
+
+    private var magnetScene: some View {
+        let s = size
+        return ZStack {
+            Circle()
+                .fill(YumakPalette.paper.opacity(0.16))
+                .frame(width: s * 0.60, height: s * 0.60)
+                .position(x: s * 0.50, y: s * 0.54)
+
+            ForEach(0..<2, id: \.self) { index in
+                Circle()
+                    .stroke(
+                        YumakPalette.paper.opacity(index == 0 ? 0.72 : 0.40),
+                        style: StrokeStyle(
+                            lineWidth: max(1, s * 0.014),
+                            dash: [s * 0.045, s * 0.035]
+                        )
+                    )
+                    .frame(
+                        width: s * (0.42 + CGFloat(index) * 0.16),
+                        height: s * (0.42 + CGFloat(index) * 0.16)
+                    )
+                    .position(x: s * 0.50, y: s * 0.54)
+            }
+
+            YumakYarnSkeinMark(
+                size: s * 0.22,
+                first: YumakPalette.mint,
+                second: YumakPalette.lavender
+            )
+            .position(x: s * 0.17, y: s * 0.24)
+
+            YumakYarnSkeinMark(
+                size: s * 0.20,
+                first: YumakPalette.gold,
+                second: YumakPalette.mint
+            )
+            .position(x: s * 0.84, y: s * 0.27)
+
+            YumakYarnSkeinMark(
+                size: s * 0.21,
+                first: YumakPalette.lavender,
+                second: YumakPalette.gold
+            )
+            .position(x: s * 0.80, y: s * 0.79)
+
+            Image(systemName: "arrow.down.right")
+                .font(.system(size: s * 0.11, weight: .black))
+                .foregroundColor(YumakPalette.paper.opacity(0.86))
+                .position(x: s * 0.30, y: s * 0.37)
+
+            Image(systemName: "arrow.down.left")
+                .font(.system(size: s * 0.10, weight: .black))
+                .foregroundColor(YumakPalette.gold)
+                .position(x: s * 0.72, y: s * 0.37)
+
+            YumakBallMark(size: s * 0.32, skin: .mint)
+                .position(x: s * 0.50, y: s * 0.55)
+
+            Circle()
+                .stroke(YumakPalette.gold, lineWidth: s * 0.020)
+                .frame(width: s * 0.46, height: s * 0.46)
+                .position(x: s * 0.50, y: s * 0.55)
+        }
+    }
+
+    private var missionScene: some View {
+        let s = size
+        return ZStack {
+            Circle()
+                .fill(YumakPalette.paper.opacity(0.16))
+                .frame(width: s * 0.68, height: s * 0.68)
+                .position(x: s * 0.50, y: s * 0.52)
+
+            RoundedRectangle(cornerRadius: s * 0.12, style: .continuous)
+                .fill(YumakPalette.paper.opacity(0.88))
+                .frame(width: s * 0.56, height: s * 0.66)
+                .position(x: s * 0.46, y: s * 0.52)
+
+            ForEach(0..<3, id: \.self) { index in
+                let y = s * (0.33 + CGFloat(index) * 0.17)
+                Image(systemName: index == 0 ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: s * 0.12, weight: .bold))
+                    .foregroundColor(index == 0 ? YumakPalette.gold : YumakPalette.teal.opacity(0.45))
+                    .position(x: s * 0.30, y: y)
+
+                Capsule()
+                    .fill(YumakPalette.ink.opacity(index == 0 ? 0.46 : 0.24))
+                    .frame(width: s * (0.24 - CGFloat(index) * 0.025), height: s * 0.030)
+                    .position(x: s * 0.53, y: y)
+            }
+
+            Image(systemName: "star.fill")
+                .font(.system(size: s * 0.19, weight: .bold))
+                .foregroundColor(YumakPalette.gold)
+                .shadow(color: YumakPalette.ink.opacity(0.18), radius: 2, y: 1)
+                .position(x: s * 0.78, y: s * 0.24)
+
+            Image(systemName: "sparkle")
+                .font(.system(size: s * 0.085, weight: .bold))
+                .foregroundColor(YumakPalette.paper.opacity(0.90))
+                .position(x: s * 0.17, y: s * 0.68)
         }
     }
 
@@ -10937,7 +11075,7 @@ private struct YumakGameView: View {
 
     private var pauseEyebrow: String {
         if dailyStageIndex != nil { return "Günün Oyunu • Özel etap" }
-        if let extra = extraMode { return "Kafa Dağıt • \(extra.title)" }
+        if let extra = extraMode { return "Özel tur • \(extra.title)" }
         let chapterIndex = min(
             YumakChapter.allCases.count - 1,
             max(0, activeSpec.chapter)
