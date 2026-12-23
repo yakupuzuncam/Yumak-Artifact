@@ -9,6 +9,26 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.11.0] - 2026-12-23
+
+### İp Gücü artık somut bir güç: çifte zıplama + yün mıknatısı
+
+- **Neden değişti:** Önceki hız, zıplama ve kalkan bonusları pasif istatistik gibi
+  kalıyordu; oyuncu üç yün toplayınca ne olduğunu hissetmiyordu. İp Gücü artık
+  anında denenebilen iki somut yetenek veriyor.
+- **Çifte zıplama:** Üç yün toplandığında 6 saniye boyunca (her yün +0,8 sn,
+  en fazla 10 sn) havada bir kez daha zıplanabiliyor. İkinci zıplama yükselirken
+  de çalışıyor; altın-nane parçacık patlaması ve haptic ile hissediliyor.
+- **Yün mıknatısı:** Güç aktifken yakındaki yünler altın/nane iplik çizgileriyle
+  Yumak’a çekiliyor; toplanan her yün süreyi uzatıyor.
+- **Görsel dil:** Yumak’ın üstündeki bildirim “İP GÜCÜ! • Havada Zıpla • Yünleri
+  Çek” diyor; aktif sayaç altın çerçeveyle “HAVADA ZIPLA” gösteriyor. Rehber,
+  ipuçları ve erişilebilirlik metinleri yeni güce göre güncellendi.
+- **Kaldırılanlar:** Gizli hız/zıplama bonusları ve tek seferlik kalkan kaldırıldı;
+  tehlikeler artık her zaman can götürüyor.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 50/50 Swift eşleşmesi, 73/73 yay
+  yörüngesi, 7/7 günlük etap, Swift sözdizimi ve kod hijyeni temiz geçti.
+
 ## [1.10.0] - 2026-12-23
 
 ### İp Gücü anında okunuyor, her bölüm kendi kimliğinde
