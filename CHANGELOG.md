@@ -9,6 +9,26 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.14.0] - 2026-12-23
+
+### Yün Topu otomatikleşti, her bölüme özel görev geldi
+
+- **Ekstra düğme kaldırıldı:** FIRLAT düğmesi, dokunma alanı ve ilgili SwiftUI
+  kontrolleri tamamen kaldırıldı. Kontrol düzeni yeniden yalnızca yön okları ve
+  zıplama düğmesinden oluşuyor.
+- **Otomatik Yün Topu:** Üç yün bir Yün Topu hazırlıyor; altın top Yumak’ın
+  çevresinde dönüyor. Yumak’ın önüne 255 pt içinde bir tehlike çıkınca top
+  kendiliğinden ona uçuyor, iğne/makası sarıp zararsız yapıyor ya da sarılı
+  kelebeği özgür bırakıyor. Süre, süre uzatma, kalkan veya çifte zıplama yok;
+  top kullanılınca tüketiliyor ve yeniden üç yün gerekiyor.
+- **Her bölüme özel görev:** 11 görev türünden her kampanya bölümüne bir tanesi
+  atanıyor: Yün Topuyla 2 tehlikeyi sar, 5'li kombo yap, tüm kelebekleri özgür
+  bırak, gizli düğmeyi bul, hedef sürede bitir, salıncak kullan, paraşütü açıp
+  süzül. Görev; bölüm başlangıç ipucunda, mola ekranında ve sonuç ekranında
+  gösteriliyor, ilerleme kaydediliyor.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 50/50 Swift eşleşmesi, 73/73 yay
+  yörüngesi, 7/7 günlük etap, Swift sözdizimi ve kod hijyeni temiz geçti.
+
 ## [1.13.0] - 2026-12-23
 
 ### Yün Sarmalı kaldırıldı: Yeni imza mekaniği Yün Topu

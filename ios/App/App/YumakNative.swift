@@ -2466,17 +2466,23 @@ private enum YumakChallenge: Int, CaseIterable {
     case swing = 32
     case glide = 64
     case rush = 128
+    case secret = 256
+    case combo = 512
+    case fast = 1024
 
     var title: String {
         switch self {
         case .finish: return "Dokuma sepetine ulaş"
         case .allYarn: return "Tüm yünleri topla"
         case .clean: return "Hiç düşmeden bitir"
-        case .enemies: return "İsteğe bağlı: yün sargılarını çöz"
-        case .chase: return "İp fırtınasına yakalanmadan kaç"
-        case .swing: return "İsteğe bağlı: salıncak halkasını kullan"
-        case .glide: return "İsteğe bağlı: paraşütle süzül"
-        case .rush: return "Yün topuyla 3 tehlikeyi sar"
+        case .enemies: return "Tüm kelebekleri özgür bırak"
+        case .chase: return "İp fırtınasından kaç"
+        case .swing: return "Salıncak halkasını kullan"
+        case .glide: return "Paraşütü açıp süzül"
+        case .rush: return "Yün topuyla 2 tehlikeyi sar"
+        case .secret: return "Gizli düğmeyi bul"
+        case .combo: return "5'li kombo yap"
+        case .fast: return "Hedef sürede bitir"
         }
     }
 
@@ -2490,6 +2496,9 @@ private enum YumakChallenge: Int, CaseIterable {
         case .swing: return "SALINÇAK"
         case .glide: return "PARAŞÜT"
         case .rush: return "YÜN TOPU"
+        case .secret: return "GİZLİ"
+        case .combo: return "KOMBO"
+        case .fast: return "HIZ"
         }
     }
 
@@ -2502,7 +2511,36 @@ private enum YumakChallenge: Int, CaseIterable {
         case .chase: return "tornado"
         case .swing: return "link"
         case .glide: return "wind"
-        case .rush: return "bolt.fill"
+        case .rush: return "circle.hexagongrid.fill"
+        case .secret: return "sparkles"
+        case .combo: return "flame.fill"
+        case .fast: return "stopwatch.fill"
+        }
+    }
+
+    /// Each campaign level features its own optional challenge so the
+    /// objective changes from stage to stage without adding HUD clutter.
+    static func featured(forLevel level: Int) -> YumakChallenge {
+        let all = YumakLevels.all
+        guard !all.isEmpty else { return .combo }
+        let idx = max(0, min(level, all.count - 1))
+        let spec = all[idx]
+        let rows = spec.rows.joined()
+        let hasButterfly = rows.contains(where: { $0 == "e" })
+        let hasAnchor = rows.contains(where: { $0 == "h" || $0 == "j" })
+        let hasHazard = rows.contains(where: { $0 == "^" || $0 == "x" })
+        if spec.glide { return .glide }
+        if spec.trial { return .combo }
+        if spec.boss != nil { return .secret }
+        switch idx % 6 {
+        case 0: return hasHazard ? .rush : .combo
+        case 1: return .combo
+        case 2: return hasButterfly ? .enemies : .secret
+        case 3: return .secret
+        case 4: return .fast
+        default:
+            if hasAnchor { return .swing }
+            return hasHazard ? .rush : .combo
         }
     }
 }
@@ -2930,6 +2968,33 @@ private final class YumakProgress: ObservableObject {
         totalRows * 3
     }
 
+    func challengeSatisfied(_ challenge: YumakChallenge, result: YumakRunResult) -> Bool {
+        switch challenge {
+        case .finish:
+            return true
+        case .allYarn:
+            return result.yarn >= result.yarnTotal
+        case .clean:
+            return result.falls == 0
+        case .enemies:
+            return result.enemyTotal > 0 && result.enemiesDefeated >= result.enemyTotal
+        case .chase:
+            return result.chaseCleared
+        case .swing:
+            return result.usedSwing
+        case .glide:
+            return result.usedGlide
+        case .rush:
+            return result.wrappedByShot >= 2
+        case .secret:
+            return result.foundButton
+        case .combo:
+            return result.maxCombo >= 5
+        case .fast:
+            return result.seconds <= speedTarget(for: result.level)
+        }
+    }
+
     @discardableResult
     func record(_ result: YumakRunResult) -> Bool {
         let wasComplete = completed.contains(result.level)
@@ -2937,26 +3002,11 @@ private final class YumakProgress: ObservableObject {
         yarn[result.level] = max(yarn[result.level] ?? 0, result.yarn)
 
         var value = mask(level: result.level) | YumakChallenge.finish.rawValue
-        if result.yarn >= result.yarnTotal {
-            value |= YumakChallenge.allYarn.rawValue
-        }
-        if result.falls == 0 {
-            value |= YumakChallenge.clean.rawValue
-        }
-        if result.enemyTotal > 0, result.enemiesDefeated >= result.enemyTotal {
-            value |= YumakChallenge.enemies.rawValue
-        }
-        if result.chaseCleared {
-            value |= YumakChallenge.chase.rawValue
-        }
-        if result.usedSwing {
-            value |= YumakChallenge.swing.rawValue
-        }
-        if result.usedGlide {
-            value |= YumakChallenge.glide.rawValue
-        }
-        if result.wrappedByShot >= 3 {
-            value |= YumakChallenge.rush.rawValue
+        for challenge in [
+            YumakChallenge.allYarn, .clean, .enemies, .chase, .swing,
+            .glide, .rush, .secret, .combo, .fast
+        ] where challengeSatisfied(challenge, result: result) {
+            value |= challenge.rawValue
         }
         challenges[result.level] = value
         if result.foundButton {
@@ -7191,7 +7241,7 @@ struct YumakRootView: View {
             unlocked
                 ? "\(starCount) yıldız"
                     + (progress.hasSpeedSeal(index) ? ", hız mührü" : "")
-                    + (progress.has(level: index, challenge: .rush) ? ", ip ustası" : "")
+                    + (progress.has(level: index, challenge: YumakChallenge.featured(forLevel: index)) ? ", görev tamam" : "")
                 : "Kilitli"
         )
     }
@@ -7382,7 +7432,7 @@ struct YumakRootView: View {
                             kind: .collect,
                             number: "02",
                             title: "Yün topla",
-                            text: "Her 3 yün bir Yün Topu hazırlar. FIRLAT düğmesiyle ileri fırlat; iğne ve makasları sarıp zararsız yapar, sarılı kelebekleri özgür bırakır. Yıldızlar bölüm sonunda açılır.",
+                            text: "Her 3 yün bir Yün Topu hazırlar. Top, önündeki bir tehlikeye kendiliğinden uçar; iğne ve makasları sarıp zararsız yapar, sarılı kelebeği özgür bırakır. Yıldızlar bölüm sonunda açılır.",
                             height: cardHeight,
                             compact: compact
                         )
@@ -7750,6 +7800,17 @@ struct YumakRootView: View {
             tip = "2. yıldız için tüm yünü topla ya da hiç düşme."
         }
 
+        let featuredChallenge: YumakChallenge? = (dailyResult || extraResult != nil)
+            ? nil
+            : YumakChallenge.featured(forLevel: level)
+        let featuredChallengeDone: Bool = {
+            guard let challenge = featuredChallenge else { return false }
+            if let result = result {
+                return progress.challengeSatisfied(challenge, result: result)
+            }
+            return progress.has(level: level, challenge: challenge)
+        }()
+
         let artWidth = min(
             size.width * (compact ? 0.26 : 0.27),
             compact ? (tight ? 140 : 168) : 232
@@ -7829,6 +7890,33 @@ struct YumakRootView: View {
                         .lineLimit(2)
                         .minimumScaleFactor(0.82)
                         .fixedSize(horizontal: false, vertical: true)
+
+                    if let challenge = featuredChallenge {
+                        HStack(spacing: 5) {
+                            Image(systemName: featuredChallengeDone ? "checkmark.seal.fill" : challenge.symbol)
+                                .font(.system(size: tight ? 9 : 10.5, weight: .bold))
+                            Text(featuredChallengeDone
+                                 ? "Görev tamam: \(challenge.title)"
+                                 : "Görev: \(challenge.title)")
+                                .font(.system(size: tight ? 9.2 : 10.4, weight: .bold, design: .rounded))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.70)
+                        }
+                        .foregroundColor(featuredChallengeDone ? YumakPalette.wood : YumakPalette.ink.opacity(0.64))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(
+                            Capsule().fill(
+                                (featuredChallengeDone ? YumakPalette.gold : YumakPalette.mint).opacity(0.12)
+                            )
+                        )
+                        .overlay(
+                            Capsule().strokeBorder(
+                                (featuredChallengeDone ? YumakPalette.gold : YumakPalette.teal).opacity(0.24),
+                                lineWidth: 0.9
+                            )
+                        )
+                    }
 
                     if lastDailyAttempted {
                         if lastDailySuccess {
@@ -10326,6 +10414,7 @@ private struct YumakSettingsPanel: View {
 private struct YumakPauseOverlay: View {
     let eyebrow: String
     let title: String
+    let challenge: YumakChallenge?
     let skin: YumakSkin
     let onResume: () -> Void
     let onRestart: () -> Void
@@ -10447,15 +10536,28 @@ private struct YumakPauseOverlay: View {
                                 .minimumScaleFactor(0.70)
                                 .fixedSize(horizontal: false, vertical: true)
 
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [YumakPalette.gold, YumakPalette.gold.opacity(0.25)],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
+                            if let challenge = challenge {
+                                HStack(spacing: 4) {
+                                    Image(systemName: challenge.symbol)
+                                        .font(.system(size: tight ? 8 : 9, weight: .bold))
+                                        .foregroundColor(YumakPalette.gold)
+                                    Text("Görev: \(challenge.title)")
+                                        .font(.system(size: tight ? 8.4 : (compact ? 8.9 : 9.8), weight: .bold, design: .rounded))
+                                        .foregroundColor(YumakPalette.ink.opacity(0.68))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.65)
+                                }
+                            } else {
+                                Capsule()
+                                    .fill(
+                                        LinearGradient(
+                                            colors: [YumakPalette.gold, YumakPalette.gold.opacity(0.25)],
+                                            startPoint: .leading,
+                                            endPoint: .trailing
+                                        )
                                     )
-                                )
-                                .frame(width: tight ? 54 : (compact ? 62 : 78), height: 2.5)
+                                    .frame(width: tight ? 54 : (compact ? 62 : 78), height: 2.5)
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -10562,7 +10664,7 @@ private struct YumakMechanicLegend: View {
                 tint: YumakPalette.mint,
                 symbol: "circle",
                 title: "YÜN TOPU",
-                detail: "3 yün + fırlat"
+                detail: "3 yün + otomatik"
             )
             chip(
                 tint: YumakPalette.gold,
@@ -10578,7 +10680,7 @@ private struct YumakMechanicLegend: View {
             )
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Yün Topu üç yünde hazırlanır: fırlatıp iğne, makas veya kelebeği sararak zararsız hale getirir.")
+        .accessibilityLabel("Yün Topu üç yünde hazırlanır ve önündeki bir tehlikeye kendiliğinden uçarak onu sarar.")
     }
 
     private func chip(tint: Color, symbol: String, title: String, detail: String) -> some View {
@@ -10853,6 +10955,11 @@ private struct YumakGameView: View {
         return "Bölüm \(levelIndex + 1) • \(activeSpec.name)"
     }
 
+    private var pauseChallenge: YumakChallenge? {
+        guard dailyStageIndex == nil, extraMode == nil else { return nil }
+        return YumakChallenge.featured(forLevel: levelIndex)
+    }
+
     var body: some View {
         ZStack {
             YumakSKViewHost(scene: scene)
@@ -10903,6 +11010,7 @@ private struct YumakGameView: View {
                 YumakPauseOverlay(
                     eyebrow: pauseEyebrow,
                     title: pauseTitle,
+                    challenge: pauseChallenge,
                     skin: skin,
                     onResume: {
                         paused = false
@@ -11045,7 +11153,6 @@ private final class YumakControlFeedback: ObservableObject {
     @Published var left = false
     @Published var right = false
     @Published var jump = false
-    @Published var canThrow = false
     @Published var failed = false
 }
 
@@ -11059,13 +11166,13 @@ private struct YumakTouchControls: View {
             let safe = safeInsets
             HStack(alignment: .bottom, spacing: 10) {
                 if leftHanded {
-                    jumpColumn
+                    jumpPad
                     Spacer(minLength: 40)
                     directionPads
                 } else {
                     directionPads
                     Spacer(minLength: 40)
-                    jumpColumn
+                    jumpPad
                 }
             }
             .padding(.leading, 16 + safe.left)
@@ -11105,47 +11212,6 @@ private struct YumakTouchControls: View {
             )
             .accessibilityLabel("Sağa git")
         }
-    }
-
-    private var jumpColumn: some View {
-        VStack(spacing: 8) {
-            if feedback.canThrow {
-                throwPad
-                    .transition(.scale(scale: 0.72).combined(with: .opacity))
-            }
-            jumpPad
-        }
-        .animation(.spring(response: 0.32, dampingFraction: 0.72), value: feedback.canThrow)
-    }
-
-    private var throwPad: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [YumakPalette.gold, Color(red: 0.99, green: 0.86, blue: 0.55)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .overlay(Circle().strokeBorder(YumakPalette.paper.opacity(0.84), lineWidth: 1.8))
-                .overlay(
-                    Circle()
-                        .strokeBorder(YumakPalette.ink.opacity(0.16), lineWidth: 1)
-                        .padding(4)
-                )
-                .shadow(color: YumakPalette.gold.opacity(0.42), radius: 8, y: 3)
-
-            VStack(spacing: 0) {
-                YumakYarnSkeinMark(size: 22)
-                Text("FIRLAT")
-                    .font(.system(size: 8.5, weight: .heavy, design: .rounded))
-                    .tracking(0.5)
-                    .foregroundColor(YumakPalette.ink)
-            }
-        }
-        .frame(width: 68, height: 68)
-        .accessibilityLabel("Yün topunu fırlat")
     }
 
     private var jumpPad: some View {
@@ -11428,7 +11494,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         static let button: UInt32 = 1 << 9
         static let mechanism: UInt32 = 1 << 10
         static let weakPoint: UInt32 = 1 << 11
-        static let projectile: UInt32 = 1 << 12
     }
 
     var levelIndex = 0
@@ -11576,6 +11641,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
     private struct YarnShotState {
         let node: SKNode
+        let target: SKNode
         var life: CGFloat
         var trailTimer: CGFloat
     }
@@ -11622,6 +11688,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private var glideCue: SKNode?
     private var rushCharge = 0
     private var yarnShots = 0
+    private var yarnShotLaunchCooldown: CGFloat = 0
     private var wrappedByShot = 0
     private var lastFacing: CGFloat = 1
     private var comboCount = 0
@@ -11891,6 +11958,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         glideCue = nil
         rushCharge = 0
         yarnShots = 0
+        yarnShotLaunchCooldown = 0
         wrappedByShot = 0
         lastFacing = 1
         comboCount = 0
@@ -12320,7 +12388,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         body.isDynamic = false
         body.friction = 0
         body.categoryBitMask = Category.ground
-        body.collisionBitMask = Category.ball | Category.projectile
+        body.collisionBitMask = Category.ball
         body.contactTestBitMask = Category.ball
         node.physicsBody = body
 
@@ -12438,7 +12506,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         body.isDynamic = false
         body.friction = 0
         body.categoryBitMask = Category.ground
-        body.collisionBitMask = Category.ball | Category.projectile
+        body.collisionBitMask = Category.ball
         body.contactTestBitMask = Category.ball
         node.physicsBody = body
 
@@ -12628,7 +12696,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         body.isDynamic = false
         body.friction = 0
         body.categoryBitMask = Category.ground
-        body.collisionBitMask = Category.ball | Category.projectile
+        body.collisionBitMask = Category.ball
         body.contactTestBitMask = Category.ball
         node.physicsBody = body
 
@@ -12946,7 +13014,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         body.isDynamic = false
         body.categoryBitMask = Category.hazard
         body.collisionBitMask = 0
-        body.contactTestBitMask = Category.ball | Category.projectile
+        body.contactTestBitMask = Category.ball
         node.physicsBody = body
 
         worldLayer.addChild(node)
@@ -13129,7 +13197,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         body.isDynamic = false
         body.categoryBitMask = Category.hazard
         body.collisionBitMask = 0
-        body.contactTestBitMask = Category.ball | Category.projectile
+        body.contactTestBitMask = Category.ball
         node.physicsBody = body
 
         worldLayer.addChild(node)
@@ -13825,7 +13893,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         physics.isDynamic = false
         physics.categoryBitMask = Category.enemy
         physics.collisionBitMask = 0
-        physics.contactTestBitMask = Category.ball | Category.projectile
+        physics.contactTestBitMask = Category.ball
         node.physicsBody = physics
 
         enemies.append(EnemyState(
@@ -16849,7 +16917,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let body = SKPhysicsBody(rectangleOf: CGSize(width: width, height: 18))
         body.isDynamic = false
         body.categoryBitMask = Category.mover
-        body.collisionBitMask = Category.ball | Category.projectile
+        body.collisionBitMask = Category.ball
         body.contactTestBitMask = Category.ball
         node.physicsBody = body
 
@@ -17707,25 +17775,60 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     }
 
     private func updateYarnShots(_ dt: CGFloat) {
+        yarnShotLaunchCooldown = max(0, yarnShotLaunchCooldown - dt)
+        if yarnShots > 0, yarnShotLaunchCooldown <= 0,
+           deadTimer <= 0, !didFail, !didComplete, !goalCaptureActive, !finaleStarted,
+           let target = findYarnShotTarget() {
+            launchYarnShot(at: target)
+            yarnShotLaunchCooldown = 0.16
+        }
+
         guard !yarnShotStates.isEmpty else { return }
         var index = yarnShotStates.count - 1
         while index >= 0 {
             yarnShotStates[index].life -= dt
             let node = yarnShotStates[index].node
-            if yarnShotStates[index].life <= 0
-                || node.position.y < -140
-                || node.position.x < -backdropLeftOverscan - 140
-                || node.position.x > worldWidth + 140 {
+            let target = yarnShotStates[index].target
+            let life = yarnShotStates[index].life
+            let enemyIndex = enemies.firstIndex(where: { $0.node === target })
+            let targetGone: Bool
+            if target.parent == nil {
+                targetGone = true
+            } else if let enemyIndex = enemyIndex {
+                targetGone = enemies[enemyIndex].dead
+            } else {
+                targetGone = target.name != "pin-hazard" && target.name != "scissor-hazard"
+            }
+            if life <= 0 || targetGone {
                 yarnShotStates.remove(at: index)
-                node.physicsBody = nil
                 node.removeAllActions()
                 node.removeFromParent()
                 index -= 1
                 continue
             }
+
+            let point = shotTargetPoint(for: target)
+            let dx = point.x - node.position.x
+            let dy = point.y - node.position.y
+            let distance = max(0.001, sqrt(dx * dx + dy * dy))
+            if distance <= 16 {
+                let wrapped = enemyIndex != nil ? wrapEnemyWithShot(target) : wrapHazardWithShot(target)
+                removeYarnShot(node, withPuff: true)
+                if wrapped {
+                    lightHaptic(0.75)
+                    YumakAudio.shared.play(enemyIndex != nil ? "stomp" : "knit")
+                }
+                index -= 1
+                continue
+            }
+
+            let step = min(distance, 640 * dt)
+            node.position.x += dx / distance * step
+            node.position.y += dy / distance * step
+
             yarnShotStates[index].trailTimer -= dt
             if yarnShotStates[index].trailTimer <= 0 {
-                yarnShotStates[index].trailTimer = 0.04
+                yarnShotStates[index].trailTimer = 0.045
                 let dot = SKShapeNode(circleOfRadius: index % 2 == 0 ? 2.8 : 2.1)
                 dot.position = node.position
                 dot.fillColor = (index % 2 == 0 ? YumakInk.gold : YumakInk.paleMint)
@@ -17740,6 +17843,69 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             }
             index -= 1
         }
+    }
+
+    private func findYarnShotTarget() -> SKNode? {
+        guard let ball = ballNode else { return nil }
+        let origin = ball.position
+        let forward = lastFacing
+        let liveEnemies = Set(enemies.filter { !$0.dead }.map { ObjectIdentifier($0.node) })
+        var best: (node: SKNode, score: CGFloat)?
+        for node in worldLayer.children {
+            let isEnemy = liveEnemies.contains(ObjectIdentifier(node))
+            let isHazard = node.name == "pin-hazard" || node.name == "scissor-hazard"
+            guard isEnemy || isHazard else { continue }
+            let point = shotTargetPoint(for: node)
+            let dx = (point.x - origin.x) * forward
+            let dy = point.y - origin.y
+            guard dx > -24, dx < 255, abs(dy) < 155 else { continue }
+            let score = dx * dx + dy * dy
+            if best == nil || score < best!.score {
+                best = (node, score)
+            }
+        }
+        return best?.node
+    }
+
+    private func shotTargetPoint(for target: SKNode) -> CGPoint {
+        if enemies.contains(where: { $0.node === target }) {
+            return target.position
+        }
+        if target.name == "scissor-hazard" {
+            return CGPoint(x: target.position.x, y: target.position.y + 32)
+        }
+        return CGPoint(x: target.position.x, y: target.position.y + 24)
+    }
+
+    private func launchYarnShot(at target: SKNode) {
+        guard yarnShots > 0, let ball = ballNode else { return }
+        yarnShots -= 1
+        rushCharge = 0
+        updateHUD()
+        let point = shotTargetPoint(for: target)
+        let dx = point.x - ball.position.x
+        let dy = point.y - ball.position.y
+        let distance = max(0.001, sqrt(dx * dx + dy * dy))
+        let shot = makeYarnShotNode()
+        shot.position = CGPoint(
+            x: ball.position.x + dx / distance * 24,
+            y: ball.position.y + dy / distance * 24 + 4
+        )
+        shot.zPosition = 67
+        worldLayer.addChild(shot)
+        if !UIAccessibility.isReduceMotionEnabled {
+            shot.run(.repeatForever(.rotate(byAngle: .pi * 2, duration: 0.5)))
+        }
+        yarnShotStates.append(YarnShotState(node: shot, target: target, life: 3.0, trailTimer: 0))
+        lightHaptic(0.5)
+        YumakAudio.shared.play("throw")
+        spawnBurst(
+            at: shot.position,
+            colors: [YumakInk.gold, YumakInk.paleMint, YumakInk.paper],
+            count: 6,
+            power: 100,
+            size: 2.8
+        )
     }
 
     private func removeYarnShot(_ node: SKNode, withPuff: Bool) {
@@ -19042,7 +19208,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             dot.alpha = lit ? 1 : 0.72
         }
         yarnShotOrb?.alpha = shotReady ? 1 : 0
-        controlFeedback?.canThrow = shotReady && deadTimer <= 0 && !didFail && !didComplete && !goalCaptureActive
 
         let filled = max(0, min(lives, heartDots.count))
         for (index, dot) in heartDots.enumerated() {
@@ -19884,7 +20049,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             return
         }
         if !explainedYarnShot, !isDailyMode, extraMode == nil, levelIndex < 5 {
-            hintLabel?.text = "3 yün = Yün Topu • FIRLAT ile fırlat"
+            hintLabel?.text = "3 yün = Yün Topu • tehlikeye otomatik uçar"
             hintChip?.run(.sequence([
                 .wait(forDuration: 6.0),
                 .fadeOut(withDuration: 0.7)
@@ -19899,13 +20064,13 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 ? "Sakin tur • tuzaklar zararsız"
                 : "Hızlı tur • hedef \(Int(levelSpeedTarget)) saniye"
         } else if spec.glide {
-            hintText = "Havadayken bir kez ZIPLA • paraşüt inişe kadar açık"
+            hintText = "Görev: Paraşütü açıp süzül • havada ZIPLA"
         } else if levelIndex == 3 {
             hintText = "Dönen makaslara dikkat • zıplayarak geç"
         } else if isTrialLevel {
-            hintText = "Ustalık turu • tek kişilik • taç kazan"
+            hintText = "Görev: 5'li kombo yap • ustalık turu"
         } else {
-            hintText = "Hedef: \(goalWord)"
+            hintText = "Görev: \(YumakChallenge.featured(forLevel: levelIndex).title)"
         }
         hintLabel?.text = hintText
         hintChip?.run(.sequence([
@@ -20019,7 +20184,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         banner.addChild(title)
 
         let subtitle = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
-        subtitle.text = "FIRLAT'a bas • Tehlikeleri sar"
+        subtitle.text = "Tehlikeye otomatik uçar • Yün sarar"
         subtitle.fontSize = 7.2
         subtitle.fontColor = YumakInk.paper.withAlphaComponent(0.84)
         subtitle.horizontalAlignmentMode = .center
@@ -20044,62 +20209,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             ]),
             .removeFromParent()
         ]))
-    }
-
-    private func throwYarnShot() {
-        guard yarnShots > 0, deadTimer <= 0, !didFail, !didComplete, !goalCaptureActive, !finaleStarted,
-              let ball = ballNode else { return }
-        yarnShots -= 1
-        rushCharge = 0
-        updateHUD()
-        syncControlFeedback()
-
-        let held = heldDirections.values.reduce(0, +)
-        let velocityX = ball.physicsBody?.velocity.dx ?? 0
-        let facing: CGFloat
-        if held < 0 {
-            facing = -1
-        } else if held > 0 {
-            facing = 1
-        } else if abs(velocityX) > 20 {
-            facing = velocityX >= 0 ? 1 : -1
-        } else {
-            facing = lastFacing
-        }
-
-        let origin = CGPoint(x: ball.position.x + facing * 28, y: ball.position.y + 4)
-        let shot = makeYarnShotNode()
-        shot.position = origin
-        shot.zPosition = 66
-
-        let physics = SKPhysicsBody(circleOfRadius: 11)
-        physics.isDynamic = true
-        physics.affectedByGravity = true
-        physics.allowsRotation = false
-        physics.friction = 0.12
-        physics.restitution = 0.34
-        physics.linearDamping = 0.06
-        physics.categoryBitMask = Category.projectile
-        physics.collisionBitMask = Category.ground | Category.mover
-        physics.contactTestBitMask = Category.hazard | Category.enemy
-        physics.velocity = CGVector(dx: facing * 520, dy: 260)
-        shot.physicsBody = physics
-
-        worldLayer.addChild(shot)
-        if !UIAccessibility.isReduceMotionEnabled {
-            shot.run(.repeatForever(.rotate(byAngle: facing * .pi * 2, duration: 0.55)))
-        }
-        yarnShotStates.append(YarnShotState(node: shot, life: 1.9, trailTimer: 0))
-
-        lightHaptic(0.55)
-        YumakAudio.shared.play("throw")
-        spawnBurst(
-            at: origin,
-            colors: [YumakInk.gold, YumakInk.paleMint, YumakInk.paper],
-            count: 8,
-            power: 120,
-            size: 3.0
-        )
     }
 
     private func makeYarnShotNode() -> SKNode {
@@ -20131,21 +20240,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         star.strokeColor = .clear
         node.addChild(star)
         return node
-    }
-
-    private func handleYarnShotContact(shotNode: SKNode?, otherMask: UInt32, otherNode: SKNode?) {
-        guard let shotNode = shotNode, shotNode.name == "yarn-shot", shotNode.parent != nil else { return }
-        if otherMask == Category.enemy {
-            guard wrapEnemyWithShot(otherNode) else { return }
-            removeYarnShot(shotNode, withPuff: true)
-            lightHaptic(0.8)
-            YumakAudio.shared.play("stomp")
-        } else if otherMask == Category.hazard {
-            guard wrapHazardWithShot(otherNode) else { return }
-            removeYarnShot(shotNode, withPuff: true)
-            lightHaptic(0.75)
-            YumakAudio.shared.play("knit")
-        }
     }
 
     @discardableResult
@@ -20621,7 +20715,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         if isBossLevel, !bossDefeated { return }
 
         goalCaptureActive = true
-        controlFeedback?.canThrow = false
         invulnerableTimer = 5
         stopChase()
         clearSwing()
@@ -21273,7 +21366,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         controlFeedback?.left = heldDirections.values.contains(-1)
         controlFeedback?.right = heldDirections.values.contains(1)
         controlFeedback?.jump = !jumpTouches.isEmpty
-        controlFeedback?.canThrow = yarnShots > 0 && deadTimer <= 0 && !didFail && !didComplete && !goalCaptureActive
     }
 
     // MARK: Input
@@ -21337,11 +21429,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 default:
                     break
                 }
-                continue
-            }
-
-            if isThrowPad(at: point) {
-                throwYarnShot()
                 continue
             }
 
@@ -21459,25 +21546,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         releaseTouches(touches)
     }
 
-    private func isThrowPad(at point: CGPoint) -> Bool {
-        guard yarnShots > 0 else { return false }
-        let viewSize = view?.bounds.size ?? .zero
-        let width = max(1, size.width > 1 ? size.width : viewSize.width)
-        let height = max(1, size.height > 1 ? size.height : viewSize.height)
-        let halfWidth = width / 2
-        let halfHeight = height / 2
-        let sidePadding: CGFloat = 16
-        let jumpSize: CGFloat = 96
-        let jumpCenterX = leftHanded
-            ? -halfWidth + sidePadding + safeInsets.left + jumpSize / 2
-            : halfWidth - sidePadding - safeInsets.right - jumpSize / 2
-        let jumpCenterY = -halfHeight + 6 + safeInsets.bottom + jumpSize / 2
-        let throwCenter = CGPoint(x: jumpCenterX, y: jumpCenterY + 48 + 8 + 34)
-        let dx = point.x - throwCenter.x
-        let dy = point.y - throwCenter.y
-        return dx * dx + dy * dy <= 42 * 42
-    }
-
     private func fallbackPadName(at point: CGPoint) -> String? {
         let viewSize = view?.bounds.size ?? .zero
         let width = max(1, size.width > 1 ? size.width : viewSize.width)
@@ -21572,15 +21640,6 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         guard deadTimer <= 0, !didFail else { return }
         let a = contact.bodyA.categoryBitMask
         let b = contact.bodyB.categoryBitMask
-
-        if a == Category.projectile || b == Category.projectile {
-            let shotNode = a == Category.projectile ? contact.bodyA.node : contact.bodyB.node
-            let otherMask = a == Category.projectile ? b : a
-            let otherNode = a == Category.projectile ? contact.bodyB.node : contact.bodyA.node
-            handleYarnShotContact(shotNode: shotNode, otherMask: otherMask, otherNode: otherNode)
-            return
-        }
-
         let ball = Category.ball
 
         let otherMask: UInt32
