@@ -9,6 +9,26 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.13.0] - 2026-12-23
+
+### Yün Sarmalı kaldırıldı: Yeni imza mekaniği Yün Topu
+
+- **Sonsuz güç riski bitti:** Süreli güç, süre uzatma, çifte zıplama, yün
+  mıknatısı ve kalkan tamamen kaldırıldı. Yün Sarmalı artık yok.
+- **Yün Topu:** Her 3 yün bir altın yün topu hazırlar. Zıplama düğmesinin
+  üstünde beliren **FIRLAT** düğmesine basınca Yumak topu baktığı yöne fırlatır.
+  Top sekiyor, iğne ve makaslara çarpınca onları yün sararak zararsız hale
+  getiriyor; sarılı kelebeğe çarpınca kelebeği özgür bırakıyor.
+- **Sınırlı ve öngörülebilir:** Aynı anda en fazla 1 top hazırlanır (Altın İp
+  rüyasında 3'e kadar birikir). Top fırlatılınca tüketilir; süre ya da süre
+  uzatma yoktur, bölüm otomatik bitmez.
+- **Görsel ve işitsel dil:** Hazır olunca Yumak’ın çevresinde altın yün topu
+  döner, HUD’daki üç nokta altın “HAZIR” olur, “YÜN TOPU HAZIR! • FIRLAT'a bas”
+  bildirimi kısa süre görünür; fırlatma için ayrı bir “throw” sesi eklendi.
+- **Görev:** Yün topuyla 3 tehlikeyi sarmak ayrı görev olarak izleniyor.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 50/50 Swift eşleşmesi, 73/73 yay
+  yörüngesi, 7/7 günlük etap, Swift sözdizimi ve kod hijyeni temiz geçti.
+
 ## [1.12.0] - 2026-12-23
 
 ### Yeni imza mekaniği: Yün Sarmalı
