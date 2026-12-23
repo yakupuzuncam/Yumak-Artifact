@@ -9,6 +9,27 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.9.0] - 2026-12-23
+
+### Net çarpışma geri bildirimi, ferah ana ekran ve capcanlı bölümler
+
+- **Çarpışma anı netleşti:** İğneler, sarılı kelebekler ve dönen makaslar için
+  çarpışma alanları görsel siluetlerine hizalandı. İğne uçları, kelebek kanatları
+  ve makas bıçakları artık görsel temastan sonra gecikmeden algılanıyor.
+- **Anında can kaybı geri bildirimi:** Hasar anında mercan ekran parlaması,
+  genişleyen darbe halkası, güçlendirilmiş sarsıntı ve kaybedilen kalbin anında
+  parlayıp sönmesi eklendi; canın ne zaman gittiği artık açıkça görülüyor.
+- **Ana ekran yenilendi:** Sol paneldeki büyük boşluk kaldırıldı. Koyu çay ve
+  lavanta gradyanı, altın/nane ışımaları, zarif iplik çizgileri, ilerleme çubuklu
+  istatistik kartları ve “Kaldığın yer + Oyna” limanı tek dengeli kompozisyonda
+  birleşti. Yüksek ekranlarda kart yığını ortalanıyor.
+- **Bölümler daha canlı:** 50 bölümün paletleri daha doygun hale getirildi;
+  canlı ışık huzmeleri, gökyüzü kordelaları, platform kenarı ışımaları, yumuşak
+  renkli bloom katmanı ve parıldayan tozlar eklendi. Bu katmanlar oynanış
+  şeridinin arkasında kalarak tehlike ve toplanabilir okunaklılığını koruyor.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 50/50 Swift eşleşmesi, 73/73 yay
+  yörüngesi, 7/7 günlük etap, Swift sözdizimi ve kod hijyeni temiz geçti.
+
 ## [1.8.2] - 2026-12-22
 
 ### Mola ekranı küçültüldü, iğneler baştan uca parlıyor
