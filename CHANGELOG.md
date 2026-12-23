@@ -9,6 +9,26 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.10.0] - 2026-12-23
+
+### İp Gücü anında okunuyor, her bölüm kendi kimliğinde
+
+- **İp Gücü artık kaçırılmıyor:** Üçüncü yün toplandığı anda Yumak’ın üstünde
+  büyük bir “İP GÜCÜ!” bildirimi beliriyor; altında “Hız • Zıpla • Kalkan”
+  yazıyor. Bildirim Yumak’a bağlı kaldığı için hızla ilerlerken de ekranda
+  kalıyor. Çift nane-altın şok halkası, altın kenar parlaması, 28 parçacıklı
+  patlama, güçlendirilmiş düdük sesi ve nabız atan dolu HUD noktaları eklendi.
+- **Güç göstergesi netleşti:** Yumak’ın üstündeki küçük sayaç artık koyu bir
+  kapsül içinde; toplarken “GÜÇ 1/3 → 2/3”, aktifken altın çerçeveyle “İP GÜCÜ”
+  gösteriyor. Her yün toplandığında ilgili nokta zıplıyor.
+- **Her bölüme özel sahne katmanları:** 50 bölümün palet, manzara ve ortam
+  parçacıklarının üzerine bölüme özel gökyüzü sürprizleri (bayrak, fırıldak,
+  yıldız feneri, yaprak, iplik gezegeni, bulut, kordela), büyük bir arka plan
+  motifi ve bölüm imzası dekorları eklendi. Her bölüm farklı bir kombinasyonla
+  bambaşka görünüyor; katmanlar oynanış şeridinin arkasında kalıyor.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 50/50 Swift eşleşmesi, 73/73 yay
+  yörüngesi, 7/7 günlük etap, Swift sözdizimi ve kod hijyeni temiz geçti.
+
 ## [1.9.0] - 2026-12-23
 
 ### Net çarpışma geri bildirimi, ferah ana ekran ve capcanlı bölümler

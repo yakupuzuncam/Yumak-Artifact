@@ -1040,8 +1040,9 @@ private final class YumakAudio {
             tone(0.12, 0.24, 783.99, 0.080, attack: 0.008, release: 0.20, harmonic2: 0.09, harmonic3: 0.03)
             tone(0.19, 0.42, 987.77, 0.078, attack: 0.008, release: 0.34, harmonic2: 0.06, harmonic3: 0.02)
         case "rush":
-            tone(0, 0.28, 520, 0.080, attack: 0.020, release: 0.21, harmonic2: 0.06, end: 1040)
-            tone(0.06, 0.30, 780, 0.060, attack: 0.020, release: 0.23, harmonic2: 0.05, end: 1560)
+            tone(0, 0.30, 523.25, 0.11, attack: 0.018, release: 0.22, harmonic2: 0.10, end: 783.99)
+            tone(0.045, 0.32, 783.99, 0.09, attack: 0.018, release: 0.24, harmonic2: 0.08, end: 1174.66)
+            tone(0.10, 0.38, 1046.50, 0.075, attack: 0.014, release: 0.30, harmonic2: 0.06)
         default:
             return nil
         }
@@ -11565,6 +11566,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private var graceRing: SKShapeNode?
     private var rushGlow: SKShapeNode?
     private var rushGauge: SKNode?
+    private var rushGaugeBack: SKShapeNode?
     private var rushGaugeSegments: [SKShapeNode] = []
     private var rushGaugeLabel: SKLabelNode?
     private var rushTrailTimer: CGFloat = 0
@@ -11838,6 +11840,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         graceRing = nil
         rushGlow = nil
         rushGauge = nil
+        rushGaugeBack = nil
         rushGaugeSegments.removeAll()
         rushGaugeLabel = nil
         rushTrailTimer = 0
@@ -16923,35 +16926,43 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         let gauge = SKNode()
         gauge.name = "rush-gauge"
-        gauge.position = CGPoint(x: 0, y: 42)
+        gauge.position = CGPoint(x: 0, y: 50)
         gauge.zPosition = 14
         gauge.alpha = 0
 
-        let gaugeLabel = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        gaugeLabel.text = "Güç"
-        gaugeLabel.fontSize = 6.8
-        gaugeLabel.fontColor = YumakInk.paper.withAlphaComponent(0.78)
+        let gaugeBack = SKShapeNode(rectOf: CGSize(width: 84, height: 28), cornerRadius: 14)
+        gaugeBack.fillColor = YumakInk.ink.withAlphaComponent(0.78)
+        gaugeBack.strokeColor = YumakInk.mint.withAlphaComponent(0.55)
+        gaugeBack.lineWidth = 1.2
+        gauge.addChild(gaugeBack)
+        rushGaugeBack = gaugeBack
+
+        let gaugeLabel = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        gaugeLabel.text = "GÜÇ 0/\(yarnRushStep)"
+        gaugeLabel.fontSize = 8.4
+        gaugeLabel.fontColor = YumakInk.paper.withAlphaComponent(0.84)
         gaugeLabel.verticalAlignmentMode = .center
-        gaugeLabel.position = CGPoint(x: 0, y: 9)
+        gaugeLabel.position = CGPoint(x: 0, y: 6.0)
         gauge.addChild(gaugeLabel)
         rushGaugeLabel = gaugeLabel
 
-        let gaugeTrack = SKShapeNode(rectOf: CGSize(width: 36, height: 7), cornerRadius: 3.5)
-        gaugeTrack.fillColor = YumakInk.ink.withAlphaComponent(0.58)
+        let gaugeTrack = SKShapeNode(rectOf: CGSize(width: 60, height: 7), cornerRadius: 3.5)
+        gaugeTrack.position = CGPoint(x: 0, y: -4.5)
+        gaugeTrack.fillColor = YumakInk.ink.withAlphaComponent(0.66)
         gaugeTrack.strokeColor = YumakInk.paper.withAlphaComponent(0.24)
         gaugeTrack.lineWidth = 0.7
         gauge.addChild(gaugeTrack)
 
         let segments = max(1, yarnRushStep)
-        let segmentWidth = (32 - CGFloat(segments - 1) * 3) / CGFloat(segments)
+        let segmentWidth = (56 - CGFloat(segments - 1) * 3) / CGFloat(segments)
         for index in 0..<segments {
             let segment = SKShapeNode(
-                rectOf: CGSize(width: segmentWidth, height: 3.8),
-                cornerRadius: 1.9
+                rectOf: CGSize(width: segmentWidth, height: 4.0),
+                cornerRadius: 2.0
             )
             segment.position = CGPoint(
                 x: (CGFloat(index) - CGFloat(segments - 1) / 2) * (segmentWidth + 3),
-                y: 0
+                y: -4.5
             )
             segment.fillColor = YumakInk.white.withAlphaComponent(0.18)
             segment.strokeColor = .clear
@@ -19035,6 +19046,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         let gaugeVisible = rushing || yarnCharge > 0
         rushGauge?.alpha = gaugeVisible ? 1 : 0
+        rushGaugeBack?.fillColor = YumakInk.ink.withAlphaComponent(rushing ? 0.86 : 0.74)
+        rushGaugeBack?.strokeColor = (rushing ? YumakInk.gold : YumakInk.mint)
+            .withAlphaComponent(rushing ? 0.88 : 0.55)
         for (index, segment) in rushGaugeSegments.enumerated() {
             let lit = index < yarnCharge
             segment.fillColor = lit
@@ -19042,11 +19056,11 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 : YumakInk.white.withAlphaComponent(0.18)
         }
         rushGaugeLabel?.text = rushing
-            ? "Hız + Zıpla + Kalkan"
-            : "Güç \(yarnCharge)/\(yarnRushStep)"
+            ? "İP GÜCÜ"
+            : "GÜÇ \(yarnCharge)/\(yarnRushStep)"
         rushGaugeLabel?.fontColor = rushing
             ? YumakInk.gold
-            : YumakInk.paper.withAlphaComponent(0.78)
+            : YumakInk.paper.withAlphaComponent(0.86)
 
         let filled = max(0, min(lives, heartDots.count))
         for (index, dot) in heartDots.enumerated() {
@@ -19987,52 +20001,64 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private func showRushBanner() {
         guard let ball = ballNode else { return }
         let banner = SKNode()
-        banner.position = CGPoint(x: ball.position.x, y: ball.position.y + 74)
-        banner.zPosition = 75
+        banner.name = "rush-banner"
+        banner.position = CGPoint(x: 0, y: 94)
+        banner.zPosition = 40
         banner.alpha = 0
-        banner.setScale(0.82)
+        banner.setScale(0.78)
 
-        let background = SKShapeNode(rectOf: CGSize(width: 168, height: 42), cornerRadius: 21)
-        background.fillColor = YumakInk.ink.withAlphaComponent(0.86)
-        background.strokeColor = YumakInk.mint.withAlphaComponent(0.72)
-        background.lineWidth = 1.4
+        let glow = SKShapeNode(rectOf: CGSize(width: 200, height: 56), cornerRadius: 28)
+        glow.fillColor = YumakInk.gold.withAlphaComponent(0.18)
+        glow.strokeColor = .clear
+        glow.zPosition = -1
+        banner.addChild(glow)
+
+        let background = SKShapeNode(rectOf: CGSize(width: 184, height: 46), cornerRadius: 23)
+        background.fillColor = YumakInk.ink.withAlphaComponent(0.90)
+        background.strokeColor = YumakInk.gold.withAlphaComponent(0.86)
+        background.lineWidth = 1.6
         banner.addChild(background)
 
-        let spark = SKShapeNode(path: starPath(radius: 6))
-        spark.position = CGPoint(x: -68, y: 0)
-        spark.fillColor = YumakInk.gold
-        spark.strokeColor = .clear
-        banner.addChild(spark)
+        for side: CGFloat in [-1, 1] {
+            let spark = SKShapeNode(path: starPath(radius: 7))
+            spark.position = CGPoint(x: side * 73, y: 0)
+            spark.fillColor = side < 0 ? YumakInk.mint : YumakInk.gold
+            spark.strokeColor = .clear
+            banner.addChild(spark)
+        }
 
         let title = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        title.text = "İp Gücü"
-        title.fontSize = 15
-        title.fontColor = YumakInk.mint
-        title.horizontalAlignmentMode = .left
+        title.text = "İP GÜCÜ!"
+        title.fontSize = 17.5
+        title.fontColor = YumakInk.gold
+        title.horizontalAlignmentMode = .center
         title.verticalAlignmentMode = .center
-        title.position = CGPoint(x: -56, y: 5)
+        title.position = CGPoint(x: 0, y: 5)
         banner.addChild(title)
 
         let subtitle = SKLabelNode(fontNamed: "AvenirNext-DemiBold")
-        subtitle.text = "Hız + zıplama + kalkan"
-        subtitle.fontSize = 7.5
-        subtitle.fontColor = YumakInk.paper.withAlphaComponent(0.72)
-        subtitle.horizontalAlignmentMode = .left
+        subtitle.text = "Hız • Zıpla • Kalkan"
+        subtitle.fontSize = 7.6
+        subtitle.fontColor = YumakInk.paper.withAlphaComponent(0.84)
+        subtitle.horizontalAlignmentMode = .center
         subtitle.verticalAlignmentMode = .center
-        subtitle.position = CGPoint(x: -56, y: -9)
+        subtitle.position = CGPoint(x: 0, y: -11)
         banner.addChild(subtitle)
 
-        worldLayer.addChild(banner)
+        // The banner is parented to Yumak so it stays readable while the
+        // boosted ball races forward instead of being left behind in the world.
+        ball.childNode(withName: "rush-banner")?.removeFromParent()
+        ball.addChild(banner)
         banner.run(.sequence([
             .group([
-                .fadeIn(withDuration: 0.12),
-                .scale(to: 1.04, duration: 0.14)
+                .fadeIn(withDuration: 0.10),
+                .scale(to: 1.08, duration: 0.14)
             ]),
             .scale(to: 1.0, duration: 0.10),
-            .wait(forDuration: 0.5),
+            .wait(forDuration: 0.75),
             .group([
-                .moveBy(x: 0, y: 22, duration: 0.42),
-                .fadeOut(withDuration: 0.42)
+                .moveBy(x: 0, y: 18, duration: 0.36),
+                .fadeOut(withDuration: 0.36)
             ]),
             .removeFromParent()
         ]))
@@ -20072,21 +20098,25 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
     private func spawnRushRing() {
         guard let ball = ballNode else { return }
-        let ring = SKShapeNode(circleOfRadius: ballRadius + 10)
-        ring.position = ball.position
-        ring.strokeColor = YumakInk.mint.withAlphaComponent(0.9)
-        ring.lineWidth = 2.4
-        ring.fillColor = .clear
-        ring.zPosition = 60
-        ring.setScale(0.55)
-        worldLayer.addChild(ring)
-        ring.run(.sequence([
-            .group([
-                .scale(to: 2.1, duration: 0.45),
-                .fadeOut(withDuration: 0.45)
-            ]),
-            .removeFromParent()
-        ]))
+        let colors = [YumakInk.mint, YumakInk.gold]
+        for (index, color) in colors.enumerated() {
+            let ring = SKShapeNode(circleOfRadius: ballRadius + 9 + CGFloat(index) * 5)
+            ring.position = ball.position
+            ring.strokeColor = color.withAlphaComponent(0.9)
+            ring.lineWidth = index == 0 ? 2.8 : 2.0
+            ring.fillColor = .clear
+            ring.zPosition = 60 - CGFloat(index) * 0.2
+            ring.setScale(0.5)
+            worldLayer.addChild(ring)
+            ring.run(.sequence([
+                .wait(forDuration: Double(index) * 0.05),
+                .group([
+                    .scale(to: 2.7 - CGFloat(index) * 0.2, duration: 0.46),
+                    .fadeOut(withDuration: 0.46)
+                ]),
+                .removeFromParent()
+            ]))
+        }
     }
 
     // MARK: Events
@@ -20194,30 +20224,52 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                 explainedRush = true
                 didShowRushChargeHint = true
                 updateHUD()
+                showRushBanner()
                 spawnRushRing()
+                let surge = SKShapeNode(rectOf: size)
+                surge.position = .zero
+                surge.fillColor = YumakInk.gold.withAlphaComponent(0.08)
+                surge.strokeColor = YumakInk.mint.withAlphaComponent(0.58)
+                surge.lineWidth = 14
+                surge.zPosition = 39
+                surge.alpha = 0
+                hudLayer.addChild(surge)
+                surge.run(.sequence([
+                    .fadeAlpha(to: 1.0, duration: 0.04),
+                    .fadeAlpha(to: 0.0, duration: 0.32),
+                    .removeFromParent()
+                ]))
                 yarnChip?.removeAllActions()
                 yarnChip?.run(.sequence([
-                    .scale(to: 1.12, duration: 0.10),
+                    .scale(to: 1.14, duration: 0.10),
                     .scale(to: 1.0, duration: 0.16)
                 ]))
                 rushGauge?.run(.sequence([
-                    .scale(to: 1.18, duration: 0.10),
+                    .scale(to: 1.22, duration: 0.10),
                     .scale(to: 1.0, duration: 0.16)
                 ]))
-                mediumHaptic(0.85)
+                mediumHaptic(1.0)
                 YumakAudio.shared.play("rush")
                 spawnBurst(
                     at: ballNode.position,
-                    colors: [YumakInk.gold, YumakInk.paleMint, YumakInk.mint, YumakInk.paper],
-                    count: 20,
-                    power: 210,
+                    colors: [YumakInk.gold, YumakInk.paleMint, YumakInk.mint, YumakInk.paper, YumakInk.lavender],
+                    count: 28,
+                    power: 230,
                     size: 4
                 )
             } else {
                 didShowRushChargeHint = true
                 updateHUD()
+                let dotIndex = rushCharge - 1
+                if dotIndex >= 0, dotIndex < yarnChargeDots.count {
+                    yarnChargeDots[dotIndex].removeAllActions()
+                    yarnChargeDots[dotIndex].run(.sequence([
+                        .scale(to: 1.55, duration: 0.09),
+                        .scale(to: 1.0, duration: 0.14)
+                    ]))
+                }
                 rushGauge?.run(.sequence([
-                    .scale(to: 1.12, duration: 0.10),
+                    .scale(to: 1.14, duration: 0.10),
                     .scale(to: 1.0, duration: 0.16)
                 ]))
             }
@@ -20815,6 +20867,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         previousBallVelocityY = 0
         squashX = 1.14
         squashY = 0.86
+        ballNode.childNode(withName: "rush-banner")?.removeFromParent()
         visualNode.removeAllActions()
         visualNode.run(.group([
             .scale(to: 0.32, duration: 0.20),
@@ -23451,7 +23504,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         addModernHorizon()
         addWovenBackdropTexture()
         addEditorialBackdrop(variant: (visualLevelIndex + chapter.rawValue) % 6)
+        addSignatureBackdrop(variant: (visualLevelIndex + chapter.rawValue * 2) % 6)
+        addLevelMotif(variant: (visualLevelIndex * 3 + chapter.rawValue) % 8)
         addWorldScenery()
+        addLevelSurprise()
         addGoalStageDressing()
         addLightShafts()
         addForegroundFibers()
@@ -23588,7 +23644,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             YumakInk.scarfPurple,
             YumakInk.paper
         ]
-        switch visualLevelIndex % 8 {
+        switch (visualLevelIndex + chapter.rawValue * 3) % 8 {
         case 0:
             let xs: [CGFloat] = [0.12, 0.36, 0.62, 0.86]
             for (i, frac) in xs.enumerated() {
