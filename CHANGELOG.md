@@ -9,6 +9,58 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.17.0] - 2026-12-24
+
+### Dünyalar baştan aşağı farklı: yeni bölüm akışları, zengin sahneler ve halkasız tehlikeler
+
+- **Tehlikelerden yuvarlak hale kaldırıldı:** İğnelerin oval ışıması, dönen
+  makasların yuvarlak halesi ve dönüş yayları, sarmal kelebeklerin oval
+  halesi ve dev makasın altın halkası kaldırıldı. Pres başlığındaki oval
+  ışıma yuvarlatılmış dikdörtgen bir auraya, presin “!” uyarı rozeti mercan
+  bir elmasa dönüştü; uç parıltıları yuvarlak nokta yerine yıldız oldu.
+  Tehlikeler ortak koyu-mercan çizgili tabanını, mercan gövde ışımasını ve
+  keskin parıltılarını korur; yuvarlak halkalar artık yalnızca toplanabilir
+  dili temsil eder.
+- **Dünya 2 — Zıplayan Bahçe:** Bölümler artık iğne/kelebek/makas/pres
+  zinciri değil; trambolinler, yaylı teraslar, düğme çiçeği sundurmaları,
+  yüzen tahta adalar ve bahçe köprüleriyle kurgulanıyor. Makas neredeyse
+  yok, iğne sayısı çok düşük; imza düğme trambolini ve zıplama ritmi.
+- **Dünya 3 — Makara Kuleleri:** Katmanlı fabrika bölümleri için çift katlı
+  asansörler (H0→H2→H4), yükselen platformlar, iplik merdivenleri, çatı
+  sundurmaları ve asansör-köprü geçişleri eklendi. Trambolin, pres ve salıncak
+  bu dünyada yok; bölüm başına birden çok asansör katmanı kullanılıyor.
+- **Dünya 4 — Pres Salonları:** Pres odaklı ama tek kalıp olmayan bölümler:
+  pres koridorları, dişli terasları, iskele presleri, köprü geçişleri ve
+  hurda koşuları. Pres sayısı 89’dan 33’e indirildi; bölümler dişli, makas ve
+  kelebek çeşitliliğiyle nefes alıyor.
+- **Dünya 5 — Bütün Gökyüzü Adaları:** 41–50 arası bütün bölümler paraşüt
+  süzülmesi gerektiren geniş boşluklar içeriyor. Yüzen tahta adalar, yüksekte
+  gizli düğmeler, kelebek bahçeleri ve geniş gökyüzü boşluklarıyla tek bir
+  “gökyüzü ada” dünyası; 50. bölüm 281 karoluk final.
+- **Dünya paletleri ve ara katman sahne sanatı:** Her dünyanın beş kendi
+  paleti ve manzara ailesi var. Sahne boyunca ritimli tekrarlanan yeni ara
+  katman set parçaları eklendi:
+  - Yün Atölyesi: raflar, iplik makaraları, düğme kavanozları, düğme
+    salkımları ve nakış kasnakları;
+  - Düğmeler Diyarı: dev düğme çiçekleri, dönen gökyüzü düğmeleri, yapraklar
+    ve nakış bulutları;
+  - İplik Fabrikası: iplik makarası kuleleri, tavan borusu, sarkan iplik
+    perdeleri, dişliler, iplik salkımları ve ışıyan ampuller;
+  - Dev Makine: çelik makas kirişler, dönen dişliler, pistonlar, ocak
+    parıltıları, zincir lambalar ve kancalar;
+  - Büyük Sepet: gökyüzünü boydan boya saran dev atkı kurdelesi, sıcak hava
+    balonları, bulut kümeleri ve yüzen sepet siluetleri.
+  Oyun alanını solduran kalın beyaz örtü azaltıldı; koyu dünyalar için ışıklı
+  sahne bandı kullanılıyor.
+- **Denge ve doğrulama:** İlk on bölümün öğretici akışı korundu. Normal
+  bölümler ortalama 164 karo (88–281): Dünya 2 139–213, Dünya 3 129–186,
+  Dünya 4 137–198, Dünya 5 142–281. Toplam 25 yay, 16 trambolin, 33 pres,
+  9 asansör bölümü. 50/50 bölüm hatasız/uyarısız; 25/25 yay inişi, 16/16
+  trambolin inişi güvenli; 50/50 Swift eşleşmesi, 10/10 paraşüt bölümü
+  süzülme gerektiriyor.
+- **Dokümanlar:** README, mağaza metni, `design/level-map.md` ve sürüm geçmişi
+  yeni bölüm akışları, paletler ve sahne sanatıyla güncellendi.
+
 ## [1.16.3] - 2026-12-24
 
 ### Dünya dersleri, belirgin ödül kutlaması ve okunaklı ana ekran
