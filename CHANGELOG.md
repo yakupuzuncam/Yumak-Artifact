@@ -9,6 +9,40 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.16.3] - 2026-12-24
+
+### Dünya dersleri, belirgin ödül kutlaması ve okunaklı ana ekran
+
+- **Dünya ilk karşılaşma ipuçları:** İlk on bölümdeki kısa ders ipuçları
+  sonraki dört dünyanın ilk bölümüne eklendi: 11. bölümde düğme trambolini,
+  21. bölümde makara asansörü, 31. bölümde pres, 41. bölümde yün paraşütü.
+  İpucu birkaç saniye görünür ve bölüm bir kez bitince tekrar gösterilmez.
+- **Pres uyarısı:** Pres kafası inmeden önce başının üstünde kırmızı-amber bir
+  “!” rozeti nabız gibi atar; oyuncu yakındayken kısa bir uyarı sesi ve hafif
+  titreşim verir.
+- **Asansör ve paraşüt geri bildirimi:** Makara asansörüne binildiğinde
+  yükselme sesi ve hafif titreşim çalar. Yün paraşütünün havadaki “ZIPLA”
+  rozeti büyütüldü; paraşüt açılınca kendine özgü yumuşak süzülme sesi çalar.
+- **Ödül şeridi:** Sonuç ekranındaki tek satırlık ödül çipi yerine altın bir
+  ödül şeridi geldi. Aynı turda açılan tüm Yumaklar, rozetler, haftalık hedef
+  tamamlaması ve gizli düğme ilerlemesi birlikte listelenir; yeni Yumak
+  açıldığında şeritte Yumağın küçük bir önizlemesi görünür. Ödül olan turlarda
+  görev çipi geri çekilir, böylece kutlama kartı taşmadan öne çıkar.
+- **Haftalık hedef ve gizli düğme geri bildirimi:** Haftalık hedefler
+  tamamlanınca ana ekranın haftalık satırı altın “tamam” durumuna döner.
+  Gizli Düğme toplanınca dünyada “GİZLİ DÜĞME 4/50” ilerleme yazısı belirir;
+  sonuç ekranında da güncel ilerleme gösterilir.
+- **Ana ekran okunaklılığı:** Küçük yardımcı etiketler büyütüldü; üstteki
+  “YOLCULUK” satırı ve uzun açıklama kaldırıldı. Sol kart artık serif başlık,
+  kısa slogan, tek parça devam kartı, üçlü istatistik şeridi ve haftalık
+  satırdan oluşuyor. Devam kartı altın bölüm rozeti, bölüm adı, dünya ve
+  ilerleme bilgisiyle daha büyük, rahat dokunulan altın **Oyna** hapını taşır.
+  Mırmır'ın Dünyaları ve Günün Oyunu kartlarındaki yardımcı yazılar da büyüdü.
+- **Dokümanlar:** README, mağaza metni ve sürüm geçmişi yeni ders, geri bildirim
+  ve ödül kutlamasıyla eşitlendi.
+- **Doğrulama:** 50/50 bölüm, günlük etaplar, 65 yay ve 11 trambolin güvenlik
+  kontrolleri, Swift sözdizimi, sürüm senkronu ve kod hijyeni temiz geçti.
+
 ## [1.16.2] - 2026-12-24
 
 ### Yeni ana ekran, net Gizli Düğme dili ve dengelenen ilk 10 bölüm

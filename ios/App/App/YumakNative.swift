@@ -1039,6 +1039,15 @@ private final class YumakAudio {
             tone(0.06, 0.22, 659.25, 0.082, attack: 0.008, release: 0.18, harmonic2: 0.10, harmonic3: 0.03)
             tone(0.12, 0.24, 783.99, 0.080, attack: 0.008, release: 0.20, harmonic2: 0.09, harmonic3: 0.03)
             tone(0.19, 0.42, 987.77, 0.078, attack: 0.008, release: 0.34, harmonic2: 0.06, harmonic3: 0.02)
+        case "warn":
+            tone(0, 0.11, 392, 0.070, attack: 0.003, release: 0.09, harmonic2: 0.06, end: 330)
+        case "lift":
+            tone(0, 0.24, 220, 0.075, attack: 0.014, release: 0.18, harmonic2: 0.08, end: 330)
+            tone(0.05, 0.22, 440, 0.040, attack: 0.012, release: 0.16, harmonic2: 0.05, end: 660)
+        case "glide":
+            tone(0.00, 0.34, 523.25, 0.085, attack: 0.035, release: 0.28, harmonic2: 0.10, harmonic3: 0.04, end: 783.99, vibrato: 0.015)
+            tone(0.08, 0.34, 659.25, 0.070, attack: 0.035, release: 0.28, harmonic2: 0.08, harmonic3: 0.03, end: 987.77, vibrato: 0.015)
+            tone(0.16, 0.36, 783.99, 0.055, attack: 0.035, release: 0.30, harmonic2: 0.06, end: 1174.66, vibrato: 0.012)
         case "throw":
             tone(0, 0.16, 520, 0.085, attack: 0.006, release: 0.12, harmonic2: 0.08, end: 860)
             tone(0.04, 0.20, 880, 0.058, attack: 0.006, release: 0.16, harmonic2: 0.04, end: 1120)
@@ -2916,24 +2925,28 @@ private struct YumakRunResult {
 }
 
 private enum YumakLessons {
-    /// Short, one-line first-time lesson hints for the ten stages of World 1.
-    /// Every other stage stays clean; these fade on their own after a few seconds.
-    static let hints: [String] = [
-        "Yuvarla, zıpla, yün topla",
-        "İğnelerden zıplayarak geç",
-        "Kelebeğin üstüne zıpla, özgür bırak",
-        "Dönen makaslardan zamanında geç",
-        "Yay senin yukarı fırlatır",
-        "Hareketli köprüye bin, karşıya geç",
-        "Öğrendiklerini birleştir",
-        "Havada ZIPLA'ya bas, ipe tutun",
-        "3 yün Mıknatıs açar, yünler gelir",
-        "3 mekanizmayı aç, çekirdeğe zıpla"
+    /// Short, one-line lesson hints shown until a stage is cleared: every
+    /// stage of World 1 plus the first stage of each later world introduces
+    /// that world's signature mechanic. They fade on their own after seconds.
+    static let hints: [Int: String] = [
+        0: "Yuvarla, zıpla, yün topla",
+        1: "İğnelerden zıplayarak geç",
+        2: "Kelebeğin üstüne zıpla, özgür bırak",
+        3: "Dönen makaslardan zamanında geç",
+        4: "Yay senin yukarı fırlatır",
+        5: "Hareketli köprüye bin, karşıya geç",
+        6: "Öğrendiklerini birleştir",
+        7: "Havada ZIPLA'ya bas, ipe tutun",
+        8: "3 yün Mıknatıs açar, yünler gelir",
+        9: "3 mekanizmayı aç, çekirdeğe zıpla",
+        10: "Düğme trambolini: üstüne bas, yukarı fırla",
+        20: "Makara asansörü: üstüne bin, yüksel",
+        30: "Pres: yukarıdayken altından geç",
+        40: "Yün paraşütü: havada ZIPLA'ya bas"
     ]
 
     static func hint(for level: Int) -> String? {
-        guard hints.indices.contains(level) else { return nil }
-        return hints[level]
+        hints[level]
     }
 }
 
@@ -5584,7 +5597,8 @@ struct YumakRootView: View {
     @State private var levelLockedNotice: String?
     @State private var skinMessage: String?
     @State private var selectedBadge: YumakAchievement?
-    @State private var lastRewardNote: String?
+    @State private var lastRewardNotes: [String] = []
+    @State private var lastNewSkins: [YumakSkin] = []
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
@@ -5778,15 +5792,15 @@ struct YumakRootView: View {
                             crowns: progress.trialClearedCount,
                             tutorial: tutorialRun,
                             lesson: !isDailyRun && extraMode == nil && !tutorialRun
-                                && currentLevel < yumakLevelsPerChapter
+                                && YumakLessons.hint(for: currentLevel) != nil
                                 && !progress.isCompleted(currentLevel),
                             dreamModifier: isDailyRun ? dailyDream : nil,
                             dailyStageIndex: isDailyRun ? currentDailyStage : nil,
                             extraMode: extraMode,
                             onSecretFound: { level in
-                                if !isDailyRun, extraMode == nil {
-                                    progress.foundSecret(level: level)
-                                }
+                                guard !isDailyRun, extraMode == nil else { return nil }
+                                progress.foundSecret(level: level)
+                                return "\(progress.buttonCount)/\(progress.totalButtons)"
                             },
                             onComplete: { result in
                                 let completingExtra = extraMode
@@ -5852,15 +5866,23 @@ struct YumakRootView: View {
                                 let newAchievements = YumakAchievement.allCases.filter {
                                     progress.isAchievementUnlocked($0) && !beforeAchievements.contains($0)
                                 }
-                                if let skin = newSkins.first {
-                                    lastRewardNote = "Yeni Yumak: \(skin.name)"
-                                } else if let achievement = newAchievements.first {
-                                    lastRewardNote = "Rozet: \(achievement.title)"
-                                } else if progress.weeklyGoalsComplete && !wasWeeklyDone {
-                                    lastRewardNote = "Haftalık hedefler tamam!"
-                                } else {
-                                    lastRewardNote = nil
+                                var rewardNotes: [String] = []
+                                for skin in newSkins {
+                                    rewardNotes.append("Yeni Yumak: \(skin.name)")
                                 }
+                                for achievement in newAchievements {
+                                    rewardNotes.append("Rozet: \(achievement.title)")
+                                }
+                                if progress.weeklyGoalsComplete && !wasWeeklyDone {
+                                    rewardNotes.append("Haftalık hedefler tamam!")
+                                }
+                                if !isDailyRun, completingExtra == nil, result.foundButton {
+                                    rewardNotes.append(
+                                        "Gizli Düğme: \(progress.buttonCount)/\(progress.totalButtons)"
+                                    )
+                                }
+                                lastNewSkins = newSkins
+                                lastRewardNotes = rewardNotes
                                 completionReveal = false
                                 completionScoreDisplay = 0
                                 page = .complete
@@ -6295,15 +6317,11 @@ struct YumakRootView: View {
     }
 
     private func homeHeroPanel(compact: Bool, dense: Bool) -> some View {
-        let nextIndex = min(progress.unlockedIndex, max(0, YumakLevels.all.count - 1))
-        let nextSpec = YumakLevels.all[min(nextIndex, max(0, YumakLevels.all.count - 1))]
-        let allDone = progress.rows >= progress.totalRows
-        let chapter = YumakChapter(rawValue: min(YumakChapter.allCases.count - 1, max(0, nextSpec.chapter))) ?? .sewingRoom
-        let titleSize: CGFloat = compact ? 26 : (dense ? 29 : 34)
-        let bodySize: CGFloat = compact ? 10.0 : (dense ? 11.0 : 12.2)
+        let titleSize: CGFloat = compact ? 25 : (dense ? 29 : 34)
+        let bodySize: CGFloat = compact ? 10.4 : (dense ? 11.4 : 12.6)
         let padH: CGFloat = compact ? 12 : (dense ? 15 : 19)
         let padV: CGFloat = compact ? 10 : (dense ? 12 : 15)
-        let sectionGap: CGFloat = compact ? 6 : (dense ? 7 : 9)
+        let sectionGap: CGFloat = compact ? 5 : (dense ? 7 : 9)
 
         return GeometryReader { geo in
             ZStack {
@@ -6387,28 +6405,6 @@ struct YumakRootView: View {
                     .allowsHitTesting(false)
 
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(YumakPalette.gold)
-                            .frame(width: 5, height: 5)
-                            .shadow(color: YumakPalette.gold.opacity(0.60), radius: 3)
-                        Text(allDone ? "YOLCULUK TAMAM" : "YOLCULUK")
-                            .font(.system(size: compact ? 7.0 : 7.8, weight: .heavy, design: .rounded))
-                            .tracking(1.2)
-                            .foregroundColor(YumakPalette.gold.opacity(0.92))
-                            .lineLimit(1)
-                        Spacer(minLength: 5)
-                        Text(chapter.displayName)
-                            .font(.system(size: compact ? 7.0 : 7.8, weight: .bold, design: .rounded))
-                            .foregroundColor(YumakPalette.paper.opacity(0.70))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.70)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(Color.white.opacity(0.075)))
-                            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8))
-                    }
-
                     Text("Kendi yolunu ör.")
                         .font(.system(size: titleSize, weight: .bold, design: .serif))
                         .tracking(-0.4)
@@ -6425,26 +6421,25 @@ struct YumakRootView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.62)
                         .shadow(color: YumakPalette.gold.opacity(0.16), radius: 5, y: 2)
-                        .padding(.top, compact ? 2 : 4)
 
                     heroThreadUnderline
                         .frame(width: compact ? 104 : (dense ? 132 : 164), height: 7)
-                        .padding(.top, 1)
+                        .padding(.top, 2)
 
-                    Text("Atkıyı yeniden ör, yıldızları topla.")
+                    Text("Atkıyı ör, yıldızları topla.")
                         .font(.system(size: bodySize, weight: .medium, design: .rounded))
-                        .foregroundColor(YumakPalette.paper.opacity(0.64))
+                        .foregroundColor(YumakPalette.paper.opacity(0.74))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.78)
-                        .padding(.top, compact ? 3 : 5)
+                        .minimumScaleFactor(0.82)
+                        .padding(.top, compact ? 2 : 4)
 
                     homeContinueButton(compact: compact, dense: dense)
                         .padding(.top, sectionGap)
 
-                    homeStatsStrip(compact: compact)
+                    homeStatsStrip(compact: compact, dense: dense)
                         .padding(.top, sectionGap)
 
-                    Spacer(minLength: 4)
+                    Spacer(minLength: 2)
 
                     homeWeeklyFooter(compact: compact, dense: dense)
                 }
@@ -6462,13 +6457,22 @@ struct YumakRootView: View {
         let nextIndex = min(progress.unlockedIndex, max(0, YumakLevels.all.count - 1))
         let nextSpec = YumakLevels.all[min(nextIndex, max(0, YumakLevels.all.count - 1))]
         let allDone = progress.rows >= progress.totalRows
-        let badge: CGFloat = compact ? 36 : (dense ? 40 : 42)
-        let barHeight: CGFloat = compact ? 50 : (dense ? 54 : 58)
-        let pillHeight: CGFloat = compact ? 30 : 34
+        let badge: CGFloat = compact ? 34 : (dense ? 42 : 46)
+        let barHeight: CGFloat = compact ? 50 : (dense ? 60 : 66)
+        let pillHeight: CGFloat = compact ? 32 : (dense ? 38 : 42)
+        let pillMinWidth: CGFloat = compact ? 58 : (dense ? 82 : 92)
+        let statusSize: CGFloat = compact ? 8.0 : (dense ? 8.6 : 9.2)
+        let titleSize: CGFloat = compact ? 11.2 : (dense ? 12.6 : 14.0)
+        let captionSize: CGFloat = compact ? 8.4 : (dense ? 9.2 : 10.0)
+        let pillTextSize: CGFloat = compact ? 11.4 : (dense ? 13.2 : 14.2)
+        let pillIconSize: CGFloat = compact ? 9.0 : (dense ? 10.5 : 11.5)
+        let badgeNumberSize: CGFloat = compact ? 11.5 : (dense ? 13.0 : 14.5)
         let chapter = YumakChapter(rawValue: min(YumakChapter.allCases.count - 1, max(0, nextSpec.chapter))) ?? .sewingRoom
         let status = progress.rows == 0 ? "BAŞLA" : (allDone ? "TAMAMLANDI" : "KALDIĞIN YER")
-        let title = allDone ? "Tüm bölümler tamam" : "Bölüm \(nextIndex + 1) • \(nextSpec.name)"
-        let caption = allDone ? "Yeni bir tur için tekrar oyna" : "\(chapter.displayName) • \(progress.rows)/\(progress.totalRows)"
+        let title = allDone ? "Tüm bölümler tamam" : nextSpec.name
+        let caption = allDone
+            ? "Yeni bir tur için tekrar oyna"
+            : "\(chapter.displayName) • \(progress.rows)/\(progress.totalRows)"
 
         return Button {
             beginGame(
@@ -6476,7 +6480,7 @@ struct YumakRootView: View {
                 tutorial: !tutorialSeen && progress.rows == 0
             )
         } label: {
-            HStack(spacing: compact ? 7 : 9) {
+            HStack(spacing: compact ? 6 : 9) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(
@@ -6492,7 +6496,7 @@ struct YumakRootView: View {
                             .foregroundColor(YumakPalette.ink)
                     } else {
                         Text(String(format: "%02d", nextIndex + 1))
-                            .font(.system(size: compact ? 11 : 13, weight: .heavy, design: .rounded))
+                            .font(.system(size: badgeNumberSize, weight: .heavy, design: .rounded))
                             .foregroundColor(YumakPalette.ink)
                     }
                 }
@@ -6505,20 +6509,20 @@ struct YumakRootView: View {
 
                 VStack(alignment: .leading, spacing: compact ? 0.5 : 1) {
                     Text(status)
-                        .font(.system(size: compact ? 6.4 : 7.0, weight: .heavy, design: .rounded))
-                        .tracking(1.0)
-                        .foregroundColor(YumakPalette.gold.opacity(0.94))
+                        .font(.system(size: statusSize, weight: .heavy, design: .rounded))
+                        .tracking(0.8)
+                        .foregroundColor(YumakPalette.gold.opacity(0.96))
                         .lineLimit(1)
                     Text(title)
-                        .font(.system(size: compact ? 10.2 : (dense ? 11.0 : 11.8), weight: .heavy, design: .rounded))
-                        .foregroundColor(YumakPalette.paper.opacity(0.97))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.62)
-                    Text(caption)
-                        .font(.system(size: compact ? 7.2 : 8.0, weight: .semibold, design: .rounded))
-                        .foregroundColor(YumakPalette.paper.opacity(0.56))
+                        .font(.system(size: titleSize, weight: .heavy, design: .rounded))
+                        .foregroundColor(YumakPalette.paper.opacity(0.98))
                         .lineLimit(1)
                         .minimumScaleFactor(0.72)
+                    Text(caption)
+                        .font(.system(size: captionSize, weight: .semibold, design: .rounded))
+                        .foregroundColor(YumakPalette.paper.opacity(0.68))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.74)
                 }
                 .layoutPriority(1)
 
@@ -6526,14 +6530,14 @@ struct YumakRootView: View {
 
                 HStack(spacing: 4) {
                     Image(systemName: allDone ? "arrow.counterclockwise" : "play.fill")
-                        .font(.system(size: compact ? 8 : 9, weight: .black))
+                        .font(.system(size: pillIconSize, weight: .black))
                     Text(allDone ? "Tekrar" : "Oyna")
-                        .font(.system(size: compact ? 10.4 : 11.4, weight: .heavy, design: .rounded))
+                        .font(.system(size: pillTextSize, weight: .heavy, design: .rounded))
                         .lineLimit(1)
                 }
                 .foregroundColor(YumakPalette.ink)
-                .padding(.horizontal, compact ? 9 : 11)
-                .frame(minWidth: compact ? 56 : 66, minHeight: pillHeight)
+                .padding(.horizontal, compact ? 9 : 13)
+                .frame(minWidth: pillMinWidth, minHeight: pillHeight)
                 .background(
                     Capsule().fill(
                         LinearGradient(
@@ -6543,8 +6547,8 @@ struct YumakRootView: View {
                         )
                     )
                 )
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.44), lineWidth: 0.9))
-                .shadow(color: YumakPalette.gold.opacity(0.25), radius: 6, y: 2)
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.46), lineWidth: 1.0))
+                .shadow(color: YumakPalette.gold.opacity(0.30), radius: 7, y: 2)
             }
             .padding(.horizontal, compact ? 6 : 8)
             .frame(maxWidth: .infinity, minHeight: barHeight, maxHeight: barHeight)
@@ -6575,7 +6579,7 @@ struct YumakRootView: View {
         .accessibilityHint("Oynamaya başla")
     }
 
-    private func homeStatsStrip(compact: Bool) -> some View {
+    private func homeStatsStrip(compact: Bool, dense: Bool) -> some View {
         let levelFraction: CGFloat = progress.totalRows > 0
             ? CGFloat(progress.rows) / CGFloat(progress.totalRows)
             : 0
@@ -6585,6 +6589,7 @@ struct YumakRootView: View {
         let buttonFraction: CGFloat = progress.totalButtons > 0
             ? CGFloat(progress.buttonCount) / CGFloat(progress.totalButtons)
             : 0
+        let buttonTitle = compact ? "Düğme" : "Gizli düğme"
 
         return HStack(spacing: 0) {
             homeStatTile(
@@ -6593,7 +6598,8 @@ struct YumakRootView: View {
                 value: "\(progress.rows)/\(progress.totalRows)",
                 fraction: levelFraction,
                 tint: YumakPalette.mint,
-                compact: compact
+                compact: compact,
+                dense: dense
             )
             homeStatDivider(compact: compact)
             homeStatTile(
@@ -6602,35 +6608,37 @@ struct YumakRootView: View {
                 value: "\(progress.earnedStars)/\(progress.totalStars)",
                 fraction: starFraction,
                 tint: YumakPalette.gold,
-                compact: compact
+                compact: compact,
+                dense: dense
             )
             homeStatDivider(compact: compact)
             homeStatTile(
                 symbol: "circle.fill",
-                title: "Gizli düğme",
+                title: buttonTitle,
                 value: "\(progress.buttonCount)/\(progress.totalButtons)",
                 fraction: buttonFraction,
                 tint: YumakPalette.lavender,
                 compact: compact,
+                dense: dense,
                 usesButtonGlyph: true
             )
         }
-        .padding(.horizontal, compact ? 7 : 9)
-        .padding(.vertical, compact ? 6 : 8)
+        .padding(.horizontal, compact ? 5 : (dense ? 7 : 9))
+        .padding(.vertical, compact ? 6 : (dense ? 7 : 9))
         .background(
             RoundedRectangle(cornerRadius: 17, style: .continuous)
-                .fill(Color.white.opacity(0.052))
+                .fill(Color.white.opacity(0.065))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 17, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.095), lineWidth: 0.9)
+                .strokeBorder(Color.white.opacity(0.11), lineWidth: 0.9)
                 .allowsHitTesting(false)
         )
     }
 
     private func homeStatDivider(compact: Bool) -> some View {
         Rectangle()
-            .fill(Color.white.opacity(0.09))
+            .fill(Color.white.opacity(0.10))
             .frame(width: 1)
             .padding(.vertical, compact ? 1 : 2)
     }
@@ -6642,61 +6650,82 @@ struct YumakRootView: View {
         let done = (progress.weeklyRuns >= YumakProgress.weeklyRunsTarget ? 1 : 0)
             + (progress.weeklyYarn >= YumakProgress.weeklyYarnTarget ? 1 : 0)
             + (progress.weeklyEnemies >= YumakProgress.weeklyEnemiesTarget ? 1 : 0)
-        let trackWidth: CGFloat = compact ? 17 : (dense ? 22 : 28)
+        let complete = done >= 3
+        let labelSize: CGFloat = compact ? 8.6 : (dense ? 9.0 : 9.6)
+        let countSize: CGFloat = compact ? 8.8 : (dense ? 9.4 : 10.0)
+        let iconSize: CGFloat = compact ? 8.6 : (dense ? 9.2 : 9.8)
+        let trackWidth: CGFloat = compact ? 15 : (dense ? 20 : 28)
+        let barHeight: CGFloat = compact ? 2.8 : (dense ? 3.4 : 3.8)
+        let label = complete
+            ? (compact ? "Haftalık tamam!" : "Haftalık hedefler tamam!")
+            : "Haftalık hedefler"
 
         return HStack(spacing: compact ? 5 : 6) {
-            Text("HAFTALIK")
-                .font(.system(size: compact ? 6.4 : 7.0, weight: .heavy, design: .rounded))
-                .tracking(1.0)
-                .foregroundColor(YumakPalette.paper.opacity(0.42))
+            Text(label)
+                .font(.system(size: labelSize, weight: .bold, design: .rounded))
+                .foregroundColor(complete ? YumakPalette.gold : YumakPalette.paper.opacity(0.66))
                 .lineLimit(1)
+                .minimumScaleFactor(0.78)
+                .layoutPriority(1)
             Spacer(minLength: 3)
             homeWeeklyMini(
                 symbol: "flag.fill",
                 fraction: CGFloat(runs) / CGFloat(max(1, YumakProgress.weeklyRunsTarget)),
                 tint: YumakPalette.mint,
-                trackWidth: trackWidth
+                iconSize: iconSize,
+                trackWidth: trackWidth,
+                barHeight: barHeight
             )
             homeWeeklyMini(
                 symbol: "circle.hexagongrid.fill",
                 fraction: CGFloat(yarn) / CGFloat(max(1, YumakProgress.weeklyYarnTarget)),
                 tint: YumakPalette.gold,
-                trackWidth: trackWidth
+                iconSize: iconSize,
+                trackWidth: trackWidth,
+                barHeight: barHeight
             )
             homeWeeklyMini(
                 symbol: "sparkles",
                 fraction: CGFloat(enemies) / CGFloat(max(1, YumakProgress.weeklyEnemiesTarget)),
                 tint: YumakPalette.lavender,
-                trackWidth: trackWidth
+                iconSize: iconSize,
+                trackWidth: trackWidth,
+                barHeight: barHeight
             )
             Text("\(done)/3")
-                .font(.system(size: compact ? 6.4 : 7.2, weight: .heavy, design: .rounded))
-                .foregroundColor(done >= 3 ? YumakPalette.gold : YumakPalette.paper.opacity(0.56))
-                .padding(.leading, 2)
+                .font(.system(size: countSize, weight: .heavy, design: .rounded))
+                .foregroundColor(complete ? YumakPalette.gold : YumakPalette.paper.opacity(0.76))
+                .padding(.leading, 1)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Haftalık hedefler: \(done) / 3 tamam")
+        .accessibilityLabel(
+            complete
+                ? "Haftalık hedefler tamamlandı"
+                : "Haftalık hedefler: \(done) / 3 tamam"
+        )
     }
 
     private func homeWeeklyMini(
         symbol: String,
         fraction: CGFloat,
         tint: Color,
-        trackWidth: CGFloat
+        iconSize: CGFloat,
+        trackWidth: CGFloat,
+        barHeight: CGFloat
     ) -> some View {
         let clamped = max(0, min(1, fraction))
         return HStack(spacing: 3) {
             Image(systemName: symbol)
-                .font(.system(size: 7.5, weight: .bold))
-                .foregroundColor(tint.opacity(0.90))
-                .frame(width: 9)
+                .font(.system(size: iconSize, weight: .bold))
+                .foregroundColor(tint.opacity(0.94))
+                .frame(width: iconSize + 1)
             Capsule()
-                .fill(Color.white.opacity(0.10))
-                .frame(width: trackWidth, height: 3)
+                .fill(Color.white.opacity(0.12))
+                .frame(width: trackWidth, height: barHeight)
                 .overlay(alignment: .leading) {
                     Capsule()
                         .fill(tint)
-                        .frame(width: max(2, trackWidth * clamped), height: 3)
+                        .frame(width: max(3, trackWidth * clamped), height: barHeight)
                 }
         }
     }
@@ -6708,40 +6737,50 @@ struct YumakRootView: View {
         fraction: CGFloat,
         tint: Color,
         compact: Bool,
+        dense: Bool,
         usesButtonGlyph: Bool = false
     ) -> some View {
         let clamped = max(0, min(1, fraction))
-        let iconSide: CGFloat = compact ? (usesButtonGlyph ? 11.5 : 10.5) : (usesButtonGlyph ? 14.5 : 12.5)
-        return VStack(alignment: .leading, spacing: compact ? 3 : 4) {
-            HStack(spacing: 4) {
+        let iconSide: CGFloat = compact
+            ? (usesButtonGlyph ? 12 : 11)
+            : (dense ? (usesButtonGlyph ? 15 : 13) : (usesButtonGlyph ? 17 : 14.5))
+        let titleSize: CGFloat = compact ? 8.0 : (dense ? 8.6 : 9.2)
+        let valueSize: CGFloat = compact ? 15.5 : (dense ? 17.5 : 19.5)
+        let symbolSize: CGFloat = compact ? 9.4 : (dense ? 10.4 : 11.2)
+        let spacing: CGFloat = compact ? 2.2 : (dense ? 2.8 : 3.6)
+        let barHeight: CGFloat = compact ? 2.8 : (dense ? 3.2 : 3.6)
+        let accessibilityTitle = usesButtonGlyph ? "Gizli düğme" : title
+
+        return VStack(alignment: .leading, spacing: spacing) {
+            HStack(spacing: 3.5) {
                 if usesButtonGlyph {
                     YumakStoryButton(color: YumakPalette.gold, size: iconSide)
                         .frame(width: iconSide, height: iconSide)
                 } else {
                     Image(systemName: symbol)
-                        .font(.system(size: compact ? 8 : 9.2, weight: .heavy))
+                        .font(.system(size: symbolSize, weight: .heavy))
                         .foregroundColor(tint)
                         .frame(width: iconSide, height: iconSide)
                 }
-                Text(title.uppercased())
-                    .font(.system(size: compact ? 5.8 : 6.6, weight: .heavy, design: .rounded))
-                    .tracking(0.55)
-                    .foregroundColor(YumakPalette.paper.opacity(0.54))
+                Text(title)
+                    .font(.system(size: titleSize, weight: .heavy, design: .rounded))
+                    .tracking(0.1)
+                    .foregroundColor(YumakPalette.paper.opacity(0.70))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.68)
+                    .minimumScaleFactor(0.80)
             }
             Text(value)
-                .font(.system(size: compact ? 14.5 : 17, weight: .heavy, design: .rounded))
-                .foregroundColor(YumakPalette.paper.opacity(0.97))
+                .font(.system(size: valueSize, weight: .heavy, design: .rounded))
+                .foregroundColor(YumakPalette.paper.opacity(0.98))
                 .lineLimit(1)
-                .minimumScaleFactor(0.66)
+                .minimumScaleFactor(0.64)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.10))
+                    Capsule().fill(Color.white.opacity(0.12))
                     Capsule()
                         .fill(
                             LinearGradient(
-                                colors: [tint, YumakPalette.paper.opacity(0.85)],
+                                colors: [tint, YumakPalette.paper.opacity(0.88)],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )
@@ -6749,13 +6788,13 @@ struct YumakRootView: View {
                         .frame(width: max(3, geo.size.width * clamped))
                 }
             }
-            .frame(height: compact ? 2.6 : 3.2)
+            .frame(height: barHeight)
         }
-        .padding(.horizontal, compact ? 6 : 5)
+        .padding(.horizontal, compact ? 4 : 5)
         .padding(.vertical, 1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title): \(value)")
+        .accessibilityLabel("\(accessibilityTitle): \(value)")
     }
 
     private var heroThreadUnderline: some View {
@@ -7095,7 +7134,11 @@ struct YumakRootView: View {
         let level = YumakDailyLevels.all[min(dailyIndex, YumakDailyLevels.all.count - 1)]
         let done = dailyDone
         let corner: CGFloat = compact ? 20 : 22
-        let iconSide: CGFloat = compact ? 34 : 38
+        let iconSide: CGFloat = compact ? 36 : 40
+        let eyebrowSize: CGFloat = compact ? 8.2 : 9.2
+        let badgeSize: CGFloat = compact ? 8.0 : 8.4
+        let nameSize: CGFloat = compact ? 13.4 : 15.6
+        let goalSize: CGFloat = compact ? 9.2 : 10.2
         let badgeText = done ? "TAMAM" : (dailyStreak > 0 ? "SERİ \(dailyStreak)" : "ÖZEL")
         let startColors: [Color] = done
             ? [YumakPalette.mint, YumakPalette.paleMint]
@@ -7152,30 +7195,30 @@ struct YumakRootView: View {
                     VStack(alignment: .leading, spacing: compact ? 2 : 3) {
                         HStack(spacing: 5) {
                             Text("GÜNÜN OYUNU")
-                                .font(.system(size: compact ? 7.2 : 7.8, weight: .heavy, design: .rounded))
-                                .tracking(1.0)
+                                .font(.system(size: eyebrowSize, weight: .heavy, design: .rounded))
+                                .tracking(0.9)
                                 .foregroundColor(YumakPalette.gold)
                                 .lineLimit(1)
                             Text(badgeText)
-                                .font(.system(size: 6.2, weight: .heavy, design: .rounded))
-                                .foregroundColor(YumakPalette.paper.opacity(0.86))
+                                .font(.system(size: badgeSize, weight: .heavy, design: .rounded))
+                                .foregroundColor(YumakPalette.paper.opacity(0.90))
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, compact ? 5 : 6)
+                                .padding(.vertical, compact ? 2 : 2.5)
                                 .background(Capsule().fill(YumakPalette.mint.opacity(done ? 0.24 : 0.15)))
                                 .overlay(Capsule().strokeBorder(YumakPalette.mint.opacity(0.28), lineWidth: 0.6))
                         }
                         Text(level.name)
-                            .font(.system(size: compact ? 12.5 : 14.2, weight: .heavy, design: .rounded))
+                            .font(.system(size: nameSize, weight: .heavy, design: .rounded))
                             .foregroundColor(YumakPalette.paper)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.68)
+                            .minimumScaleFactor(0.72)
                         Text("\(dailyGoal.title)  •  \(dailyDream.title)")
-                            .font(.system(size: compact ? 8.2 : 9.0, weight: .medium, design: .rounded))
-                            .foregroundColor(YumakPalette.paper.opacity(0.66))
+                            .font(.system(size: goalSize, weight: .semibold, design: .rounded))
+                            .foregroundColor(YumakPalette.paper.opacity(0.76))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.68)
+                            .minimumScaleFactor(0.72)
                     }
                     .layoutPriority(1)
 
@@ -7191,15 +7234,15 @@ struct YumakRootView: View {
                                 )
                             )
                         Image(systemName: done ? "arrow.counterclockwise" : "play.fill")
-                            .font(.system(size: compact ? 10 : 11.5, weight: .black))
+                            .font(.system(size: compact ? 10.5 : 12, weight: .black))
                             .foregroundColor(YumakPalette.ink)
                     }
-                    .frame(width: compact ? 30 : 34, height: compact ? 30 : 34)
+                    .frame(width: compact ? 32 : 36, height: compact ? 32 : 36)
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.9))
                     .shadow(color: (done ? YumakPalette.mint : YumakPalette.gold).opacity(0.24), radius: 6, y: 2)
                 }
-                .padding(.horizontal, compact ? 10 : 12)
-                .padding(.vertical, compact ? 7 : 8)
+                .padding(.horizontal, compact ? 10 : 13)
+                .padding(.vertical, compact ? 7 : 8.5)
             }
             .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
@@ -8533,6 +8576,10 @@ struct YumakRootView: View {
         let sideSpacing: CGFloat = compact ? 12 : max(18, size.width * 0.03)
         let panelPadding: CGFloat = tight ? 11 : (compact ? 14 : 18)
         let sectionSpacing: CGFloat = tight ? 5 : (compact ? 8 : 10)
+        let rewardShown = !lastRewardNotes.isEmpty
+        let stackSpacing: CGFloat = rewardShown
+            ? max(4, sectionSpacing - (compact ? 3 : 2))
+            : sectionSpacing
 
         return ZStack {
             YumakPaperBackground()
@@ -8568,7 +8615,7 @@ struct YumakRootView: View {
                 .offset(x: completionReveal ? 0 : (reduceMotion ? 0 : -12))
                 .scaleEffect(completionReveal ? 1 : 0.96)
 
-                VStack(alignment: .leading, spacing: sectionSpacing) {
+                VStack(alignment: .leading, spacing: stackSpacing) {
                     VStack(alignment: .leading, spacing: tight ? 1 : 2) {
                         Text(cheer)
                             .font(.system(
@@ -8595,6 +8642,10 @@ struct YumakRootView: View {
                         starSize: tight ? 34 : (compact ? 42 : 50)
                     )
 
+                    if rewardShown {
+                        completionRewardCard(compact: compact, tight: tight)
+                    }
+
                     Text(tip)
                         .font(.system(
                             size: tight ? 10.5 : (compact ? 11.5 : 13),
@@ -8606,7 +8657,7 @@ struct YumakRootView: View {
                         .minimumScaleFactor(0.82)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if let challenge = featuredChallenge {
+                    if let challenge = featuredChallenge, !rewardShown {
                         HStack(spacing: 5) {
                             Image(systemName: featuredChallengeDone ? "checkmark.seal.fill" : challenge.symbol)
                                 .font(.system(size: tight ? 9 : 10.5, weight: .bold))
@@ -8685,25 +8736,6 @@ struct YumakRootView: View {
                         )
                     }
 
-                    if let reward = lastRewardNote {
-                        HStack(spacing: 5) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: tight ? 9 : 10.5, weight: .bold))
-                            Text(reward)
-                                .font(.system(size: tight ? 9.5 : 10.5, weight: .bold, design: .rounded))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.72)
-                        }
-                        .foregroundColor(YumakPalette.wood)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(YumakPalette.gold.opacity(0.18)))
-                        .overlay(
-                            Capsule().strokeBorder(YumakPalette.gold.opacity(0.42), lineWidth: 0.9)
-                        )
-                        .accessibilityLabel("Yeni ödül: \(reward)")
-                    }
-
                     completionActions(
                         level: level,
                         finalLevel: finalLevel,
@@ -8756,6 +8788,101 @@ struct YumakRootView: View {
                 }
             }
         }
+    }
+
+    /// Prominent gold ribbon shown on the results screen whenever a run earns
+    /// one or more rewards. It lists every unlock from the same run and shows
+    /// a small live preview when a new Yumak skin opens.
+    private func completionRewardCard(compact: Bool, tight: Bool) -> some View {
+        let notes = lastRewardNotes
+        let skinPreview = lastNewSkins.first
+        let hasAchievement = notes.contains { $0.hasPrefix("Rozet") }
+        let secretOnly = notes.count == 1 && notes[0].hasPrefix("Gizli Düğme")
+        let header: String
+        if secretOnly {
+            header = "GİZLİ DÜĞME BULUNDU"
+        } else if notes.count > 1 {
+            header = "YENİ ÖDÜLLER"
+        } else {
+            header = "YENİ ÖDÜL"
+        }
+        let badgeSide: CGFloat = tight ? 28 : (compact ? 34 : 42)
+        let headerSize: CGFloat = tight ? 8.0 : (compact ? 8.6 : 9.6)
+        let bodySize: CGFloat = tight ? 10.2 : (compact ? 11.0 : 12.8)
+
+        return HStack(spacing: compact ? 8 : 10) {
+            ZStack {
+                Circle()
+                    .fill(YumakPalette.gold.opacity(0.26))
+                Circle()
+                    .strokeBorder(YumakPalette.gold.opacity(0.70), lineWidth: 1.2)
+                if let skin = skinPreview {
+                    YumakBallMark(size: badgeSide * 0.68, skin: skin)
+                } else if secretOnly {
+                    YumakStoryButton(color: YumakPalette.gold, size: badgeSide * 0.46)
+                } else {
+                    Image(systemName: hasAchievement ? "medal.fill" : "checkmark.seal.fill")
+                        .font(.system(size: badgeSide * 0.42, weight: .bold))
+                        .foregroundColor(YumakPalette.gold)
+                }
+            }
+            .frame(width: badgeSide, height: badgeSide)
+            .shadow(color: YumakPalette.gold.opacity(0.32), radius: 6, y: 2)
+
+            VStack(alignment: .leading, spacing: compact ? 1 : 2) {
+                Text(header)
+                    .font(.system(size: headerSize, weight: .heavy, design: .rounded))
+                    .tracking(0.8)
+                    .foregroundColor(YumakPalette.gold)
+                    .lineLimit(1)
+                Text(notes.joined(separator: " • "))
+                    .font(.system(size: bodySize, weight: .heavy, design: .rounded))
+                    .foregroundColor(YumakPalette.ink.opacity(0.92))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.72)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .layoutPriority(1)
+
+            Spacer(minLength: 0)
+
+            Image(systemName: "sparkles")
+                .font(.system(size: compact ? 12 : 14, weight: .bold))
+                .foregroundColor(YumakPalette.gold.opacity(0.92))
+        }
+        .padding(.horizontal, compact ? 9 : 12)
+        .padding(.vertical, compact ? 5 : 8)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            YumakPalette.gold.opacity(0.26),
+                            YumakPalette.gold.opacity(0.10)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            YumakPalette.gold.opacity(0.68),
+                            YumakPalette.gold.opacity(0.26)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1.2
+                )
+                .allowsHitTesting(false)
+        )
+        .shadow(color: YumakPalette.gold.opacity(0.16), radius: 9, y: 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(header): \(notes.joined(separator: ", "))")
     }
 
     private func completionActions(
@@ -8876,6 +9003,8 @@ struct YumakRootView: View {
         lastDailySuccess = false
         lastExtraMode = nil
         lastExtraSuccess = false
+        lastRewardNotes = []
+        lastNewSkins = []
         page = .home
     }
 
@@ -10730,24 +10859,24 @@ private struct YumakHomeHero: View {
                 VStack(alignment: .leading, spacing: compact ? 4 : 5) {
                     Text("Mırmır'ın Dünyaları")
                         .font(.system(
-                            size: compact ? 14.5 : (h < 185 ? 16.5 : 18.5),
+                            size: compact ? 15.5 : (h < 185 ? 17.5 : 19.5),
                             weight: .bold,
                             design: .serif
                         ))
                         .tracking(-0.2)
                         .foregroundColor(paper.opacity(0.97))
                         .lineLimit(2)
-                        .minimumScaleFactor(0.72)
+                        .minimumScaleFactor(0.76)
                         .fixedSize(horizontal: false, vertical: true)
 
                     Text("5 dünya • \(totalRows) bölüm")
-                        .font(.system(size: compact ? 7.0 : 7.8, weight: .bold, design: .rounded))
-                        .foregroundColor(paper.opacity(0.80))
+                        .font(.system(size: compact ? 8.6 : 9.2, weight: .bold, design: .rounded))
+                        .foregroundColor(paper.opacity(0.86))
                         .lineLimit(1)
-                        .padding(.horizontal, compact ? 6 : 8)
-                        .padding(.vertical, compact ? 2.5 : 3.2)
-                        .background(Capsule().fill(paper.opacity(0.09)))
-                        .overlay(Capsule().strokeBorder(paper.opacity(0.14), lineWidth: 0.8))
+                        .padding(.horizontal, compact ? 7 : 9)
+                        .padding(.vertical, compact ? 2.8 : 3.6)
+                        .background(Capsule().fill(paper.opacity(0.10)))
+                        .overlay(Capsule().strokeBorder(paper.opacity(0.16), lineWidth: 0.8))
 
                     HStack(spacing: compact ? 4 : 5) {
                         ForEach(0..<YumakChapter.allCases.count, id: \.self) { index in
@@ -10756,7 +10885,7 @@ private struct YumakHomeHero: View {
                             let active = !allChaptersDone && index == activeChapter
                             Circle()
                                 .fill(done ? gold : (active ? gold.opacity(0.30) : paper.opacity(0.10)))
-                                .frame(width: compact ? 6 : 7, height: compact ? 6 : 7)
+                                .frame(width: compact ? 7 : 8, height: compact ? 7 : 8)
                                 .overlay(
                                     Circle()
                                         .strokeBorder(
@@ -10776,12 +10905,12 @@ private struct YumakHomeHero: View {
                     HStack(spacing: 4) {
                         Circle()
                             .fill(allChaptersDone ? gold : YumakPalette.mint)
-                            .frame(width: 4, height: 4)
+                            .frame(width: 5, height: 5)
                         Text(allChaptersDone ? "Yolculuk tamamlandı" : "Şu an • \(activeChapterName)")
-                            .font(.system(size: compact ? 6.8 : 7.6, weight: .semibold, design: .rounded))
-                            .foregroundColor(paper.opacity(0.64))
+                            .font(.system(size: compact ? 8.4 : 8.9, weight: .semibold, design: .rounded))
+                            .foregroundColor(paper.opacity(0.78))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.72)
+                            .minimumScaleFactor(0.76)
                     }
                 }
                 .padding(.leading, compact ? 10 : 13)
@@ -11760,7 +11889,7 @@ private struct YumakGameView: View {
     let dreamModifier: YumakDreamModifier?
     let dailyStageIndex: Int?
     let extraMode: YumakExtraMode?
-    let onSecretFound: (Int) -> Void
+    let onSecretFound: (Int) -> String?
     let onComplete: (YumakRunResult) -> Void
     let onExit: () -> Void
     let onTutorialDismissed: () -> Void
@@ -11789,7 +11918,7 @@ private struct YumakGameView: View {
         dreamModifier: YumakDreamModifier? = nil,
         dailyStageIndex: Int? = nil,
         extraMode: YumakExtraMode? = nil,
-        onSecretFound: @escaping (Int) -> Void,
+        onSecretFound: @escaping (Int) -> String?,
         onComplete: @escaping (YumakRunResult) -> Void,
         onExit: @escaping () -> Void,
         onTutorialDismissed: @escaping () -> Void = {}
@@ -12412,7 +12541,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     var dailyStageIndex: Int?
     var extraMode: YumakExtraMode?
     weak var controlFeedback: YumakControlFeedback?
-    var onSecretFound: ((Int) -> Void)?
+    var onSecretFound: ((Int) -> String?)?
     var onComplete: ((YumakRunResult) -> Void)?
     var onExit: (() -> Void)?
     var onPause: (() -> Void)?
@@ -12545,6 +12674,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let base: CGPoint
         let width: CGFloat
         var phase: CGFloat
+        var wasRiding: Bool = false
     }
 
     private var enemies: [EnemyState] = []
@@ -12553,7 +12683,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let node: SKNode
         let head: SKNode
         let glow: SKShapeNode
+        let warningBadge: SKNode
         let phase: CGFloat
+        var warned: Bool = false
     }
     private var presses: [PressState] = []
     private var bossCoreTime: CGFloat = 0
@@ -14578,9 +14710,37 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         cap.zPosition = 1.2
         head.addChild(cap)
 
+        // Friendly coral warning badge that pops up just before the press
+        // drops. It pairs with the "warn" chime so young players get both a
+        // visual and an audio cue before moving under the press.
+        let warningBadge = SKNode()
+        warningBadge.position = CGPoint(x: 0, y: 34)
+        warningBadge.zPosition = 4
+        warningBadge.alpha = 0
+        let badgeCircle = SKShapeNode(circleOfRadius: 10)
+        badgeCircle.fillColor = YumakInk.ink.withAlphaComponent(0.88)
+        badgeCircle.strokeColor = hot
+        badgeCircle.lineWidth = 1.6
+        warningBadge.addChild(badgeCircle)
+        let badgeMark = SKLabelNode(fontNamed: "AvenirNext-Heavy")
+        badgeMark.text = "!"
+        badgeMark.fontSize = 13
+        badgeMark.fontColor = YumakInk.dangerLight
+        badgeMark.verticalAlignmentMode = .center
+        badgeMark.position = CGPoint(x: 0, y: 1)
+        warningBadge.addChild(badgeMark)
+        head.addChild(warningBadge)
+
         worldLayer.addChild(node)
         let phase = CGFloat((col * 31) % 29) / 10.0 * 0.5
-        presses.append(PressState(node: node, head: head, glow: glow, phase: phase))
+        presses.append(PressState(
+            node: node,
+            head: head,
+            glow: glow,
+            warningBadge: warningBadge,
+            phase: phase,
+            warned: false
+        ))
     }
 
     /// One canonical butterfly for every level: same silhouette, palette and
@@ -18307,36 +18467,36 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         if spec.glide {
             let cue = SKNode()
             cue.name = "glide-cue"
-            cue.position = CGPoint(x: 0, y: 70)
+            cue.position = CGPoint(x: 0, y: 74)
             cue.zPosition = 9
             cue.alpha = 0
 
             let cuePath = CGMutablePath()
-            cuePath.move(to: CGPoint(x: -16, y: 0))
+            cuePath.move(to: CGPoint(x: -21, y: 0))
             cuePath.addQuadCurve(
-                to: CGPoint(x: 16, y: 0),
-                control: CGPoint(x: 0, y: 18)
+                to: CGPoint(x: 21, y: 0),
+                control: CGPoint(x: 0, y: 24)
             )
             cuePath.closeSubpath()
             let miniCanopy = SKShapeNode(path: cuePath)
-            miniCanopy.fillColor = YumakInk.scarfPurple.withAlphaComponent(0.74)
-            miniCanopy.strokeColor = YumakInk.gold.withAlphaComponent(0.82)
-            miniCanopy.lineWidth = 1.2
+            miniCanopy.fillColor = YumakInk.scarfPurple.withAlphaComponent(0.82)
+            miniCanopy.strokeColor = YumakInk.gold.withAlphaComponent(0.88)
+            miniCanopy.lineWidth = 1.4
             cue.addChild(miniCanopy)
 
-            let pill = SKShapeNode(rectOf: CGSize(width: 42, height: 13), cornerRadius: 6.5)
-            pill.position = CGPoint(x: 0, y: -7)
-            pill.fillColor = YumakInk.ink.withAlphaComponent(0.72)
-            pill.strokeColor = YumakInk.gold.withAlphaComponent(0.52)
-            pill.lineWidth = 0.8
+            let pill = SKShapeNode(rectOf: CGSize(width: 54, height: 18), cornerRadius: 9)
+            pill.position = CGPoint(x: 0, y: -9)
+            pill.fillColor = YumakInk.ink.withAlphaComponent(0.82)
+            pill.strokeColor = YumakInk.gold.withAlphaComponent(0.62)
+            pill.lineWidth = 1.1
             cue.addChild(pill)
 
             let label = SKLabelNode(fontNamed: "AvenirNext-Heavy")
             label.text = "ZIPLA"
-            label.fontSize = 6.8
+            label.fontSize = 8.6
             label.fontColor = YumakInk.gold
             label.verticalAlignmentMode = .center
-            label.position = CGPoint(x: 0, y: -7)
+            label.position = CGPoint(x: 0, y: -9.5)
             cue.addChild(label)
 
             node.addChild(cue)
@@ -19032,7 +19192,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             }
             if !wasGliding {
                 lightHaptic(0.42)
-                YumakAudio.shared.play("knit")
+                YumakAudio.shared.play("glide")
                 wasGliding = true
                 glideCanopy?.removeAllActions()
                 glideCanopy?.alpha = 1
@@ -19401,11 +19561,17 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             case .elevator:
                 let travel = max(1, state.spec.distance * cell)
                 let riding = isRiding(state)
+                let justBoarded = riding && !state.wasRiding
                 let step = dt * max(70, state.spec.speed) / travel
                 if riding {
                     state.phase = min(1, state.phase + step)
                 } else if state.phase > 0 {
                     state.phase = max(0, state.phase - step * 0.9)
+                }
+                state.wasRiding = riding
+                if justBoarded, state.phase < 0.985 {
+                    lightHaptic(0.32)
+                    YumakAudio.shared.play("lift")
                 }
                 let eased = state.phase * state.phase * (3 - 2 * state.phase)
                 newPosition = CGPoint(
@@ -21445,7 +21611,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         node.physicsBody = nil
         node.removeAllActions()
         foundButton = true
-        onSecretFound?(levelIndex)
+        let secretProgress = onSecretFound?(levelIndex)
         lightHaptic(0.9)
         YumakAudio.shared.play("secret")
         spawnBurst(
@@ -21456,7 +21622,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             size: 4
         )
         let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        label.text = "GİZLİ DÜĞME"
+        label.text = secretProgress.map { "GİZLİ DÜĞME  \($0)" } ?? "GİZLİ DÜĞME"
         label.fontSize = 10
         label.fontColor = YumakInk.gold
         label.verticalAlignmentMode = .center
@@ -21464,7 +21630,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         label.zPosition = 70
         worldLayer.addChild(label)
         label.run(.sequence([
-            .group([.moveBy(x: 0, y: 26, duration: 0.7), .fadeOut(withDuration: 0.7)]),
+            .group([
+                .moveBy(x: 0, y: 28, duration: 1.05),
+                .fadeOut(withDuration: 1.05)
+            ]),
             .removeFromParent()
         ]))
         node.run(.sequence([
@@ -21545,7 +21714,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let period: CGFloat = 2.9
         let restY: CGFloat = 240
         let downY: CGFloat = 34
-        for press in presses {
+        var warnedThisFrame = false
+        for index in presses.indices {
+            var press = presses[index]
             let raw = (CGFloat(elapsed) + press.phase).truncatingRemainder(dividingBy: period)
             let t = raw < 0 ? raw + period : raw
             let down: CGFloat
@@ -21563,12 +21734,32 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             let eased = down * down * (3 - 2 * down)
             let headY = restY + (downY - restY) * eased
             press.head.position.y = headY
-            let warning = (t >= 0.95 && t < 1.45) ? (t - 0.95) / 0.5 : 0
+            let warningActive = t >= 0.95 && t < 1.45
+            let warning = warningActive ? (t - 0.95) / 0.5 : 0
             let hotness = max(warning, eased)
             press.glow.alpha = 0.42 + 0.58 * hotness
             press.glow.setScale(0.94 + 0.14 * hotness)
+            let dx = abs(ball.position.x - press.node.position.x)
+            if warningActive {
+                let pulse = 0.88 + 0.24 * abs(CGFloat(sin(Double(elapsed) * 13.0)))
+                press.warningBadge.alpha = min(1, warning * 4.2)
+                press.warningBadge.setScale(pulse)
+                if !press.warned, dx < 160, !warnedThisFrame {
+                    warnedThisFrame = true
+                    YumakAudio.shared.play("warn")
+                    lightHaptic(0.25)
+                }
+                if !press.warned {
+                    press.warned = true
+                }
+            } else {
+                press.warningBadge.alpha = 0
+                if press.warned {
+                    press.warned = false
+                }
+            }
+            presses[index] = press
             if eased > 0.5, invulnerableTimer <= 0, !isChillMode {
-                let dx = abs(ball.position.x - press.node.position.x)
                 let ballRelY = ball.position.y - press.node.position.y
                 if dx < 42, abs(ballRelY - headY) < 38 {
                     die()
