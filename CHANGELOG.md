@@ -9,6 +9,35 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.16.2] - 2026-12-24
+
+### Yeni ana ekran, net Gizli Düğme dili ve dengelenen ilk 10 bölüm
+
+- **Ana ekran yeniden tasarlandı:** Alttaki kocaman Oyna düğmesi kaldırıldı.
+  Sol kartta serif başlığın hemen altında; bölüm rozeti, kalan bölüm bilgisi
+  ve kompakt altın Oyna hapını taşıyan tek parça devam kartı var. Altında
+  ilerleme çizgili tek istatistik şeridi (Bölüm, Yıldız, Gizli düğme) ve
+  haftalık mini ilerleme satırı duruyor. Sağdaki Mırmır kartına 5 dünya
+  ilerleme noktası ve "Şu an" etiketi, Günün Oyunu kartına daha okunaklı
+  hiyerarşi ve belirgin oynat/tekrar düğmesi eklendi.
+- **"Dokuma ipi" adı kaldırıldı:** Gizli toplanabilir her yerde **Gizli
+  Düğme** oldu. Dünyada dört delikli altın düğme görseli, toplama yazısı
+  "GİZLİ DÜĞME", "Gizli Düğme Avcısı" rozeti, Lavanta koşulu "15 gizli düğme",
+  ana ekran sayacı ve bölüm seçiminde bulunan düğmeler için altın nokta eklendi.
+  Görev, sepet ve paylaşım metinleri sadeleştirildi.
+- **İlk 10 bölüm zorluk dengesi:** Öğretici bölümler kısa kalıyor ama artık boş
+  değil. Genişlikler 88–200 karo (önce 74–146; ortalama 146). Bölümler
+  ilerledikçe iğne, kelebek, makas, yay ve hareketli köprü yoğunluğu artıyor;
+  2. bölüme tepe iğneleri, 7. bölüme iki hareketli platformlu 181 karoluk
+  ustalık tekrarı, 8. bölüme salıncaklı engelli parkur, 9. bölüme yoğun
+  mıknatıs/kombo parkuru ve 10. bölüme 200 karoluk Dev Makas karşılaşması
+  geldi. Üç can, kontrol noktaları ve kısa ders ipuçları korunuyor.
+- **Dokümanlar:** README, mağaza metni ve `design/level-map.md` yeni ana ekran,
+  Gizli Düğme dili ve güncel ilk on bölümle yenilendi.
+- **Doğrulama:** 50/50 bölüm hatasız/uyarısız, 65 yay + 11 trambolin güvenli
+  iniş, 50/50 Swift eşleşmesi, 7/7 günlük etap, Swift sözdizimi, sürüm senkronu
+  ve kod hijyeni temiz geçti.
+
 ## [1.16.1] - 2026-12-23
 
 ### Game Center ve iCloud kaldırıldı; kayıt tamamen yerel
