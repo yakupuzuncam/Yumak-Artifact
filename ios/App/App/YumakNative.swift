@@ -13758,9 +13758,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let node: SKNode
         let head: SKNode
         let glow: SKShapeNode
-        let warningBadge: SKNode
         let phase: CGFloat
-        var warned: Bool = false
     }
     private var presses: [PressState] = []
     private var bossCoreTime: CGFloat = 0
@@ -15746,37 +15744,15 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         cap.zPosition = 1.2
         head.addChild(cap)
 
-        // Friendly coral warning diamond that pops in just before the press
-        // drops. It pairs with the "warn" chime so young players get both a
-        // visual and an audio cue before moving under the press.
-        let warningBadge = SKNode()
-        warningBadge.position = CGPoint(x: 0, y: 34)
-        warningBadge.zPosition = 4
-        warningBadge.alpha = 0
-        let badgeDiamond = SKShapeNode(rectOf: CGSize(width: 15, height: 15), cornerRadius: 3.4)
-        badgeDiamond.zRotation = .pi / 4
-        badgeDiamond.fillColor = YumakInk.ink.withAlphaComponent(0.88)
-        badgeDiamond.strokeColor = hot
-        badgeDiamond.lineWidth = 1.6
-        warningBadge.addChild(badgeDiamond)
-        let badgeMark = SKLabelNode(fontNamed: "AvenirNext-Heavy")
-        badgeMark.text = "!"
-        badgeMark.fontSize = 12.5
-        badgeMark.fontColor = YumakInk.dangerLight
-        badgeMark.verticalAlignmentMode = .center
-        badgeMark.position = CGPoint(x: 0, y: 1)
-        warningBadge.addChild(badgeMark)
-        head.addChild(warningBadge)
-
+        // No pre-slam warning badge or chime: the press simply cycles on its
+        // own rhythm and the player learns to time the gap themselves.
         worldLayer.addChild(node)
         let phase = CGFloat((col * 31) % 29) / 10.0 * 0.5
         presses.append(PressState(
             node: node,
             head: head,
             glow: glow,
-            warningBadge: warningBadge,
-            phase: phase,
-            warned: false
+            phase: phase
         ))
     }
 
@@ -22736,9 +22712,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let period: CGFloat = 2.9
         let restY: CGFloat = 240
         let downY: CGFloat = 34
-        var warnedThisFrame = false
         for index in presses.indices {
-            var press = presses[index]
+            let press = presses[index]
             let raw = (CGFloat(elapsed) + press.phase).truncatingRemainder(dividingBy: period)
             let t = raw < 0 ? raw + period : raw
             let down: CGFloat
@@ -22756,31 +22731,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
             let eased = down * down * (3 - 2 * down)
             let headY = restY + (downY - restY) * eased
             press.head.position.y = headY
-            let warningActive = t >= 0.95 && t < 1.45
-            let warning = warningActive ? (t - 0.95) / 0.5 : 0
-            let hotness = max(warning, eased)
-            press.glow.alpha = 0.42 + 0.58 * hotness
-            press.glow.setScale(0.94 + 0.14 * hotness)
+            press.glow.alpha = 0.42 + 0.58 * eased
+            press.glow.setScale(0.94 + 0.14 * eased)
             let dx = abs(ball.position.x - press.node.position.x)
-            if warningActive {
-                let pulse = 0.88 + 0.24 * abs(CGFloat(sin(Double(elapsed) * 13.0)))
-                press.warningBadge.alpha = min(1, warning * 4.2)
-                press.warningBadge.setScale(pulse)
-                if !press.warned, dx < 160, !warnedThisFrame {
-                    warnedThisFrame = true
-                    YumakAudio.shared.play("warn")
-                    lightHaptic(0.25)
-                }
-                if !press.warned {
-                    press.warned = true
-                }
-            } else {
-                press.warningBadge.alpha = 0
-                if press.warned {
-                    press.warned = false
-                }
-            }
-            presses[index] = press
             if eased > 0.5, invulnerableTimer <= 0, !isChillMode {
                 let ballRelY = ball.position.y - press.node.position.y
                 if dx < 42, abs(ballRelY - headY) < 38 {
@@ -27697,7 +27650,10 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         base.zPosition = -200
         worldLayer.addChild(base)
 
-        let upper = SKSpriteNode(texture: verticalGradientTexture(top: world.skyTop, bottom: world.skyBottom))
+        let upper = SKSpriteNode(texture: gradientTexture(
+            colors: [world.skyTop, world.skyBottom, world.tint],
+            locations: [0, 0.62, 1]
+        ))
         upper.size = CGSize(width: extendedWidth, height: worldHeight * 0.60)
         upper.position = CGPoint(x: extendedCenterX, y: worldHeight * 0.72)
         upper.zPosition = -199
@@ -27747,23 +27703,43 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let w = worldWidth
         let h = worldHeight
         let local = ((visualLevelIndex % 10) + 10) % 10
-        let variant = local % 3
+        let variant = (local + (local >= 5 ? 1 : 0)) % 5
         let world = activeWorld
         switch chapter {
         case .sewingRoom:
-            paintCalmAtelierBackdrop(world: world, w: w, h: h, variant: variant, local: local)
+            paintAtelierBackdrop(world: world, w: w, h: h, variant: variant, local: local)
         case .buttonKingdom:
-            paintCalmGardenBackdrop(world: world, w: w, h: h, variant: variant, local: local)
+            paintGardenBackdrop(world: world, w: w, h: h, variant: variant, local: local)
         case .threadFactory:
-            paintCalmFactoryBackdrop(world: world, w: w, h: h, variant: variant, local: local)
+            paintFactoryBackdrop(world: world, w: w, h: h, variant: variant, local: local)
         case .giantMachine:
-            paintCalmMachineBackdrop(world: world, w: w, h: h, variant: variant, local: local)
+            paintMachineBackdrop(world: world, w: w, h: h, variant: variant, local: local)
         case .bigBasket:
-            paintCalmSkyBackdrop(world: world, w: w, h: h, variant: variant, local: local)
+            paintSkyBackdrop(world: world, w: w, h: h, variant: variant, local: local)
         }
     }
 
-    private func paintCalmGlow(at point: CGPoint, radius: CGFloat, color: UIColor, alpha: CGFloat, z: CGFloat) {
+    private func gradientTexture(colors: [UIColor], locations: [CGFloat]) -> SKTexture {
+        let textureSize = CGSize(width: 24, height: 512)
+        let renderer = UIGraphicsImageRenderer(size: textureSize)
+        let image = renderer.image { context in
+            let cgColors = colors.map { $0.cgColor } as CFArray
+            guard let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                colors: cgColors,
+                locations: locations
+            ) else { return }
+            context.cgContext.drawLinearGradient(
+                gradient,
+                start: CGPoint(x: 0, y: 0),
+                end: CGPoint(x: 0, y: textureSize.height),
+                options: []
+            )
+        }
+        return SKTexture(image: image)
+    }
+
+    private func paintBackdropGlow(at point: CGPoint, radius: CGFloat, color: UIColor, alpha: CGFloat, z: CGFloat) {
         let node = SKSpriteNode(texture: radialBloomTexture(color: color))
         node.size = CGSize(width: radius * 2, height: radius * 2)
         node.position = point
@@ -27773,32 +27749,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         worldLayer.addChild(node)
     }
 
-    private func paintCalmArch(at point: CGPoint, width: CGFloat, height: CGFloat, color: UIColor, alpha: CGFloat, z: CGFloat) {
-        let arch = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: width / 2)
-        arch.position = point
-        arch.fillColor = color.withAlphaComponent(alpha)
-        arch.strokeColor = .clear
-        arch.zPosition = z
-        worldLayer.addChild(arch)
-    }
-
-    private func paintCalmWindow(at point: CGPoint, width: CGFloat, height: CGFloat, color: UIColor, alpha: CGFloat, z: CGFloat) {
-        let node = SKNode()
-        node.position = point
-        node.zPosition = z
-        let arch = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: width / 2)
-        arch.fillColor = color.withAlphaComponent(alpha)
-        arch.strokeColor = .clear
-        node.addChild(arch)
-        let mullion = SKShapeNode(rectOf: CGSize(width: max(2, width * 0.025), height: height * 0.84), cornerRadius: 1)
-        mullion.fillColor = YumakInk.paper.withAlphaComponent(alpha * 0.30)
-        mullion.strokeColor = .clear
-        node.addChild(mullion)
-        worldLayer.addChild(node)
-    }
-
-    private func paintCalmBand(at point: CGPoint, width: CGFloat, height: CGFloat, color: UIColor, alpha: CGFloat, z: CGFloat) {
-        let band = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: min(height / 2, 12))
+    private func paintBackdropBand(at point: CGPoint, width: CGFloat, height: CGFloat, color: UIColor, alpha: CGFloat, z: CGFloat) {
+        let band = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: min(height / 2, 14))
         band.position = point
         band.fillColor = color.withAlphaComponent(alpha)
         band.strokeColor = .clear
@@ -27806,323 +27758,1005 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         worldLayer.addChild(band)
     }
 
-    private func paintCalmAtelierBackdrop(world: YumakLevelWorld, w: CGFloat, h: CGFloat, variant: Int, local: Int) {
+    private func paintGradientPanel(
+        at point: CGPoint,
+        size: CGSize,
+        colors: [UIColor],
+        locations: [CGFloat],
+        cornerRadius: CGFloat,
+        alpha: CGFloat,
+        z: CGFloat
+    ) {
+        let node = SKNode()
+        node.position = point
+        node.zPosition = z
+        let crop = SKCropNode()
+        let mask = SKShapeNode(rectOf: size, cornerRadius: cornerRadius)
+        mask.fillColor = .white
+        crop.maskNode = mask
+        let sprite = SKSpriteNode(texture: gradientTexture(colors: colors, locations: locations))
+        sprite.size = size
+        sprite.alpha = alpha
+        crop.addChild(sprite)
+        node.addChild(crop)
+        worldLayer.addChild(node)
+    }
+
+    private func paintGradientArch(
+        at point: CGPoint,
+        width: CGFloat,
+        height: CGFloat,
+        colors: [UIColor],
+        locations: [CGFloat],
+        alpha: CGFloat,
+        z: CGFloat
+    ) {
+        let node = SKNode()
+        node.position = point
+        node.zPosition = z
+        let crop = SKCropNode()
+        let mask = SKShapeNode(rectOf: CGSize(width: width, height: height), cornerRadius: width / 2)
+        mask.fillColor = .white
+        crop.maskNode = mask
+        let sprite = SKSpriteNode(texture: gradientTexture(colors: colors, locations: locations))
+        sprite.size = CGSize(width: width, height: height)
+        sprite.alpha = alpha
+        crop.addChild(sprite)
+        node.addChild(crop)
+        worldLayer.addChild(node)
+    }
+
+    private func paintGradientWindow(
+        at point: CGPoint,
+        width: CGFloat,
+        height: CGFloat,
+        colors: [UIColor],
+        locations: [CGFloat],
+        alpha: CGFloat,
+        mullions: Int,
+        z: CGFloat
+    ) {
+        paintGradientArch(at: point, width: width, height: height, colors: colors, locations: locations, alpha: alpha, z: z)
+        let node = SKNode()
+        node.position = point
+        node.zPosition = z + 0.1
+        let barColor = YumakInk.paper.withAlphaComponent(0.22)
+        let vbar = SKShapeNode(rectOf: CGSize(width: max(2, width * 0.025), height: height * 0.86), cornerRadius: 1)
+        vbar.fillColor = barColor
+        vbar.strokeColor = .clear
+        node.addChild(vbar)
+        if mullions > 1 {
+            for index in 1..<mullions {
+                let hbar = SKShapeNode(rectOf: CGSize(width: width * 0.80, height: max(2, height * 0.018)), cornerRadius: 1)
+                hbar.position = CGPoint(x: 0, y: -height / 2 + CGFloat(index) * height / CGFloat(mullions))
+                hbar.fillColor = barColor
+                hbar.strokeColor = .clear
+                node.addChild(hbar)
+            }
+        }
+        worldLayer.addChild(node)
+    }
+
+    private func paintBanner(
+        at point: CGPoint,
+        width: CGFloat,
+        height: CGFloat,
+        colors: [UIColor],
+        alpha: CGFloat,
+        z: CGFloat
+    ) {
+        paintGradientPanel(
+            at: point,
+            size: CGSize(width: width, height: height),
+            colors: colors,
+            locations: [0, 0.55, 1],
+            cornerRadius: min(12, width * 0.18),
+            alpha: alpha,
+            z: z
+        )
+        paintBackdropBand(
+            at: CGPoint(x: point.x, y: point.y + height / 2 - 10),
+            width: width * 0.72,
+            height: 3,
+            color: YumakInk.gold,
+            alpha: 0.30,
+            z: z + 0.1
+        )
+        paintBackdropBand(
+            at: CGPoint(x: point.x, y: point.y - height / 2 + 12),
+            width: width * 0.62,
+            height: 2.5,
+            color: YumakInk.paper,
+            alpha: 0.22,
+            z: z + 0.1
+        )
+    }
+
+    private func paintGardenFlower(
+        at point: CGPoint,
+        radius: CGFloat,
+        stemHeight: CGFloat,
+        petalColor: UIColor,
+        centerColor: UIColor,
+        leafColor: UIColor,
+        alpha: CGFloat,
+        z: CGFloat
+    ) {
+        let stemPath = CGMutablePath()
+        stemPath.move(to: CGPoint(x: point.x, y: point.y - stemHeight))
+        stemPath.addQuadCurve(
+            to: CGPoint(x: point.x, y: point.y),
+            control: CGPoint(x: point.x + radius * 0.22, y: point.y - stemHeight * 0.55)
+        )
+        let stem = SKShapeNode(path: stemPath)
+        stem.strokeColor = leafColor.withAlphaComponent(alpha * 0.9)
+        stem.lineWidth = max(4, radius * 0.10)
+        stem.lineCap = .round
+        stem.fillColor = .clear
+        stem.zPosition = z - 0.1
+        worldLayer.addChild(stem)
+        for side: CGFloat in [-1, 1] {
+            let leaf = SKShapeNode(ellipseOf: CGSize(width: radius * 0.95, height: radius * 0.36))
+            leaf.position = CGPoint(
+                x: point.x + side * radius * 0.42,
+                y: point.y - stemHeight * (side < 0 ? 0.42 : 0.58)
+            )
+            leaf.zRotation = side * 0.55
+            leaf.fillColor = leafColor.withAlphaComponent(alpha * 0.85)
+            leaf.strokeColor = .clear
+            leaf.zPosition = z - 0.05
+            worldLayer.addChild(leaf)
+        }
+        paintGiantBlossom(
+            at: point,
+            radius: radius,
+            petals: 6,
+            color: petalColor,
+            center: centerColor,
+            alpha: alpha,
+            rotation: localRotation(for: point.x) * 0.2,
+            z: z
+        )
+    }
+
+    private func localRotation(for value: CGFloat) -> CGFloat {
+        CGFloat(Int(value) % 5 - 2)
+    }
+
+    private func paintThreadCurtain(
+        x: CGFloat,
+        topY: CGFloat,
+        length: CGFloat,
+        colors: [UIColor],
+        alpha: CGFloat,
+        z: CGFloat
+    ) {
+        for line in 0..<4 {
+            let offset = CGFloat(line - 1) * 11
+            let sway = CGFloat((line % 2 == 0 ? 1 : -1)) * 14
+            let path = CGMutablePath()
+            path.move(to: CGPoint(x: x + offset, y: topY))
+            path.addQuadCurve(
+                to: CGPoint(x: x + offset + sway, y: topY - length),
+                control: CGPoint(x: x + offset - sway * 0.7, y: topY - length * 0.52)
+            )
+            let thread = SKShapeNode(path: path)
+            thread.strokeColor = colors[line % colors.count].withAlphaComponent(alpha)
+            thread.lineWidth = line % 2 == 0 ? 3.2 : 2.2
+            thread.lineCap = .round
+            thread.fillColor = .clear
+            thread.zPosition = z
+            worldLayer.addChild(thread)
+        }
+    }
+
+    private func paintFloatingIsland(
+        at point: CGPoint,
+        width: CGFloat,
+        height: CGFloat,
+        topColor: UIColor,
+        bodyColor: UIColor,
+        alpha: CGFloat,
+        z: CGFloat
+    ) {
+        let bodyPath = CGMutablePath()
+        bodyPath.move(to: CGPoint(x: point.x - width / 2, y: point.y))
+        bodyPath.addQuadCurve(
+            to: CGPoint(x: point.x, y: point.y - height),
+            control: CGPoint(x: point.x - width * 0.22, y: point.y - height * 0.55)
+        )
+        bodyPath.addQuadCurve(
+            to: CGPoint(x: point.x + width / 2, y: point.y),
+            control: CGPoint(x: point.x + width * 0.22, y: point.y - height * 0.55)
+        )
+        bodyPath.closeSubpath()
+        let body = SKShapeNode(path: bodyPath)
+        body.fillColor = bodyColor.withAlphaComponent(alpha)
+        body.strokeColor = .clear
+        body.zPosition = z
+        worldLayer.addChild(body)
+        paintBackdropBand(
+            at: CGPoint(x: point.x, y: point.y + 4),
+            width: width,
+            height: 18,
+            color: topColor,
+            alpha: alpha * 1.15,
+            z: z + 0.1
+        )
+    }
+
+    private func paintBalloonSilhouette(
+        at point: CGPoint,
+        scale: CGFloat,
+        color: UIColor,
+        accent: UIColor,
+        alpha: CGFloat,
+        z: CGFloat
+    ) {
+        let envelope = SKShapeNode(ellipseOf: CGSize(width: 96 * scale, height: 118 * scale))
+        envelope.position = point
+        envelope.fillColor = color.withAlphaComponent(alpha)
+        envelope.strokeColor = accent.withAlphaComponent(alpha * 0.8)
+        envelope.lineWidth = max(1.5, 2.2 * scale)
+        envelope.zPosition = z
+        worldLayer.addChild(envelope)
+        for side: CGFloat in [-1, 1] {
+            let stripe = SKShapeNode(ellipseOf: CGSize(width: 26 * scale, height: 112 * scale))
+            stripe.position = CGPoint(x: point.x + side * 18 * scale, y: point.y)
+            stripe.fillColor = accent.withAlphaComponent(alpha * 0.55)
+            stripe.strokeColor = .clear
+            stripe.zPosition = z + 0.05
+            worldLayer.addChild(stripe)
+        }
+        let basket = SKShapeNode(rectOf: CGSize(width: 28 * scale, height: 20 * scale), cornerRadius: 5 * scale)
+        basket.position = CGPoint(x: point.x, y: point.y - 76 * scale)
+        basket.fillColor = accent.withAlphaComponent(alpha * 0.9)
+        basket.strokeColor = .clear
+        basket.zPosition = z + 0.05
+        worldLayer.addChild(basket)
+        for side: CGFloat in [-1, 1] {
+            let rope = SKShapeNode(rectOf: CGSize(width: 1.6, height: 24 * scale))
+            rope.position = CGPoint(x: point.x + side * 10 * scale, y: point.y - 58 * scale)
+            rope.fillColor = accent.withAlphaComponent(alpha * 0.7)
+            rope.strokeColor = .clear
+            rope.zPosition = z + 0.04
+            worldLayer.addChild(rope)
+        }
+    }
+
+    private func paintButtonArch(
+        at point: CGPoint,
+        radius: CGFloat,
+        color: UIColor,
+        accent: UIColor,
+        alpha: CGFloat,
+        z: CGFloat
+    ) {
+        let outer = SKShapeNode(circleOfRadius: radius)
+        outer.position = point
+        outer.fillColor = color.withAlphaComponent(alpha)
+        outer.strokeColor = accent.withAlphaComponent(alpha * 0.9)
+        outer.lineWidth = max(3, radius * 0.045)
+        outer.zPosition = z
+        worldLayer.addChild(outer)
+        let inner = SKShapeNode(circleOfRadius: radius * 0.72)
+        inner.position = point
+        inner.fillColor = .clear
+        inner.strokeColor = accent.withAlphaComponent(alpha * 0.55)
+        inner.lineWidth = max(2, radius * 0.025)
+        inner.zPosition = z + 0.05
+        worldLayer.addChild(inner)
+        for hole in 0..<4 {
+            let dot = SKShapeNode(circleOfRadius: radius * 0.11)
+            dot.position = CGPoint(
+                x: point.x + CGFloat(hole % 2 == 0 ? -1 : 1) * radius * 0.26,
+                y: point.y + CGFloat(hole < 2 ? 1 : -1) * radius * 0.26
+            )
+            dot.fillColor = accent.withAlphaComponent(alpha * 0.55)
+            dot.strokeColor = .clear
+            dot.zPosition = z + 0.06
+            worldLayer.addChild(dot)
+        }
+    }
+
+    private func paintLoomPanel(
+        at point: CGPoint,
+        width: CGFloat,
+        height: CGFloat,
+        colors: [UIColor],
+        alpha: CGFloat,
+        z: CGFloat
+    ) {
+        paintGradientPanel(
+            at: point,
+            size: CGSize(width: width, height: height),
+            colors: colors,
+            locations: [0, 0.5, 1],
+            cornerRadius: 10,
+            alpha: alpha,
+            z: z
+        )
+        let lines = 5
+        for index in 1..<lines {
+            let y = point.y - height / 2 + CGFloat(index) * height / CGFloat(lines)
+            paintBackdropBand(
+                at: CGPoint(x: point.x, y: y),
+                width: width * 0.86,
+                height: 2,
+                color: YumakInk.paper,
+                alpha: alpha * 0.55,
+                z: z + 0.1
+            )
+        }
+        for index in 0..<4 {
+            let x = point.x - width / 2 + CGFloat(index + 1) * width / 5
+            paintBackdropBand(
+                at: CGPoint(x: x, y: point.y),
+                width: 2,
+                height: height * 0.84,
+                color: YumakInk.paper,
+                alpha: alpha * 0.35,
+                z: z + 0.1
+            )
+        }
+    }
+
+    private func paintAtelierBackdrop(world: YumakLevelWorld, w: CGFloat, h: CGFloat, variant: Int, local: Int) {
         let highY = h * 0.72
+        let palette: [UIColor] = [world.accent, world.accentSecondary, YumakInk.lavender, YumakInk.rose, YumakInk.mint]
         switch variant {
         case 0:
-            let count = max(3, Int(w / 1500))
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 330, color: world.keyLight, alpha: 0.22, z: -169.8)
+            let count = max(3, Int(w / 1400))
             for index in 0..<count {
                 let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
-                    + (seededUnit(index + 201 + local * 3) - 0.5) * 90
-                let winW = 150 + CGFloat((index + local) % 2) * 34
-                let winH = 230 + CGFloat((index * 5 + local) % 3) * 22
-                paintCalmGlow(at: CGPoint(x: x, y: highY), radius: winW * 1.2, color: world.keyLight, alpha: 0.10, z: -169.8)
-                paintCalmWindow(at: CGPoint(x: x, y: highY), width: winW, height: winH, color: world.keyLight, alpha: 0.12, z: -169.4)
-            }
-        case 1:
-            for (index, y) in [h * 0.82, h * 0.77].enumerated() {
-                paintCalmBand(
-                    at: CGPoint(x: w / 2, y: y),
-                    width: w + backdropLeftOverscan * 2 + 300,
-                    height: index == 0 ? 22 : 12,
-                    color: world.edge,
-                    alpha: index == 0 ? 0.12 : 0.08,
-                    z: -169.2
-                )
-            }
-            let count = max(3, Int(w / 1700))
-            for index in 0..<count {
-                let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
-                    + (seededUnit(index + 221 + local * 5) - 0.5) * 120
-                let bannerW = 54 + CGFloat((index + local) % 3) * 14
-                let bannerH = 150 + CGFloat((index * 3 + local) % 3) * 34
-                paintCalmBand(
-                    at: CGPoint(x: x, y: h * 0.80 - bannerH / 2),
-                    width: bannerW,
-                    height: bannerH,
-                    color: index % 2 == 0 ? world.accent : world.accentSecondary,
-                    alpha: 0.08,
-                    z: -169.0
-                )
-            }
-        default:
-            let count = max(2, Int(w / 2400))
-            for index in 0..<count {
-                let side: CGFloat = index % 2 == 0 ? 0.10 : 0.90
-                let x = w * side + (seededUnit(index + 241 + local * 3) - 0.5) * 80
-                paintGiantScenicSpool(
-                    at: CGPoint(x: x, y: h * 0.40),
-                    scale: 2.2,
-                    color: index % 2 == 0 ? world.accent : world.accentSecondary,
-                    cap: world.edge,
-                    ink: world.edge,
-                    alpha: 0.08,
-                    rotation: 0,
-                    z: -169.0
-                )
-            }
-            paintCalmBand(
-                at: CGPoint(x: w / 2, y: h * 0.66),
-                width: w + backdropLeftOverscan * 2 + 200,
-                height: 10,
-                color: world.edge,
-                alpha: 0.07,
-                z: -169.2
-            )
-        }
-    }
-
-    private func paintCalmGardenBackdrop(world: YumakLevelWorld, w: CGFloat, h: CGFloat, variant: Int, local: Int) {
-        let startX = -backdropLeftOverscan - 140
-        let endX = w + 200
-        let phase = CGFloat(local) * 0.4
-        switch variant {
-        case 0:
-            paintCalmGlow(at: CGPoint(x: w * 0.72, y: h * 0.68), radius: 260, color: world.keyLight, alpha: 0.14, z: -169.8)
-            paintScenicHillLayer(
-                startX: startX, endX: endX, baseY: h * 0.34, amplitude: 30, wavelength: 720,
-                phase: phase, color: world.accentSecondary, alpha: 0.12, z: -169.3
-            )
-            paintScenicHillLayer(
-                startX: startX, endX: endX, baseY: h * 0.27, amplitude: 24, wavelength: 560,
-                phase: 1.6 + phase, color: world.tint, alpha: 0.16, z: -169.0
-            )
-            paintScenicHillLayer(
-                startX: startX, endX: endX, baseY: h * 0.21, amplitude: 18, wavelength: 460,
-                phase: 2.8 + phase, color: world.accentSecondary, alpha: 0.18, z: -168.7
-            )
-        case 1:
-            let count = max(2, Int(w / 2200))
-            for index in 0..<count {
-                let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
-                    + (seededUnit(index + 301 + local * 3) - 0.5) * 120
-                paintCalmArch(at: CGPoint(x: x, y: h * 0.68), width: 260, height: 300, color: world.keyLight, alpha: 0.08, z: -169.2)
-                paintCalmArch(at: CGPoint(x: x, y: h * 0.68), width: 220, height: 260, color: world.accentSecondary, alpha: 0.06, z: -169.1)
-            }
-            paintScenicHillLayer(
-                startX: startX, endX: endX, baseY: h * 0.28, amplitude: 24, wavelength: 640,
-                phase: phase, color: world.tint, alpha: 0.14, z: -168.9
-            )
-        default:
-            let count = max(2, Int(w / 2000))
-            for index in 0..<count {
-                let x = index % 2 == 0 ? w * 0.12 : w * 0.88
-                let y = h * 0.74 + CGFloat(index % 2) * 20
-                paintCalmBand(at: CGPoint(x: x, y: h * 0.42), width: 8, height: h * 0.36, color: world.edge, alpha: 0.06, z: -169.2)
-                paintGiantBlossom(
-                    at: CGPoint(x: x, y: y),
-                    radius: 78,
-                    petals: 6,
-                    color: index % 2 == 0 ? world.accentSecondary : world.detail,
-                    center: world.keyLight,
-                    alpha: 0.09,
-                    rotation: CGFloat(index) * 0.3,
-                    z: -169.0
-                )
-            }
-            paintScenicHillLayer(
-                startX: startX, endX: endX, baseY: h * 0.26, amplitude: 22, wavelength: 560,
-                phase: phase, color: world.accentSecondary, alpha: 0.13, z: -168.9
-            )
-        }
-    }
-
-    private func paintCalmFactoryBackdrop(world: YumakLevelWorld, w: CGFloat, h: CGFloat, variant: Int, local: Int) {
-        let highY = h * 0.72
-        switch variant {
-        case 0:
-            let count = max(3, Int(w / 1700))
-            for index in 0..<count {
-                let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
-                    + (seededUnit(index + 401 + local * 3) - 0.5) * 100
-                paintCalmGlow(at: CGPoint(x: x, y: highY), radius: 150, color: world.keyLight, alpha: 0.08, z: -169.8)
-                paintCalmWindow(at: CGPoint(x: x, y: highY), width: 120, height: 250, color: world.keyLight, alpha: 0.10, z: -169.4)
-            }
-            paintCalmBand(
-                at: CGPoint(x: w / 2, y: h * 0.84),
-                width: w + backdropLeftOverscan * 2 + 300,
-                height: 14,
-                color: world.edge,
-                alpha: 0.10,
-                z: -169.2
-            )
-        case 1:
-            paintCalmBand(
-                at: CGPoint(x: w / 2, y: h * 0.84),
-                width: w + backdropLeftOverscan * 2 + 300,
-                height: 12,
-                color: world.edge,
-                alpha: 0.08,
-                z: -169.2
-            )
-            let count = max(4, Int(w / 1400))
-            for index in 0..<count {
-                let groupX = (CGFloat(index) + 0.5) * w / CGFloat(count)
-                    + (seededUnit(index + 421 + local * 5) - 0.5) * 110
-                for line in 0..<3 {
-                    let x = groupX + CGFloat(line - 1) * 12
-                    let length = CGFloat(150 + ((index * 31 + line * 43 + local * 17) % 110))
-                    let path = CGMutablePath()
-                    path.move(to: CGPoint(x: x, y: h * 0.82))
-                    path.addLine(to: CGPoint(x: x, y: h * 0.82 - length))
-                    let thread = SKShapeNode(path: path)
-                    thread.strokeColor = (line % 2 == 0 ? world.accent : world.accentSecondary).withAlphaComponent(0.08)
-                    thread.lineWidth = 2.4
-                    thread.lineCap = .round
-                    thread.fillColor = .clear
-                    thread.zPosition = -169.0
-                    worldLayer.addChild(thread)
-                }
-            }
-        default:
-            let count = max(2, Int(w / 2600))
-            for index in 0..<count {
-                let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
-                    + (seededUnit(index + 441 + local * 3) - 0.5) * 160
-                paintStaticGear(
+                    + (seededUnit(index + 201 + local * 3) - 0.5) * 80
+                let winW = 160 + CGFloat((index + local) % 2) * 30
+                let winH = 250 + CGFloat((index * 5 + local) % 3) * 20
+                paintGradientWindow(
                     at: CGPoint(x: x, y: highY),
-                    radius: 160 + CGFloat((index + local) % 2) * 30,
-                    teeth: 14,
-                    color: world.accent,
-                    stroke: world.detail,
-                    fillAlpha: 0.035,
-                    strokeAlpha: 0.06,
-                    z: -169.0
+                    width: winW,
+                    height: winH,
+                    colors: [world.keyLight.withAlphaComponent(0.95), world.skyBottom.withAlphaComponent(0.72), world.tint.withAlphaComponent(0.45)],
+                    locations: [0, 0.55, 1],
+                    alpha: 0.58,
+                    mullions: 3,
+                    z: -169.4
                 )
-            }
-            for (index, y) in [h * 0.84, h * 0.80].enumerated() {
-                paintCalmBand(
-                    at: CGPoint(x: w / 2, y: y),
-                    width: w + backdropLeftOverscan * 2 + 300,
-                    height: index == 0 ? 14 : 9,
+                paintBackdropBand(
+                    at: CGPoint(x: x, y: highY - winH / 2 - 8),
+                    width: winW + 34,
+                    height: 10,
                     color: world.edge,
-                    alpha: index == 0 ? 0.09 : 0.06,
-                    z: -169.2
-                )
-            }
-        }
-    }
-
-    private func paintCalmMachineBackdrop(world: YumakLevelWorld, w: CGFloat, h: CGFloat, variant: Int, local: Int) {
-        let highY = h * 0.70
-        switch variant {
-        case 0:
-            let count = max(2, Int(w / 2400))
-            for index in 0..<count {
-                let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
-                    + (seededUnit(index + 501 + local * 3) - 0.5) * 140
-                paintCalmGlow(at: CGPoint(x: x, y: highY), radius: 190, color: world.keyLight, alpha: 0.12, z: -169.8)
-                paintCalmArch(at: CGPoint(x: x, y: highY), width: 170, height: 220, color: world.keyLight, alpha: 0.10, z: -169.4)
-                paintCalmArch(at: CGPoint(x: x, y: highY), width: 140, height: 190, color: world.edge, alpha: 0.10, z: -169.3)
-            }
-        case 1:
-            let count = max(2, Int(w / 2600))
-            for index in 0..<count {
-                let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
-                    + (seededUnit(index + 521 + local * 3) - 0.5) * 160
-                paintStaticGear(
-                    at: CGPoint(x: x, y: highY),
-                    radius: 180 + CGFloat((index + local) % 2) * 30,
-                    teeth: 16,
-                    color: index % 2 == 0 ? world.accent : world.tint,
-                    stroke: world.detail,
-                    fillAlpha: 0.035,
-                    strokeAlpha: 0.06,
-                    z: -169.0
-                )
-            }
-            paintCalmBand(
-                at: CGPoint(x: w / 2, y: h * 0.84),
-                width: w + backdropLeftOverscan * 2 + 300,
-                height: 12,
-                color: world.edge,
-                alpha: 0.08,
-                z: -169.2
-            )
-        default:
-            let count = max(3, Int(w / 2000))
-            for index in 0..<count {
-                let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
-                    + (seededUnit(index + 541 + local * 3) - 0.5) * 120
-                paintCalmBand(at: CGPoint(x: x, y: h * 0.72), width: 12, height: h * 0.34, color: world.edge, alpha: 0.08, z: -169.2)
-                paintCalmBand(at: CGPoint(x: x, y: h * 0.78), width: 170, height: 9, color: world.edge, alpha: 0.07, z: -169.1)
-            }
-            for (index, y) in [h * 0.60, h * 0.56].enumerated() {
-                paintCalmBand(
-                    at: CGPoint(x: w / 2, y: y),
-                    width: w + backdropLeftOverscan * 2 + 300,
-                    height: index == 0 ? 14 : 9,
-                    color: world.tint,
-                    alpha: index == 0 ? 0.08 : 0.05,
+                    alpha: 0.24,
                     z: -169.3
                 )
             }
+            for (index, y) in [h * 0.86, h * 0.82].enumerated() {
+                paintBackdropBand(
+                    at: CGPoint(x: w / 2, y: y),
+                    width: w + backdropLeftOverscan * 2 + 300,
+                    height: index == 0 ? 20 : 12,
+                    color: world.edge,
+                    alpha: index == 0 ? 0.28 : 0.18,
+                    z: -169.0
+                )
+            }
+            let threadCount = max(4, Int(w / 1600))
+            for index in 0..<threadCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(threadCount)
+                paintThreadCurtain(x: x, topY: h * 0.82, length: 120 + CGFloat((index + local) % 3) * 28, colors: palette, alpha: 0.20, z: -168.8)
+            }
+        case 1:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: h * 0.74), radius: 300, color: world.keyLight, alpha: 0.20, z: -169.8)
+            for (index, y) in [h * 0.88, h * 0.83].enumerated() {
+                paintBackdropBand(
+                    at: CGPoint(x: w / 2, y: y),
+                    width: w + backdropLeftOverscan * 2 + 300,
+                    height: index == 0 ? 24 : 14,
+                    color: world.edge,
+                    alpha: index == 0 ? 0.32 : 0.20,
+                    z: -169.2
+                )
+            }
+            let count = max(4, Int(w / 1500))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
+                    + (seededUnit(index + 221 + local * 5) - 0.5) * 100
+                let bannerW = 58 + CGFloat((index + local) % 3) * 14
+                let bannerH = 160 + CGFloat((index * 3 + local) % 3) * 34
+                let c1 = palette[(index + local) % palette.count]
+                let c2 = palette[(index + local + 2) % palette.count]
+                paintBanner(
+                    at: CGPoint(x: x, y: h * 0.80 - bannerH / 2),
+                    width: bannerW,
+                    height: bannerH,
+                    colors: [c1.withAlphaComponent(0.85), c2.withAlphaComponent(0.55)],
+                    alpha: 0.46,
+                    z: -169.0
+                )
+            }
+            let towerCount = max(2, Int(w / 2400))
+            for index in 0..<towerCount {
+                let x = index % 2 == 0 ? w * 0.08 : w * 0.92
+                paintGiantScenicSpool(
+                    at: CGPoint(x: x, y: h * 0.40),
+                    scale: 2.3,
+                    color: palette[(index + local) % palette.count],
+                    cap: world.edge,
+                    ink: world.edge,
+                    alpha: 0.30,
+                    rotation: 0,
+                    z: -168.8
+                )
+            }
+        case 2:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: h * 0.72), radius: 320, color: world.keyLight, alpha: 0.22, z: -169.8)
+            let shelfCount = max(2, Int(w / 2000))
+            for index in 0..<shelfCount {
+                let shelfY = h * (0.74 - CGFloat(index) * 0.12)
+                paintBackdropBand(
+                    at: CGPoint(x: w / 2, y: shelfY),
+                    width: w + backdropLeftOverscan * 2 + 200,
+                    height: 12,
+                    color: world.edge,
+                    alpha: 0.24,
+                    z: -169.1
+                )
+                let spoolCount = max(5, Int(w / 700))
+                for s in 0..<spoolCount {
+                    let x = (CGFloat(s) + 0.5) * w / CGFloat(spoolCount)
+                        + (seededUnit(s + index * 17 + local * 3) - 0.5) * 70
+                    let scale = CGFloat(1.15 + Double((s + index + local) % 3) * 0.18)
+                    paintGiantScenicSpool(
+                        at: CGPoint(x: x, y: shelfY + 10 + 55 * scale),
+                        scale: scale,
+                        color: palette[(s + index + local) % palette.count],
+                        cap: world.edge,
+                        ink: world.edge,
+                        alpha: 0.34,
+                        rotation: CGFloat((s % 2 == 0 ? -1 : 1)) * 0.04,
+                        z: -168.9
+                    )
+                }
+            }
+        case 3:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: h * 0.72), radius: 340, color: world.keyLight, alpha: 0.24, z: -169.8)
+            paintGradientWindow(
+                at: CGPoint(x: w * 0.5, y: h * 0.72),
+                width: 280,
+                height: 320,
+                colors: [world.keyLight.withAlphaComponent(0.95), YumakInk.rose.withAlphaComponent(0.65), world.skyBottom.withAlphaComponent(0.45)],
+                locations: [0, 0.55, 1],
+                alpha: 0.55,
+                mullions: 4,
+                z: -169.4
+            )
+            for side: CGFloat in [-1, 1] {
+                let x = w * 0.5 + side * w * 0.30
+                let hoop = SKShapeNode(circleOfRadius: 54)
+                hoop.position = CGPoint(x: x, y: h * 0.68)
+                hoop.fillColor = world.keyLight.withAlphaComponent(0.10)
+                hoop.strokeColor = world.accentSecondary.withAlphaComponent(0.42)
+                hoop.lineWidth = 6
+                hoop.zPosition = -169.0
+                worldLayer.addChild(hoop)
+                let fabric = SKShapeNode(circleOfRadius: 44)
+                fabric.position = hoop.position
+                fabric.fillColor = YumakInk.paper.withAlphaComponent(0.22)
+                fabric.strokeColor = .clear
+                fabric.zPosition = -169.05
+                worldLayer.addChild(fabric)
+                paintBackdropBand(
+                    at: CGPoint(x: x, y: h * 0.68 + 88),
+                    width: 2,
+                    height: 70,
+                    color: world.edge,
+                    alpha: 0.22,
+                    z: -169.1
+                )
+            }
+            for side: CGFloat in [-1, 1] {
+                let x = side < 0 ? w * 0.06 : w * 0.94
+                paintBanner(
+                    at: CGPoint(x: x, y: h * 0.62),
+                    width: 70,
+                    height: 300,
+                    colors: [YumakInk.rose.withAlphaComponent(0.75), world.accentSecondary.withAlphaComponent(0.45)],
+                    alpha: 0.40,
+                    z: -168.8
+                )
+            }
+        default:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: h * 0.72), radius: 320, color: world.keyLight, alpha: 0.22, z: -169.8)
+            let count = max(4, Int(w / 1300))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
+                    + (seededUnit(index + 261 + local * 3) - 0.5) * 70
+                paintGradientWindow(
+                    at: CGPoint(x: x, y: h * 0.72),
+                    width: 104,
+                    height: 280,
+                    colors: [world.keyLight.withAlphaComponent(0.95), YumakInk.mint.withAlphaComponent(0.65), world.skyBottom.withAlphaComponent(0.45)],
+                    locations: [0, 0.55, 1],
+                    alpha: 0.52,
+                    mullions: 4,
+                    z: -169.4
+                )
+            }
+            for side: CGFloat in [-1, 1] {
+                let x = side < 0 ? w * 0.08 : w * 0.92
+                for leaf in 0..<4 {
+                    let leafNode = SKShapeNode(ellipseOf: CGSize(width: 70, height: 150))
+                    leafNode.position = CGPoint(x: x + side * CGFloat(leaf) * 18, y: h * 0.38 + CGFloat(leaf) * 34)
+                    leafNode.zRotation = side * (0.35 + CGFloat(leaf) * 0.12)
+                    leafNode.fillColor = YumakInk.mint.withAlphaComponent(0.22)
+                    leafNode.strokeColor = .clear
+                    leafNode.zPosition = -168.9
+                    worldLayer.addChild(leafNode)
+                }
+            }
+            let threadCount = max(4, Int(w / 1600))
+            for index in 0..<threadCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(threadCount)
+                paintThreadCurtain(x: x, topY: h * 0.86, length: 130 + CGFloat((index + local) % 3) * 30, colors: palette, alpha: 0.22, z: -168.8)
+            }
         }
     }
 
-    private func paintCalmSkyBackdrop(world: YumakLevelWorld, w: CGFloat, h: CGFloat, variant: Int, local: Int) {
+    private func paintGardenBackdrop(world: YumakLevelWorld, w: CGFloat, h: CGFloat, variant: Int, local: Int) {
+        let startX = -backdropLeftOverscan - 140
+        let endX = w + 200
+        let phase = CGFloat(local) * 0.4
+        let petalPalette: [UIColor] = [world.accentSecondary, world.detail, world.keyLight, YumakInk.lavender, world.accent]
+        switch variant {
+        case 0:
+            paintBackdropGlow(at: CGPoint(x: w * 0.72, y: h * 0.70), radius: 280, color: world.keyLight, alpha: 0.26, z: -169.8)
+            paintScenicHillLayer(startX: startX, endX: endX, baseY: h * 0.36, amplitude: 32, wavelength: 720, phase: phase, color: world.accentSecondary, alpha: 0.28, z: -169.3)
+            paintScenicHillLayer(startX: startX, endX: endX, baseY: h * 0.28, amplitude: 26, wavelength: 560, phase: 1.6 + phase, color: world.tint, alpha: 0.34, z: -169.0)
+            paintScenicHillLayer(startX: startX, endX: endX, baseY: h * 0.21, amplitude: 18, wavelength: 460, phase: 2.8 + phase, color: world.accentSecondary, alpha: 0.38, z: -168.7)
+            let flowerCount = max(2, Int(w / 2200))
+            for index in 0..<flowerCount {
+                let x = index % 2 == 0 ? w * 0.10 : w * 0.90
+                paintGardenFlower(
+                    at: CGPoint(x: x, y: h * 0.62 + CGFloat(index % 2) * 20),
+                    radius: 74,
+                    stemHeight: h * 0.34,
+                    petalColor: petalPalette[(index + local) % petalPalette.count],
+                    centerColor: world.keyLight,
+                    leafColor: world.accentSecondary,
+                    alpha: 0.34,
+                    z: -168.8
+                )
+            }
+            let cloudCount = max(3, Int(w / 2000))
+            for index in 0..<cloudCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount) + (seededUnit(index + 801 + local * 5) - 0.5) * 180
+                paintSoftCloud(at: CGPoint(x: x, y: h * 0.82 + CGFloat(index % 2) * 24), width: 260, color: YumakInk.paper, alpha: 0.42, z: -169.5)
+            }
+        case 1:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: h * 0.72), radius: 300, color: world.keyLight, alpha: 0.24, z: -169.8)
+            let count = max(2, Int(w / 2100))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count) + (seededUnit(index + 821 + local * 3) - 0.5) * 100
+                paintGradientArch(
+                    at: CGPoint(x: x, y: h * 0.68),
+                    width: 250,
+                    height: 310,
+                    colors: [world.keyLight.withAlphaComponent(0.85), world.accentSecondary.withAlphaComponent(0.55), world.tint.withAlphaComponent(0.35)],
+                    locations: [0, 0.55, 1],
+                    alpha: 0.40,
+                    z: -169.3
+                )
+                let pane = SKNode()
+                pane.position = CGPoint(x: x, y: h * 0.68)
+                pane.zPosition = -169.2
+                for bar in 0..<3 {
+                    let hbar = SKShapeNode(rectOf: CGSize(width: 210, height: 3))
+                    hbar.position = CGPoint(x: 0, y: -90 + CGFloat(bar) * 90)
+                    hbar.fillColor = YumakInk.paper.withAlphaComponent(0.24)
+                    hbar.strokeColor = .clear
+                    pane.addChild(hbar)
+                }
+                let vbar = SKShapeNode(rectOf: CGSize(width: 3, height: 280))
+                vbar.fillColor = YumakInk.paper.withAlphaComponent(0.24)
+                vbar.strokeColor = .clear
+                pane.addChild(vbar)
+                worldLayer.addChild(pane)
+            }
+            paintScenicHillLayer(startX: startX, endX: endX, baseY: h * 0.28, amplitude: 24, wavelength: 640, phase: phase, color: world.tint, alpha: 0.30, z: -168.9)
+            let flowerCount = max(3, Int(w / 1800))
+            for index in 0..<flowerCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(flowerCount)
+                paintGardenFlower(
+                    at: CGPoint(x: x, y: h * 0.44 + CGFloat(index % 2) * 18),
+                    radius: 46,
+                    stemHeight: h * 0.20,
+                    petalColor: petalPalette[(index + local) % petalPalette.count],
+                    centerColor: world.keyLight,
+                    leafColor: world.accentSecondary,
+                    alpha: 0.30,
+                    z: -168.6
+                )
+            }
+        case 2:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: h * 0.72), radius: 300, color: world.keyLight, alpha: 0.24, z: -169.8)
+            let count = max(2, Int(w / 2000))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count) + (seededUnit(index + 841 + local * 3) - 0.5) * 120
+                paintButtonArch(
+                    at: CGPoint(x: x, y: h * 0.70),
+                    radius: 104 + CGFloat((index + local) % 2) * 18,
+                    color: index % 2 == 0 ? world.accent : world.accentSecondary,
+                    accent: world.keyLight,
+                    alpha: 0.24,
+                    z: -169.1
+                )
+            }
+            paintScenicHillLayer(startX: startX, endX: endX, baseY: h * 0.30, amplitude: 26, wavelength: 660, phase: phase, color: world.tint, alpha: 0.30, z: -168.9)
+            let cloudCount = max(3, Int(w / 2000))
+            for index in 0..<cloudCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount)
+                paintSoftCloud(at: CGPoint(x: x, y: h * 0.84), width: 240, color: YumakInk.paper, alpha: 0.38, z: -169.5)
+            }
+        case 3:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: h * 0.70), radius: 300, color: world.keyLight, alpha: 0.24, z: -169.8)
+            for side: CGFloat in [-1, 1] {
+                let baseX = side < 0 ? w * 0.08 : w * 0.92
+                for petal in 0..<3 {
+                    let node = SKShapeNode(ellipseOf: CGSize(width: 120, height: 230))
+                    node.position = CGPoint(x: baseX + side * CGFloat(petal) * 26, y: h * 0.76 - CGFloat(petal) * 24)
+                    node.zRotation = side * (0.45 + CGFloat(petal) * 0.16)
+                    node.fillColor = petalPalette[(petal + local) % petalPalette.count].withAlphaComponent(0.24)
+                    node.strokeColor = .clear
+                    node.zPosition = -169.0
+                    worldLayer.addChild(node)
+                }
+            }
+            paintScenicHillLayer(startX: startX, endX: endX, baseY: h * 0.34, amplitude: 30, wavelength: 700, phase: phase, color: world.accentSecondary, alpha: 0.26, z: -169.2)
+            paintScenicHillLayer(startX: startX, endX: endX, baseY: h * 0.25, amplitude: 22, wavelength: 540, phase: 1.5 + phase, color: world.tint, alpha: 0.32, z: -168.9)
+            let cloudCount = max(3, Int(w / 2000))
+            for index in 0..<cloudCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount)
+                paintSoftCloud(at: CGPoint(x: x, y: h * 0.82), width: 250, color: YumakInk.paper, alpha: 0.40, z: -169.5)
+            }
+        default:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: h * 0.70), radius: 300, color: world.keyLight, alpha: 0.26, z: -169.8)
+            let treeCount = max(2, Int(w / 2200))
+            for index in 0..<treeCount {
+                let x = index % 2 == 0 ? w * 0.12 : w * 0.88
+                let trunk = SKShapeNode(rectOf: CGSize(width: 26, height: h * 0.30), cornerRadius: 10)
+                trunk.position = CGPoint(x: x, y: h * 0.36)
+                trunk.fillColor = world.edge.withAlphaComponent(0.22)
+                trunk.strokeColor = .clear
+                trunk.zPosition = -169.2
+                worldLayer.addChild(trunk)
+                for blob in 0..<3 {
+                    let canopy = SKShapeNode(ellipseOf: CGSize(width: 190 - CGFloat(blob) * 24, height: 150 - CGFloat(blob) * 18))
+                    canopy.position = CGPoint(x: x + CGFloat(blob - 1) * 46, y: h * 0.62 + CGFloat(blob % 2) * 34)
+                    canopy.fillColor = (blob % 2 == 0 ? world.accentSecondary : world.tint).withAlphaComponent(0.28)
+                    canopy.strokeColor = .clear
+                    canopy.zPosition = -169.0
+                    worldLayer.addChild(canopy)
+                }
+            }
+            paintScenicHillLayer(startX: startX, endX: endX, baseY: h * 0.28, amplitude: 24, wavelength: 620, phase: phase, color: world.tint, alpha: 0.30, z: -168.8)
+            let cloudCount = max(3, Int(w / 2000))
+            for index in 0..<cloudCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount)
+                paintSoftCloud(at: CGPoint(x: x, y: h * 0.84), width: 240, color: YumakInk.paper, alpha: 0.38, z: -169.5)
+            }
+        }
+    }
+
+    private func paintFactoryBackdrop(world: YumakLevelWorld, w: CGFloat, h: CGFloat, variant: Int, local: Int) {
+        let highY = h * 0.72
+        let palette: [UIColor] = [world.accent, world.accentSecondary, world.detail, YumakInk.lavender, YumakInk.paleMint]
+        switch variant {
+        case 0:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 320, color: world.keyLight, alpha: 0.20, z: -169.8)
+            let count = max(4, Int(w / 1400))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count) + (seededUnit(index + 401 + local * 3) - 0.5) * 80
+                paintGradientWindow(
+                    at: CGPoint(x: x, y: highY),
+                    width: 128,
+                    height: 270,
+                    colors: [world.keyLight.withAlphaComponent(0.95), world.accentSecondary.withAlphaComponent(0.65), world.skyBottom.withAlphaComponent(0.45)],
+                    locations: [0, 0.55, 1],
+                    alpha: 0.50,
+                    mullions: 4,
+                    z: -169.4
+                )
+            }
+            paintBackdropBand(at: CGPoint(x: w / 2, y: h * 0.86), width: w + backdropLeftOverscan * 2 + 300, height: 18, color: world.edge, alpha: 0.30, z: -169.1)
+            paintBackdropBand(at: CGPoint(x: w / 2, y: h * 0.82), width: w + backdropLeftOverscan * 2 + 300, height: 10, color: world.edge, alpha: 0.20, z: -169.0)
+        case 1:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 300, color: world.keyLight, alpha: 0.18, z: -169.8)
+            paintBackdropBand(at: CGPoint(x: w / 2, y: h * 0.86), width: w + backdropLeftOverscan * 2 + 300, height: 16, color: world.edge, alpha: 0.26, z: -169.2)
+            let count = max(5, Int(w / 1300))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count) + (seededUnit(index + 421 + local * 5) - 0.5) * 100
+                paintThreadCurtain(x: x, topY: h * 0.84, length: 170 + CGFloat((index + local) % 3) * 40, colors: palette, alpha: 0.30, z: -169.0)
+            }
+            let towerCount = max(2, Int(w / 2400))
+            for index in 0..<towerCount {
+                let x = index % 2 == 0 ? w * 0.08 : w * 0.92
+                paintGiantScenicSpool(
+                    at: CGPoint(x: x, y: h * 0.40),
+                    scale: 2.4,
+                    color: palette[(index + local) % palette.count],
+                    cap: world.edge,
+                    ink: world.edge,
+                    alpha: 0.30,
+                    rotation: 0,
+                    z: -168.8
+                )
+            }
+        case 2:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 300, color: world.keyLight, alpha: 0.18, z: -169.8)
+            let count = max(2, Int(w / 2400))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count) + (seededUnit(index + 441 + local * 3) - 0.5) * 140
+                paintStaticGear(
+                    at: CGPoint(x: x, y: highY),
+                    radius: 160 + CGFloat((index + local) % 2) * 28,
+                    teeth: 14,
+                    color: index % 2 == 0 ? world.accent : world.accentSecondary,
+                    stroke: world.detail,
+                    fillAlpha: 0.10,
+                    strokeAlpha: 0.20,
+                    z: -169.0
+                )
+            }
+            for (index, y) in [h * 0.86, h * 0.82].enumerated() {
+                paintBackdropBand(at: CGPoint(x: w / 2, y: y), width: w + backdropLeftOverscan * 2 + 300, height: index == 0 ? 16 : 10, color: world.edge, alpha: index == 0 ? 0.26 : 0.16, z: -169.2)
+            }
+        case 3:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 300, color: world.keyLight, alpha: 0.20, z: -169.8)
+            let count = max(2, Int(w / 2300))
+            for index in 0..<count {
+                let x = index % 2 == 0 ? w * 0.10 : w * 0.90
+                paintGiantScenicSpool(
+                    at: CGPoint(x: x, y: h * 0.44),
+                    scale: 2.8,
+                    color: palette[(index + local) % palette.count],
+                    cap: world.edge,
+                    ink: world.edge,
+                    alpha: 0.32,
+                    rotation: 0,
+                    z: -168.9
+                )
+            }
+            for (index, y) in [h * 0.74, h * 0.62].enumerated() {
+                paintBackdropBand(at: CGPoint(x: w / 2, y: y), width: w * 0.72, height: 10, color: world.edge, alpha: index == 0 ? 0.22 : 0.16, z: -169.1)
+            }
+            let count2 = max(3, Int(w / 1700))
+            for index in 0..<count2 {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count2)
+                paintBackdropGlow(at: CGPoint(x: x, y: h * 0.80), radius: 70, color: world.keyLight, alpha: 0.22, z: -169.4)
+            }
+        default:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 300, color: world.keyLight, alpha: 0.18, z: -169.8)
+            let count = max(2, Int(w / 2200))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count)
+                paintLoomPanel(
+                    at: CGPoint(x: x, y: h * 0.70),
+                    width: 230,
+                    height: 210,
+                    colors: [palette[(index + local) % palette.count].withAlphaComponent(0.85), palette[(index + local + 2) % palette.count].withAlphaComponent(0.55)],
+                    alpha: 0.34,
+                    z: -169.1
+                )
+            }
+            let threadCount = max(4, Int(w / 1600))
+            for index in 0..<threadCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(threadCount)
+                paintThreadCurtain(x: x, topY: h * 0.86, length: 120 + CGFloat((index + local) % 3) * 28, colors: palette, alpha: 0.24, z: -168.9)
+            }
+        }
+    }
+
+    private func paintMachineBackdrop(world: YumakLevelWorld, w: CGFloat, h: CGFloat, variant: Int, local: Int) {
+        let highY = h * 0.70
+        switch variant {
+        case 0:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 320, color: world.keyLight, alpha: 0.22, z: -169.8)
+            let count = max(2, Int(w / 2300))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count) + (seededUnit(index + 501 + local * 3) - 0.5) * 120
+                paintGradientArch(
+                    at: CGPoint(x: x, y: highY),
+                    width: 180,
+                    height: 240,
+                    colors: [world.keyLight.withAlphaComponent(0.95), world.accent.withAlphaComponent(0.65), world.edge.withAlphaComponent(0.35)],
+                    locations: [0, 0.55, 1],
+                    alpha: 0.46,
+                    z: -169.3
+                )
+                paintBackdropBand(at: CGPoint(x: x, y: highY - 132), width: 210, height: 12, color: world.edge, alpha: 0.32, z: -169.2)
+            }
+            for (index, y) in [h * 0.86, h * 0.80].enumerated() {
+                paintBackdropBand(at: CGPoint(x: w / 2, y: y), width: w + backdropLeftOverscan * 2 + 300, height: index == 0 ? 18 : 10, color: world.edge, alpha: index == 0 ? 0.30 : 0.18, z: -169.1)
+            }
+        case 1:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 300, color: world.keyLight, alpha: 0.20, z: -169.8)
+            let count = max(2, Int(w / 2500))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count) + (seededUnit(index + 521 + local * 3) - 0.5) * 140
+                paintStaticGear(
+                    at: CGPoint(x: x, y: highY),
+                    radius: 170 + CGFloat((index + local) % 2) * 30,
+                    teeth: 16,
+                    color: index % 2 == 0 ? world.accent : world.tint,
+                    stroke: world.detail,
+                    fillAlpha: 0.10,
+                    strokeAlpha: 0.20,
+                    z: -169.0
+                )
+            }
+            paintBackdropBand(at: CGPoint(x: w / 2, y: h * 0.86), width: w + backdropLeftOverscan * 2 + 300, height: 14, color: world.edge, alpha: 0.24, z: -169.2)
+        case 2:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 300, color: world.keyLight, alpha: 0.20, z: -169.8)
+            let count = max(3, Int(w / 1900))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count) + (seededUnit(index + 541 + local * 3) - 0.5) * 100
+                paintBackdropBand(at: CGPoint(x: x, y: h * 0.72), width: 14, height: h * 0.34, color: world.edge, alpha: 0.26, z: -169.2)
+                paintBackdropBand(at: CGPoint(x: x, y: h * 0.78), width: 180, height: 10, color: world.edge, alpha: 0.22, z: -169.1)
+                paintBackdropBand(at: CGPoint(x: x, y: h * 0.66), width: 140, height: 8, color: world.edge, alpha: 0.18, z: -169.1)
+            }
+            for (index, y) in [h * 0.58, h * 0.54].enumerated() {
+                paintBackdropBand(at: CGPoint(x: w / 2, y: y), width: w + backdropLeftOverscan * 2 + 300, height: index == 0 ? 16 : 10, color: world.tint, alpha: index == 0 ? 0.24 : 0.16, z: -169.3)
+            }
+        case 3:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 300, color: world.keyLight, alpha: 0.22, z: -169.8)
+            let count = max(2, Int(w / 2400))
+            for index in 0..<count {
+                let x = index % 2 == 0 ? w * 0.12 : w * 0.88
+                paintGradientPanel(
+                    at: CGPoint(x: x, y: h * 0.56),
+                    size: CGSize(width: 150, height: 250),
+                    colors: [world.accent.withAlphaComponent(0.75), world.edge.withAlphaComponent(0.55)],
+                    locations: [0, 1],
+                    cornerRadius: 60,
+                    alpha: 0.42,
+                    z: -169.1
+                )
+                for band in 0..<3 {
+                    paintBackdropBand(
+                        at: CGPoint(x: x, y: h * 0.56 - 70 + CGFloat(band) * 70),
+                        width: 156,
+                        height: 8,
+                        color: world.detail,
+                        alpha: 0.22,
+                        z: -169.0
+                    )
+                }
+                let gauge = SKShapeNode(circleOfRadius: 34)
+                gauge.position = CGPoint(x: x, y: h * 0.72)
+                gauge.fillColor = world.keyLight.withAlphaComponent(0.18)
+                gauge.strokeColor = world.detail.withAlphaComponent(0.32)
+                gauge.lineWidth = 4
+                gauge.zPosition = -168.9
+                worldLayer.addChild(gauge)
+            }
+            paintBackdropBand(at: CGPoint(x: w / 2, y: h * 0.84), width: w + backdropLeftOverscan * 2 + 300, height: 14, color: world.edge, alpha: 0.24, z: -169.2)
+        default:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: highY), radius: 320, color: world.keyLight, alpha: 0.22, z: -169.8)
+            let count = max(3, Int(w / 1900))
+            for index in 0..<count {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(count) + (seededUnit(index + 561 + local * 3) - 0.5) * 100
+                paintGradientWindow(
+                    at: CGPoint(x: x, y: highY),
+                    width: 140,
+                    height: 260,
+                    colors: [world.keyLight.withAlphaComponent(0.95), world.accent.withAlphaComponent(0.65), world.edge.withAlphaComponent(0.35)],
+                    locations: [0, 0.55, 1],
+                    alpha: 0.46,
+                    mullions: 3,
+                    z: -169.4
+                )
+            }
+            for (index, y) in [h * 0.86, h * 0.82].enumerated() {
+                paintBackdropBand(at: CGPoint(x: w / 2, y: y), width: w + backdropLeftOverscan * 2 + 300, height: index == 0 ? 18 : 10, color: world.edge, alpha: index == 0 ? 0.28 : 0.18, z: -169.1)
+            }
+        }
+    }
+
+    private func paintSkyBackdrop(world: YumakLevelWorld, w: CGFloat, h: CGFloat, variant: Int, local: Int) {
         let startX = -backdropLeftOverscan - 160
         let endX = w + 220
         let phase = CGFloat(local) * 0.5
         switch variant {
         case 0:
-            paintCalmGlow(at: CGPoint(x: w * 0.70, y: h * 0.68), radius: 280, color: world.keyLight, alpha: 0.14, z: -169.8)
-            paintScenicRibbon(
-                startX: startX, endX: endX, baseY: h * 0.70, amplitude: 34, wavelength: 760,
-                phase: phase, color: YumakInk.scarfPurple, lineWidth: 54, alpha: 0.10, z: -169.3
-            )
-            paintScenicRibbon(
-                startX: startX, endX: endX, baseY: h * 0.70, amplitude: 34, wavelength: 760,
-                phase: phase, color: YumakInk.lavender, lineWidth: 28, alpha: 0.10, z: -169.25
-            )
-            let cloudCount = max(3, Int(w / 2000))
+            paintBackdropGlow(at: CGPoint(x: w * 0.70, y: h * 0.70), radius: 300, color: world.keyLight, alpha: 0.26, z: -169.8)
+            paintScenicRibbon(startX: startX, endX: endX, baseY: h * 0.72, amplitude: 36, wavelength: 760, phase: phase, color: YumakInk.scarfPurple, lineWidth: 58, alpha: 0.38, z: -169.3)
+            paintScenicRibbon(startX: startX, endX: endX, baseY: h * 0.72, amplitude: 36, wavelength: 760, phase: phase, color: YumakInk.lavender, lineWidth: 30, alpha: 0.34, z: -169.25)
+            paintScenicRibbon(startX: startX, endX: endX, baseY: h * 0.74, amplitude: 24, wavelength: 620, phase: phase + 1.3, color: world.accentSecondary, lineWidth: 8, alpha: 0.30, z: -169.2)
+            let cloudCount = max(4, Int(w / 1700))
             for index in 0..<cloudCount {
-                let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount)
-                    + (seededUnit(index + 601 + local * 5) - 0.5) * 180
-                paintSoftCloud(
-                    at: CGPoint(x: x, y: h * 0.58 + CGFloat(index % 2) * 30),
-                    width: 260,
-                    color: YumakInk.paper,
-                    alpha: 0.12,
-                    z: -169.0
-                )
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount) + (seededUnit(index + 601 + local * 5) - 0.5) * 160
+                paintSoftCloud(at: CGPoint(x: x, y: h * 0.56 + CGFloat(index % 2) * 28), width: 260, color: YumakInk.paper, alpha: 0.42, z: -169.0)
+            }
+            let islandCount = max(2, Int(w / 2600))
+            for index in 0..<islandCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(islandCount) + (seededUnit(index + 611 + local * 3) - 0.5) * 160
+                paintFloatingIsland(at: CGPoint(x: x, y: h * 0.62), width: 220, height: 70, topColor: world.tint, bodyColor: world.accentSecondary, alpha: 0.30, z: -169.1)
             }
         case 1:
-            paintCalmGlow(at: CGPoint(x: w * 0.30, y: h * 0.66), radius: 260, color: world.keyLight, alpha: 0.14, z: -169.8)
-            let cloudCount = max(5, Int(w / 1500))
+            paintBackdropGlow(at: CGPoint(x: w * 0.30, y: h * 0.68), radius: 280, color: world.keyLight, alpha: 0.26, z: -169.8)
+            let cloudCount = max(6, Int(w / 1400))
             for index in 0..<cloudCount {
-                let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount)
-                    + (seededUnit(index + 621 + local * 5) - 0.5) * 160
-                let y = h * (0.54 + CGFloat((index * 17 + local * 7) % 18) / 100)
-                paintSoftCloud(
-                    at: CGPoint(x: x, y: y),
-                    width: CGFloat(230 + (index * 47 + local * 13) % 110),
-                    color: index % 3 == 0 ? world.detail : YumakInk.paper,
-                    alpha: index % 3 == 0 ? 0.12 : 0.15,
-                    z: -169.0
-                )
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount) + (seededUnit(index + 621 + local * 5) - 0.5) * 140
+                let y = h * (0.52 + CGFloat((index * 17 + local * 7) % 22) / 100)
+                paintSoftCloud(at: CGPoint(x: x, y: y), width: CGFloat(230 + (index * 47 + local * 13) % 110), color: index % 3 == 0 ? world.detail : YumakInk.paper, alpha: index % 3 == 0 ? 0.36 : 0.46, z: -169.0)
             }
-        default:
-            paintCalmGlow(at: CGPoint(x: w * 0.50, y: h * 0.68), radius: 280, color: world.keyLight, alpha: 0.12, z: -169.8)
             let islandCount = max(2, Int(w / 2400))
             for index in 0..<islandCount {
                 let x = (CGFloat(index) + 0.5) * w / CGFloat(islandCount)
-                    + (seededUnit(index + 641 + local * 3) - 0.5) * 180
-                let y = h * 0.72 + CGFloat(index % 2) * 24
-                paintCalmBand(at: CGPoint(x: x, y: y), width: 260, height: 46, color: world.tint, alpha: 0.08, z: -169.2)
-                paintCalmBand(at: CGPoint(x: x, y: y + 18), width: 190, height: 18, color: world.accentSecondary, alpha: 0.06, z: -169.1)
+                paintFloatingIsland(at: CGPoint(x: x, y: h * 0.72), width: 240, height: 76, topColor: world.tint, bodyColor: world.accentSecondary, alpha: 0.30, z: -169.2)
             }
-            let cloudCount = max(3, Int(w / 2000))
+        case 2:
+            paintBackdropGlow(at: CGPoint(x: w * 0.50, y: h * 0.70), radius: 300, color: world.keyLight, alpha: 0.24, z: -169.8)
+            let islandCount = max(3, Int(w / 2100))
+            for index in 0..<islandCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(islandCount) + (seededUnit(index + 641 + local * 3) - 0.5) * 150
+                let y = h * (0.66 + CGFloat(index % 2) * 0.08)
+                paintFloatingIsland(at: CGPoint(x: x, y: y), width: 250, height: 84, topColor: world.tint, bodyColor: world.accentSecondary, alpha: 0.34, z: -169.1)
+                paintGardenFlower(at: CGPoint(x: x - 40, y: y + 42), radius: 26, stemHeight: 34, petalColor: world.detail, centerColor: world.keyLight, leafColor: world.accentSecondary, alpha: 0.30, z: -169.0)
+            }
+            let cloudCount = max(4, Int(w / 1800))
             for index in 0..<cloudCount {
                 let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount)
-                    + (seededUnit(index + 661 + local * 5) - 0.5) * 160
-                paintSoftCloud(
-                    at: CGPoint(x: x, y: h * 0.56 + CGFloat(index % 2) * 26),
-                    width: 240,
-                    color: YumakInk.paper,
-                    alpha: 0.12,
-                    z: -169.0
+                paintSoftCloud(at: CGPoint(x: x, y: h * 0.54 + CGFloat(index % 2) * 24), width: 250, color: YumakInk.paper, alpha: 0.40, z: -168.9)
+            }
+        case 3:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: h * 0.70), radius: 330, color: world.keyLight, alpha: 0.30, z: -169.8)
+            let arch = SKShapeNode(circleOfRadius: 150)
+            arch.position = CGPoint(x: w * 0.5, y: h * 0.70)
+            arch.fillColor = .clear
+            arch.strokeColor = world.keyLight.withAlphaComponent(0.28)
+            arch.lineWidth = 14
+            arch.zPosition = -169.2
+            worldLayer.addChild(arch)
+            let inner = SKShapeNode(circleOfRadius: 112)
+            inner.position = arch.position
+            inner.fillColor = .clear
+            inner.strokeColor = world.accentSecondary.withAlphaComponent(0.22)
+            inner.lineWidth = 6
+            inner.zPosition = -169.15
+            worldLayer.addChild(inner)
+            paintScenicRibbon(startX: startX, endX: endX, baseY: h * 0.60, amplitude: 30, wavelength: 700, phase: phase, color: YumakInk.scarfPurple, lineWidth: 44, alpha: 0.32, z: -169.0)
+            paintScenicRibbon(startX: startX, endX: endX, baseY: h * 0.60, amplitude: 30, wavelength: 700, phase: phase, color: YumakInk.lavender, lineWidth: 22, alpha: 0.30, z: -168.95)
+            let cloudCount = max(4, Int(w / 1800))
+            for index in 0..<cloudCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount)
+                paintSoftCloud(at: CGPoint(x: x, y: h * 0.54), width: 250, color: YumakInk.paper, alpha: 0.42, z: -168.9)
+            }
+        default:
+            paintBackdropGlow(at: CGPoint(x: w * 0.5, y: h * 0.70), radius: 300, color: world.keyLight, alpha: 0.26, z: -169.8)
+            let balloonCount = max(2, Int(w / 2400))
+            for index in 0..<balloonCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(balloonCount) + (seededUnit(index + 681 + local * 3) - 0.5) * 160
+                paintBalloonSilhouette(
+                    at: CGPoint(x: x, y: h * 0.70 + CGFloat(index % 2) * 24),
+                    scale: 1.5,
+                    color: index % 2 == 0 ? world.accent : world.accentSecondary,
+                    accent: world.detail,
+                    alpha: 0.26,
+                    z: -169.1
                 )
+            }
+            let cloudCount = max(4, Int(w / 1700))
+            for index in 0..<cloudCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(cloudCount) + (seededUnit(index + 691 + local * 5) - 0.5) * 140
+                paintSoftCloud(at: CGPoint(x: x, y: h * 0.54 + CGFloat(index % 2) * 26), width: 260, color: YumakInk.paper, alpha: 0.42, z: -169.0)
+            }
+            let islandCount = max(2, Int(w / 2600))
+            for index in 0..<islandCount {
+                let x = (CGFloat(index) + 0.5) * w / CGFloat(islandCount)
+                paintFloatingIsland(at: CGPoint(x: x, y: h * 0.60), width: 220, height: 66, topColor: world.tint, bodyColor: world.accentSecondary, alpha: 0.28, z: -169.2)
             }
         }
     }
@@ -28130,8 +28764,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private func addGoalGlow() {
         let x = backdropGoalX > 0 ? backdropGoalX : worldWidth - 180
         let gold = YumakInk.gold
-        paintCalmGlow(at: CGPoint(x: x, y: 190), radius: 170, color: gold, alpha: activeWorld.isDusk ? 0.10 : 0.12, z: -178.0)
-        paintCalmBand(
+        paintBackdropGlow(at: CGPoint(x: x, y: 190), radius: 170, color: gold, alpha: activeWorld.isDusk ? 0.10 : 0.12, z: -178.0)
+        paintBackdropBand(
             at: CGPoint(x: x, y: 300),
             width: 90,
             height: 300,
@@ -28641,9 +29275,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         let extendedCenterX = (w - backdropLeftOverscan) / 2
         let center: UIColor
         if activeWorld.isDusk {
-            center = activeWorld.keyLight.withAlphaComponent(0.10)
+            center = activeWorld.keyLight.withAlphaComponent(0.14)
         } else {
-            center = YumakInk.paper.withAlphaComponent(isTrialLevel ? 0.22 : 0.18)
+            center = YumakInk.paper.withAlphaComponent(isTrialLevel ? 0.26 : 0.22)
         }
         let wash = SKSpriteNode(
             texture: fadeBandTexture(center: center, edge: center.withAlphaComponent(0))

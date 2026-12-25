@@ -12,7 +12,7 @@ serisi `0.y.z` biçimindedir ve **0.1.1** ile başlar:
   sonrasında standart SemVer geçerlidir: kırılım `2.0.0`, yeni içerik `1.1.0`,
   düzeltme `1.0.1`.
 - `0.0.x` kullanılmaz. Build numarası pazarlama sürümünden bağımsızdır ve her
-  değişiklikte tek yönlü artar (şu an build **108**).
+  değişiklikte tek yönlü artar (şu an build **109**).
 
 `version.json` tek kaynaktır. Xcode `MARKETING_VERSION` ve
 `CURRENT_PROJECT_VERSION` değerleri `node scripts/version.mjs sync` ile bu
@@ -24,7 +24,37 @@ zaman artmalıdır.
 > kayıtları önceki numaralandırma dönemine ait arşivdir; `0.1.1` bu çalışma
 > ağacını başlangıç noktası olarak alır.
 
-## [0.4.0] - 2026-12-25
+## [0.5.0] - 2026-12-25
+
+### Modern katmanlı sahne arka planları ve preslerde uyarısız zamanlama
+
+- **Arka planlar düz renkten kurtarıldı:** Her dünyada beş farklı, katmanlı ve
+  modern kompozisyon hazırlandı; 5 paletle birleşerek aynı dünyadaki 10 bölümün
+  her birine farklı bir sahne veriyor:
+  - Yün Atölyesi: güneşli kemerler, kiriş salonu, makara kütüphanesi, gül
+    atölyesi, nane serası;
+  - Düğmeler Diyarı: çiçekli tepeler, cam sera, düğme kemerleri, taç yaprağı
+    vadisi, limon korusu;
+  - İplik Fabrikası: katedral pencereleri, iplik salonu, dişli atriyumu, makara
+    kuleleri, dokuma galerisi;
+  - Dev Makine: ocak salonu, dişli duvarı, döküm köprüsü, kazan dairesi, dövme
+    atriyumu;
+  - Büyük Sepet: atkı ufku, bulut denizi, gökyüzü adaları, şafak kemeri, balon
+    ufku.
+  Katmanlı gökyüzü gradyanları, gradyanlı pencereler, ışık huzmeleri, büyük
+  siluetler, yumuşak bulutlar ve zengin renkli sahneler eklendi; oyun hattının
+  arkasındaki okunabilirlik bandı güçlendirildi.
+- **Pres uyarısı kaldırıldı:** Preslerin üstündeki “!” elması, uyarı sesi ve
+  titreşimi kaldırıldı. Presler kendi ritminde düzenli olarak inip kalkıyor;
+  oyuncu zamanlamayı kendisi ayarlıyor. Işık yalnızca pres hareket ettikçe
+  güçleniyor.
+- **Denge ve doğrulama:** 50/50 bölüm hatasız/uyarısız, 23/23 yay inişi, 15/15
+  trambolin inişi, 7/7 günlük etap, 50/50 Swift eşleşmesi, Swift sözdizimi,
+  sürüm senkronu ve kod hijyeni temiz geçti.
+- **Dokümanlar:** README, mağaza metni, bölüm haritası ve sürüm geçmişi 0.5.0
+  ile güncellendi.
+
+## [0.4.0] - 2026-12-25 (tarihsel)
 
 ### Tüm bölümler ve arka planlar yeniden ele alındı
 
