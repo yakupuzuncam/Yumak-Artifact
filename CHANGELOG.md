@@ -12,7 +12,7 @@ serisi `0.y.z` biçimindedir ve **0.1.1** ile başlar:
   sonrasında standart SemVer geçerlidir: kırılım `2.0.0`, yeni içerik `1.1.0`,
   düzeltme `1.0.1`.
 - `0.0.x` kullanılmaz. Build numarası pazarlama sürümünden bağımsızdır ve her
-  değişiklikte tek yönlü artar (şu an build **107**).
+  değişiklikte tek yönlü artar (şu an build **108**).
 
 `version.json` tek kaynaktır. Xcode `MARKETING_VERSION` ve
 `CURRENT_PROJECT_VERSION` değerleri `node scripts/version.mjs sync` ile bu
@@ -24,7 +24,43 @@ zaman artmalıdır.
 > kayıtları önceki numaralandırma dönemine ait arşivdir; `0.1.1` bu çalışma
 > ağacını başlangıç noktası olarak alır.
 
-## [0.3.0] - 2026-12-25
+## [0.4.0] - 2026-12-25
+
+### Tüm bölümler ve arka planlar yeniden ele alındı
+
+- **50 bölüm baştan aşağı yeniden düzenlendi:** Aynı blok dizisinin renk/palet
+  değişimiyle tekrarlanması bitti. Her bölüm kendi blok sırası, genişliği,
+  tehlike ritmi ve set parçalarıyla farklı bir parkur oldu. Dünya 1 kademeli
+  öğretici sırasını korur; Dünya 2 trambolin/yay bahçelerini, Dünya 3
+  asansör/köprü/sundurma kulelerini, Dünya 4 pres/dişli salonlarını, Dünya 5
+  paraşütlü gökyüzü adalarını kendi içinde farklı bölüm temalarıyla işler.
+- **30'dan fazla yeni set parçası eklendi:** iğne basamakları, makas bahçesi,
+  yay basamakları, köprü bahçesi, salıncak bahçesi, kombo koşusu, trambolin
+  kulesi, bahçe çukuru, düğme köprüsü, çiçek koşusu, bahçe merdiveni, ikiz yay,
+  bahçe sundurması, makara şaftı, katwalk köprüsü, iplik çukuru, makara koşusu,
+  asansör kulesi, katwalk koşusu, makara merdiveni, pres koridoru, dişli
+  merdiveni, dişli köprüsü, hurda avlusu, pres kulesi, pres koşusu, dişli
+  çukuru, gökyüzü kemeri, bulut basamakları, gökyüzü köprüsü, kelebek göğü,
+  süzülme vadisi, bayrak koşusu ve gökyüzü merdiveni.
+- **Gizli düğmeler yeniden seçildi:** 50 bölümün tamamı için yeni gizli düğme
+  konumları doğrulayıcıyla seçildi; Dünya 5'te 10/10 gizli düğme yalnızca
+  paraşütle ulaşılabilir.
+- **Arka planlar oyun akışından ayrıldı:** Her dünyada üç farklı statik
+  kompozisyon kullanılıyor (atölye: kemerli pencereler / kiriş salonu / makara
+  çatı katı; bahçe: tepeler / sera kemerleri / çiçek korusu; fabrika: yüksek
+  pencereler / iplik salonu / dişli atölyesi; Dev Makine: ocak salonu / dişli
+  duvarı / döküm köprüsü; Büyük Sepet: atkı ufku / bulut denizi / gökyüzü
+  adaları). Tüm şekiller büyük, düşük kontrastlı ve hareketsiz; oyun hattının
+  arkasına güçlendirilmiş okunabilirlik bandı eklendi. Hareketli kurdeleler,
+  dönen ışıklar, hedef kemerleri, yön okları, süs bayrakları ve küçük parlak
+  objeler kaldırıldı; yalnızca çok hafif toz/lifler kalıyor.
+- **Denge ve doğrulama:** 50/50 bölüm hatasız/uyarısız, 23/23 yay inişi, 15/15
+  trambolin inişi, 7/7 günlük etap, 50/50 Swift eşleşmesi, Swift sözdizimi,
+  sürüm senkronu ve kod hijyeni temiz geçti.
+- **Dokümanlar:** README, mağaza metni, bölüm haritası ve sürüm geçmişi 0.4.0
+  ile güncellendi.
+
+## [0.3.0] - 2026-12-25 (tarihsel)
 
 ### Kompakt Bölümler sayfası, cilalı ana ekran, “Devam Et” ve yeni görev türleri
 
