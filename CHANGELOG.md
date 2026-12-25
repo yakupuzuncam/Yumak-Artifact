@@ -12,7 +12,7 @@ serisi `0.y.z` biçimindedir ve **0.1.1** ile başlar:
   sonrasında standart SemVer geçerlidir: kırılım `2.0.0`, yeni içerik `1.1.0`,
   düzeltme `1.0.1`.
 - `0.0.x` kullanılmaz. Build numarası pazarlama sürümünden bağımsızdır ve her
-  değişiklikte tek yönlü artar (şu an build **109**).
+  değişiklikte tek yönlü artar (şu an build **110**).
 
 `version.json` tek kaynaktır. Xcode `MARKETING_VERSION` ve
 `CURRENT_PROJECT_VERSION` değerleri `node scripts/version.mjs sync` ile bu
@@ -24,7 +24,37 @@ zaman artmalıdır.
 > kayıtları önceki numaralandırma dönemine ait arşivdir; `0.1.1` bu çalışma
 > ağacını başlangıç noktası olarak alır.
 
-## [0.5.0] - 2026-12-25
+## [0.6.0] - 2026-12-25
+
+### Tüm bölümler kendi temposu ve kimliğiyle yeniden kurgulandı
+
+- **50 bölüm yeniden mimarilendi:** Aynı blokların sırayla tekrarlandığı uzun
+  şeritler bırakıldı; her bölüm tek bir baskın fikir etrafında kurgulandı.
+  Bölüm genişlikleri 57–329 karo arasında değişiyor; kısa öğretici bölümlerden
+  uzun trial/final parkurlarına kadar belirgin tempo farkı var.
+  - Dünya 1: kısa öğretici adımlar; iğne basamakları, makas bahçesi, yay
+    basamakları, köprü bahçesi, salıncak bahçesi, kombo koşusu.
+  - Dünya 2: trambolin kulesi, yay çayırı, düğme köprüsü, bahçe merdiveni,
+    çiçek koşusu, ikiz yay, bahçe sundurması.
+  - Dünya 3: asansör kulesi, katwalk ağı, makara şaftı, iplik çukuru, köprü
+    geçişi, makara merdiveni.
+  - Dünya 4: pres koridoru, dişli köprüsü, pres kulesi, pres koşusu, hurda
+    avlusu, dişli çukuru.
+  - Dünya 5: gökyüzü kemeri, bulut basamakları, gökyüzü köprüsü, süzülme vadisi,
+    bayrak koşusu, yüzen adalar.
+  Gizli düğmeler yeni düzenlere göre yeniden seçildi; Dünya 5'te 10/10 gizli
+  düğme yalnızca paraşütle ulaşılabilir.
+- **Bölümler kartları düzeltildi:** Bölüm karoları artık bulunduğu dünyanın
+  rengiyle uyumlu; tamamlanan, oynanabilir, şu anki ve kilitli durumlar net
+  ayrışıyor. Ustalık turları taç simgesiyle işaretleniyor; 16 ve 17 gibi
+  tamamlanan bölümler doğru renk, yıldız ve durumla görünüyor.
+- **Denge ve doğrulama:** 50/50 bölüm hatasız/uyarısız, 21/21 yay inişi, 11/11
+  trambolin inişi, 7/7 günlük etap, 50/50 Swift eşleşmesi, Swift sözdizimi,
+  sürüm senkronu ve kod hijyeni temiz geçti.
+- **Dokümanlar:** README, mağaza metni, bölüm haritası ve sürüm geçmişi 0.6.0
+  ile güncellendi.
+
+## [0.5.0] - 2026-12-25 (tarihsel)
 
 ### Modern katmanlı sahne arka planları ve preslerde uyarısız zamanlama
 
