@@ -12,7 +12,7 @@ serisi `0.y.z` biçimindedir ve **0.1.1** ile başlar:
   sonrasında standart SemVer geçerlidir: kırılım `2.0.0`, yeni içerik `1.1.0`,
   düzeltme `1.0.1`.
 - `0.0.x` kullanılmaz. Build numarası pazarlama sürümünden bağımsızdır ve her
-  değişiklikte tek yönlü artar (şu an build **105**).
+  değişiklikte tek yönlü artar (şu an build **106**).
 
 `version.json` tek kaynaktır. Xcode `MARKETING_VERSION` ve
 `CURRENT_PROJECT_VERSION` değerleri `node scripts/version.mjs sync` ile bu
@@ -24,7 +24,42 @@ zaman artmalıdır.
 > kayıtları önceki numaralandırma dönemine ait arşivdir; `0.1.1` bu çalışma
 > ağacını başlangıç noktası olarak alır.
 
-## [0.1.2] - 2026-12-25
+## [0.2.0] - 2026-12-25
+
+### Arayüz ve bölüm hissi cilalandı: ortada mola kartı, eski ana ekran düzeni, yeni Bölümler sayfası ve ferah yün ritmi
+
+- **Mola kartı artık ortada:** Sağ kenara yaslanan dock kaldırıldı; oyunun
+  ortasında, ekranı kaplamayan kompakt koyu cam bir kart açılıyor. Altın
+  **Sürdür** ana düğmesi, normal aralıkla yan yana **Baştan** ve **Çıkış**
+  düğmeleri, bölüm görevi, kısa Mırmır notu ve yumuşak ölçek/açılış animasyonu
+  var. Telefon, küçük telefon ve iPad yükseklikleri için sıkı düzenler korunur.
+- **Ana ekran beğenilen eski düzenine döndü:** Sol tarafta dünya etiketiyle
+  zenginleştirilmiş “Kendi yolunu ör.” editorial paneli (devam kartı, ilerleme
+  şeridi, haftalık satır), sağda “Mırmır’ın Dünyaları” sanat kartı ve altında
+  Günün Oyunu kartı yeniden ana düzendi. Eski sıcak teal atmosfer, marka kilidi
+  ve üst gezinme korunarak ufak tipografi, etiket ve kontrast dokunuşları
+  yapıldı.
+- **Bölümler sayfası yeniden tasarlandı:** Koyu teal zemin, cam istatistik
+  çipleri, altın “Kaldığın yer” şeridi (bölüm rozeti, yıldızlar, hız hedefi,
+  Oyna düğmesi ve ilerleme çubuğu), beş dünya sekmesi, her dünya için simge,
+  slogan, ilerleme çubuğu ve yıldız özeti taşıyan büyük kart ile 5×2 düzeninde
+  büyük bölüm karoları geldi. Karolarda yıldızlar, oynat/kilit/tamam durumu ve
+  gizli düğme işareti bulunur; haftalık hedefler sayfanın altında cam karttır.
+- **Yünler ferahladı ve toplama çeşitlendi:** 50 bölümün tamamında yün
+  yerleşimi yeniden yazıldı; iki karo arayla dizilen sık yün sıraları
+  kaldırıldı. Yerine seyrek zemin toplayıcıları, üç yünlük zıplama kemerleri,
+  tehlike üstünde yükselen toplamalar, yay ve trambolin fırlatma yünleri,
+  asansör/iskele dizileri, çukur ve paraşüt boşluklarında süzülen yünler geldi.
+  Aynı blok türü farklı tohumlarda farklı ritim seçer; aynı satırda iki karo
+  içinde yün veya çapraz bitişik yün çifti yoktur. Toplam yün sayısı sadeleşti,
+  her yün ulaşılabilirlik ve toplama mesafesi doğrulayıcısından geçti.
+- **Denge ve doğrulama:** 50/50 bölüm hatasız/uyarısız, 25/25 yay inişi, 16/16
+  trambolin inişi, 7/7 günlük etap, 50/50 Swift eşleşmesi, Swift sözdizimi,
+  sürüm senkronu ve kod hijyeni temiz geçti.
+- **Dokümanlar:** README, mağaza metni, bölüm haritası ve sürüm geçmişi 0.2.0
+  ile güncellendi.
+
+## [0.1.2] - 2026-12-25 (tarihsel)
 
 ### IPA çıktı adı sadeleştirildi
 
