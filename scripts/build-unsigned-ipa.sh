@@ -8,7 +8,7 @@
 #   bash scripts/build-unsigned-ipa.sh
 #
 # The result is written to:
-#   artifacts/ios/Yumak-<version>-unsigned.ipa
+#   artifacts/ios/Yumak-<version>.ipa
 #   artifacts/ios/Yumak-<version>-build-info.txt
 #
 # Signing is intentionally disabled. Sideloadly, Xcode or another signing tool
@@ -53,7 +53,7 @@ APP_BUILD=$((BASE_BUILD + BUILD_COUNTER - 1))
 
 BUILD_DIR="$ROOT/ios/App/build"
 ARTIFACT_DIR="$ROOT/artifacts/ios"
-IPA_PATH="$ARTIFACT_DIR/Yumak-${VERSION}-unsigned.ipa"
+IPA_PATH="$ARTIFACT_DIR/Yumak-${VERSION}.ipa"
 INFO_PATH="$ARTIFACT_DIR/Yumak-${VERSION}-build-info.txt"
 
 echo "Building Yumak $VERSION (build $APP_BUILD)"

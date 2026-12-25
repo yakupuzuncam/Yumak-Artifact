@@ -12,7 +12,7 @@ serisi `0.y.z` biçimindedir ve **0.1.1** ile başlar:
   sonrasında standart SemVer geçerlidir: kırılım `2.0.0`, yeni içerik `1.1.0`,
   düzeltme `1.0.1`.
 - `0.0.x` kullanılmaz. Build numarası pazarlama sürümünden bağımsızdır ve her
-  değişiklikte tek yönlü artar (şu an build **104**).
+  değişiklikte tek yönlü artar (şu an build **105**).
 
 `version.json` tek kaynaktır. Xcode `MARKETING_VERSION` ve
 `CURRENT_PROJECT_VERSION` değerleri `node scripts/version.mjs sync` ile bu
@@ -23,6 +23,21 @@ zaman artmalıdır.
 > SemVer geliştirme serisine geçti. Aşağıdaki `1.18.0` ve daha eski `1.x`
 > kayıtları önceki numaralandırma dönemine ait arşivdir; `0.1.1` bu çalışma
 > ağacını başlangıç noktası olarak alır.
+
+## [0.1.2] - 2026-12-25
+
+### IPA çıktı adı sadeleştirildi
+
+- **IPA artık `Yumak-<sürüm>.ipa`:** `scripts/build-unsigned-ipa.sh` çıktısı
+  `Yumak-0.1.2.ipa` oldu; dosya adındaki `-unsigned` eki kaldırıldı. Yanında
+  `Yumak-<sürüm>-build-info.txt` üretilmeye devam ediyor.
+- **GitHub Actions:** Artifact adı `Yumak-<sürüm>-ipa`; workflow adı
+  **iOS IPA (manual)** oldu ve `artifacts/ios/Yumak-*.ipa` dosyalarını yüklüyor.
+- **Codemagic:** Workflow adı **Yumak IPA (manual)** oldu; artifact deseni
+  `artifacts/ios/Yumak-*.ipa` olarak güncellendi.
+- **Build mirror:** `Yumak-Artifact` içindeki workflow ve README aynı adlarla
+  güncellendi; push tetikleyicisi korunuyor.
+- **Sürüm:** `0.1.2`, build **105**.
 
 ## [0.1.1] - 2026-12-25
 

@@ -1,4 +1,4 @@
-# Yumak — public unsigned IPA build mirror
+# Yumak — public IPA build mirror
 
 Bu depo, **Yumak — Mırmır'ın atkısı** iOS oyununun imzasız test IPA'sını
 GitHub Actions ücretsiz macOS runner'ında üretmek için kullanılan minimal
@@ -6,14 +6,15 @@ build aynasıdır. Kaynak kodun tam geliştirme geçmişi ana depoda tutulur.
 
 ## IPA üretme
 
-`main` dalına yapılan her push, **iOS Unsigned IPA** workflow'unu otomatik
-başlatır. Elle tetiklemek de mümkündür:
+`main` dalına yapılan her push, **iOS IPA** workflow'unu otomatik başlatır.
+Elle tetiklemek de mümkündür:
 
 1. GitHub'da **Actions** sekmesine git.
-2. **iOS Unsigned IPA** workflow'unu seç.
+2. **iOS IPA** workflow'unu seç.
 3. **Run workflow** → runner olarak `macos-15` bırak → çalıştır.
 4. Build bitince workflow sayfasındaki **Artifacts** bölümünden
-   `Yumak-<sürüm>-unsigned-ipa` dosyasını indir.
+   `Yumak-<sürüm>-ipa` artifact'ını indir; zip içinden `Yumak-<sürüm>.ipa`
+   dosyası çıkar.
 
 İndirilen `.ipa` imzasızdır; Sideloadly, AltStore veya Xcode ile kendi
 cihazına imzalayıp kurabilirsin.
