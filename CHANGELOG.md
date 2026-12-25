@@ -9,6 +9,58 @@ düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
+## [1.18.0] - 2026-12-25
+
+### Gerçek oyun menüsü, sinematik mola paneli, sakin sahne arka planları ve zorlu gizli düğmeler
+
+- **Ana ekran yeniden tasarlandı:** Kart/dashboard düzeni kaldırıldı; oyunun
+  kendi ana görseli üzerine kurulu bir açılış ekranı geldi. Solda dünya etiketi,
+  büyük serif “Kendi yolunu ör.” başlığı, kısa slogan ve tek parça altın
+  **Devam Et** kartı (bölüm rozeti, bölüm adı, dünya bilgisi, oynat oku) var.
+  Altında ince yolculuk ilerleme çizgisi, Günün Oyunu kartı ve haftalık satır
+  duruyor. Sağda tam boy Mırmır + Yumak ana görseli, ay ışıklı kemerli pencere
+  ve atkı kurdelesiyle çerçeveleniyor. Büyük Oyna düğmesi ekranın altında değil.
+- **Mola ekranı yeniden tasarlandı:** Ekranı kaplayan krem popup kaldırıldı.
+  Oyun donmuş hâlde görünürken sağ kenara yaslanan koyu cam bir mola paneli
+  açılıyor: “MOLA” etiketi, bölüm/dünya başlığı, görev kartı, altın **Sürdür**
+  düğmesi, **Baştan** ve **Çıkış** cam düğmeleri, küçük Yumak anısı. Panel
+  yumuşak bir kayma ile giriyor; arka plan yalnızca sağa doğru hafifçe
+  kararıyor. Telefon ve iPad ölçüleri için sıkılaştırılmış düzenler var.
+- **Arka planlardan kavram karıştıran hareketli süsler kaldırıldı:** Dekoratif
+  dört delikli düğmeler, kasnaklar, balonlar, sepetler, dönen gökyüzü düğmeleri,
+  sallanan fenerler, dönen dişliler, pistonlar, sallanan iplikler, yıldız
+  parıltıları ve benzeri dokunulabilir görünen süsler oyun içi arka planlardan
+  çıkarıldı. Eski jenerik katmanların (editorial, signature, motif, world
+  scenery, level surprise, living stage) çağrıları kaldırıldı.
+- **Yeni statik sahne sanatı:** Her dünyaya özel büyük ölçekli ara katman
+  resimleri eklendi:
+  - Yün Atölyesi: kemerli ışıklı pencereler, ahşap tavan kirişleri, sarkan
+    kumaşlar, raflar, dev makara sütunları;
+  - Düğmeler Diyarı: katmanlı pastel tepeler, cam sera kemerleri, dev yaprak ve
+    çiçek siluetleri, yumuşak bulutlar;
+  - İplik Fabrikası: yüksek cam fabrika pencereleri, tavandan sarkan iplik
+    demetleri, dev makara sütunları, statik dişliler, ışıklı ampuller;
+  - Dev Makine: ocak kemerleri, dev statik dişliler, çelik makas kirişler,
+    köprüler, borular ve ocak parıltıları;
+  - Büyük Sepet: gökyüzünü kaplayan dev atkı kurdelesi, bulut denizi, yumuşak
+    bulut kümeleri, gün doğumu parıltısı.
+  Oyun içi hareket yalnızca uzaktaki yumuşak gökyüzü şeritleri ve minik
+  toz/ipek liflerinde kaldı. Hedef süslemesindeki nabız atan hale ve yıldız
+  parıltıları da sabitlendi/kaldırıldı; günlük mod süsü statik.
+- **Gizli Düğme konumları zorlaştırıldı ve çeşitlendirildi:** 50 bölümün
+  tamamında gizli düğme konumu yeniden yazıldı. Dünya 1’de tepe/çukur/yay
+  inişlerinde bilinçli zıplama; Dünya 2’de trambolin ve yay yaylarının tepesinde;
+  Dünya 3’te asansör/şaft/yüksek sundurma üstlerinde; Dünya 4’te pres köprüleri
+  ve yüksek iskelelerde; Dünya 5’te geniş gökyüzü boşluklarının ortasında —
+  yalnızca paraşütle süzülerek ulaşılabilir. Doğrulayıcı 50/50 bölümü
+  hatasız/uyarısız geçti; 10/10 Dünya 5 gizli düğmesinin paraşütsüz ulaşılamaz
+  olduğu ayrıca doğrulandı.
+- **Denge ve doğrulama:** 50/50 bölüm, 25/25 yay inişi, 16/16 trambolin inişi,
+  50/50 Swift eşleşmesi, 7/7 günlük etap, Swift sözdizimi, sürüm senkronu ve
+  kod hijyeni temiz geçti.
+- **Dokümanlar:** README, mağaza metni, bölüm haritası ve sürüm geçmişi 1.18.0
+  ile güncellendi.
+
 ## [1.17.0] - 2026-12-24
 
 ### Dünyalar baştan aşağı farklı: yeni bölüm akışları, zengin sahneler ve halkasız tehlikeler
