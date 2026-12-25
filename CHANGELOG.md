@@ -12,7 +12,7 @@ serisi `0.y.z` biçimindedir ve **0.1.1** ile başlar:
   sonrasında standart SemVer geçerlidir: kırılım `2.0.0`, yeni içerik `1.1.0`,
   düzeltme `1.0.1`.
 - `0.0.x` kullanılmaz. Build numarası pazarlama sürümünden bağımsızdır ve her
-  değişiklikte tek yönlü artar (şu an build **106**).
+  değişiklikte tek yönlü artar (şu an build **107**).
 
 `version.json` tek kaynaktır. Xcode `MARKETING_VERSION` ve
 `CURRENT_PROJECT_VERSION` değerleri `node scripts/version.mjs sync` ile bu
@@ -24,7 +24,39 @@ zaman artmalıdır.
 > kayıtları önceki numaralandırma dönemine ait arşivdir; `0.1.1` bu çalışma
 > ağacını başlangıç noktası olarak alır.
 
-## [0.2.0] - 2026-12-25
+## [0.3.0] - 2026-12-25
+
+### Kompakt Bölümler sayfası, cilalı ana ekran, “Devam Et” ve yeni görev türleri
+
+- **Bölümler sayfası kompakt düzene döndü:** Kocaman koyu kartlar kaldırıldı;
+  açık kâğıt zemin, beş dünya şeridi ve her dünyada tek sırada 10 kompakt bölüm
+  karosu geri geldi. Başlık istatistikleri renkli çiplere dönüştü; devam kartı
+  yıldızlar, hız hedefi, sıradaki bölümün görevi ve altın **Oyna** hapıyla
+  yenilendi; haftalık hedefler çip satırı oldu. Seçili dünya şeridi renkli kenar
+  çizgisi, çerçeve ve yumuşak gölgeyle öne çıkıyor; arka plana hafif nane,
+  lavanta ve altın ışımaları eklendi.
+- **Ana ekran daha da cilalandı:** Eski editorial düzen korunarak sol panele
+  dünya simgeli etiket kapsülü, ince altın halka desenleri ve dünya rengine göre
+  yumuşak ışıma eklendi; sağdaki “Mırmır’ın Dünyaları” kartında aktif dünya
+  noktası o dünyanın rengini alıyor.
+- **Mola birincil düğmesi “Devam Et” oldu:** Ortadaki koyu cam mola kartında
+  “Sürdür” yerine **Devam Et** yazıyor; **Baştan** ve **Çıkış** aralığı korundu.
+- **Dört yeni görev türü eklendi:** **Kusursuz** (tüm yünü topla, hiç düşme),
+  **8'li kombo**, **Mıknatısla 5 yün** ve **Havada 3 saniye kal**. Görev ataması
+  artık bölümün mekaniğine ve uzunluğuna göre dönüşümlü seçiliyor: trambolin/yay
+  bölümlerinde havada kalma, uzun bölümlerde mıknatısla 5 yün, sakin uzun
+  bölümlerde 8'li kombo, ustalık turlarında kusursuz veya 8'li kombo gibi.
+  Hava süresi sahne içinde ölçülüyor; yeni tamamlanan görev sonuç ekranındaki
+  altın ödül kartında kutlanıyor ve sıradaki bölüm kartı bölümün görevini ve
+  tamam durumunu gösteriyor. “Nasıl oynanır?” görev kartı yeni türlerle
+  güncellendi.
+- **Denge ve doğrulama:** 50/50 bölüm hatasız/uyarısız, 25/25 yay inişi, 16/16
+  trambolin inişi, 7/7 günlük etap, 50/50 Swift eşleşmesi, Swift sözdizimi,
+  sürüm senkronu ve kod hijyeni temiz geçti.
+- **Dokümanlar:** README, mağaza metni, bölüm haritası ve sürüm geçmişi 0.3.0
+  ile güncellendi.
+
+## [0.2.0] - 2026-12-25 (tarihsel)
 
 ### Arayüz ve bölüm hissi cilalandı: ortada mola kartı, eski ana ekran düzeni, yeni Bölümler sayfası ve ferah yün ritmi
 

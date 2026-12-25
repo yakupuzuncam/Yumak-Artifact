@@ -2581,6 +2581,10 @@ private enum YumakChallenge: Int, CaseIterable {
     case secret = 256
     case combo = 512
     case fast = 1024
+    case perfect = 2048
+    case combo8 = 4096
+    case magnet5 = 8192
+    case airTime = 16384
 
     var title: String {
         switch self {
@@ -2595,6 +2599,10 @@ private enum YumakChallenge: Int, CaseIterable {
         case .secret: return "Gizli düğmeyi bul"
         case .combo: return "5'li kombo yap"
         case .fast: return "Hedef sürede bitir"
+        case .perfect: return "Tüm yünü topla, hiç düşme"
+        case .combo8: return "8'li kombo yap"
+        case .magnet5: return "Mıknatısla 5 yün topla"
+        case .airTime: return "Havada 3 saniye kal"
         }
     }
 
@@ -2611,6 +2619,10 @@ private enum YumakChallenge: Int, CaseIterable {
         case .secret: return "GİZLİ"
         case .combo: return "KOMBO"
         case .fast: return "HIZ"
+        case .perfect: return "KUSURSUZ"
+        case .combo8: return "KOMBO 8"
+        case .magnet5: return "MIKNATIS 5"
+        case .airTime: return "HAVADA"
         }
     }
 
@@ -2627,6 +2639,10 @@ private enum YumakChallenge: Int, CaseIterable {
         case .secret: return "sparkles"
         case .combo: return "flame.fill"
         case .fast: return "stopwatch.fill"
+        case .perfect: return "rosette"
+        case .combo8: return "flame.fill"
+        case .magnet5: return "circle.hexagongrid.fill"
+        case .airTime: return "arrow.up.circle.fill"
         }
     }
 
@@ -2640,32 +2656,61 @@ private enum YumakChallenge: Int, CaseIterable {
         let rows = spec.rows.joined()
         let hasButterfly = rows.contains(where: { $0 == "e" })
         let hasAnchor = rows.contains(where: { $0 == "h" || $0 == "j" })
-        if spec.glide { return .glide }
-        if spec.trial { return .combo }
+        let hasBounce = rows.contains(where: { $0 == "S" || $0 == "d" })
+        let yarnCount = rows.filter { $0 == "o" }.count
+        let levelWidth = spec.rows.map { $0.count }.max() ?? 0
+        let canMagnet5 = yarnCount >= 30 && levelWidth >= 160
+        let canCombo8 = yarnCount >= 30 && levelWidth >= 145 && spec.movers.isEmpty
+
+        if spec.trial {
+            switch idx {
+            case 6: return .combo
+            case 16: return hasBounce ? .airTime : .combo
+            case 26: return .perfect
+            case 36: return canCombo8 ? .combo8 : .perfect
+            case 46: return .perfect
+            default: return .combo
+            }
+        }
         if spec.boss != nil { return .secret }
+        if spec.glide {
+            switch (idx - 40) % 10 {
+            case 0: return .glide
+            case 1: return .airTime
+            case 2: return .perfect
+            case 3: return canMagnet5 ? .magnet5 : .magnet
+            case 4: return .fast
+            case 5: return .secret
+            case 7: return canMagnet5 ? .magnet5 : .perfect
+            case 8: return .fast
+            case 9: return .perfect
+            default: return .glide
+            }
+        }
         // World 1 teaches one idea at a time; each tutorial stage features the
-        // idea it introduces, while later stages rotate all mission types.
+        // idea it introduces.
         switch idx {
         case 0: return .magnet
         case 1: return .secret
         case 2: return .enemies
         case 3: return .magnet
-        case 4: return .fast
-        case 5: return .magnet
-        case 6: return .combo
-        case 7: return .swing
+        case 4: return hasBounce ? .airTime : .fast
+        case 5: return .fast
+        case 7: return hasAnchor ? .swing : .magnet
         case 8: return .combo
-        case 9: return .secret
         default: break
         }
-        switch idx % 6 {
+        // Later worlds rotate the expanded challenge pool, choosing only
+        // objectives that fit the stage's own mechanics and length.
+        switch idx % 8 {
         case 0: return .magnet
         case 1: return .combo
         case 2: return hasButterfly ? .enemies : .secret
         case 3: return .secret
         case 4: return .fast
-        default:
-            return hasAnchor ? .swing : .magnet
+        case 5: return hasBounce ? .airTime : .magnet
+        case 6: return canMagnet5 ? .magnet5 : .combo
+        default: return canCombo8 ? .combo8 : .perfect
         }
     }
 }
@@ -2919,6 +2964,7 @@ private struct YumakRunResult {
     let usedGlide: Bool
     let maxCombo: Int
     let magnetYarns: Int
+    let airSeconds: Double
 }
 
 private enum YumakLessons {
@@ -3213,6 +3259,14 @@ private final class YumakProgress: ObservableObject {
             return result.maxCombo >= 5
         case .fast:
             return result.seconds <= speedTarget(for: result.level)
+        case .perfect:
+            return result.yarn >= result.yarnTotal && result.falls == 0
+        case .combo8:
+            return result.maxCombo >= 8
+        case .magnet5:
+            return result.magnetYarns >= 5
+        case .airTime:
+            return result.airSeconds >= 3.0
         }
     }
 
@@ -3225,7 +3279,8 @@ private final class YumakProgress: ObservableObject {
         var value = mask(level: result.level) | YumakChallenge.finish.rawValue
         for challenge in [
             YumakChallenge.allYarn, .clean, .enemies, .chase, .swing,
-            .glide, .magnet, .secret, .combo, .fast
+            .glide, .magnet, .secret, .combo, .fast,
+            .perfect, .combo8, .magnet5, .airTime
         ] where challengeSatisfied(challenge, result: result) {
             value |= challenge.rawValue
         }
@@ -5808,7 +5863,14 @@ struct YumakRootView: View {
                                 let beforeSkins = Set(YumakSkin.allCases.filter {
                                     progress.isSkinUnlocked($0)
                                 })
-                                let wasWeeklyDone = progress.weeklyGoalsComplete
+                                let beforeWeeklyDone = progress.weeklyGoalsComplete
+                                let beforeChallengeDone: Bool = {
+                                    guard !isDailyRun, completingExtra == nil else { return false }
+                                    return progress.has(
+                                        level: result.level,
+                                        challenge: YumakChallenge.featured(forLevel: result.level)
+                                    )
+                                }()
                                 lastResult = result
                                 lastExtraMode = completingExtra
                                 lastExtraLevel = result.level
@@ -5871,8 +5933,15 @@ struct YumakRootView: View {
                                 for achievement in newAchievements {
                                     rewardNotes.append("Rozet: \(achievement.title)")
                                 }
-                                if progress.weeklyGoalsComplete && !wasWeeklyDone {
+                                if progress.weeklyGoalsComplete && !beforeWeeklyDone {
                                     rewardNotes.append("Haftalık hedefler tamam!")
+                                }
+                                if !isDailyRun, completingExtra == nil {
+                                    let challenge = YumakChallenge.featured(forLevel: result.level)
+                                    let nowDone = progress.has(level: result.level, challenge: challenge)
+                                    if nowDone && !beforeChallengeDone {
+                                        rewardNotes.append("Görev: \(challenge.title)")
+                                    }
                                 }
                                 if !isDailyRun, completingExtra == nil, result.foundButton {
                                     rewardNotes.append(
@@ -6659,6 +6728,7 @@ struct YumakRootView: View {
         let nextIndex = min(progress.unlockedIndex, max(0, YumakLevels.all.count - 1))
         let nextSpec = YumakLevels.all[nextIndex]
         let chapter = YumakChapter(rawValue: min(YumakChapter.allCases.count - 1, max(0, nextSpec.chapter))) ?? .sewingRoom
+        let accent = Color(uiColor: chapter.accent)
         let allDone = progress.rows >= progress.totalRows
         let eyebrow = allDone
             ? "YOLCULUK TAMAMLANDI"
@@ -6696,6 +6766,28 @@ struct YumakRootView: View {
                     .frame(width: 130, height: 130)
                     .blur(radius: 34)
                     .offset(x: geo.size.width * 0.12, y: geo.size.height * 0.42)
+
+                Circle()
+                    .fill(accent.opacity(0.12))
+                    .frame(width: geo.size.height * 0.86)
+                    .blur(radius: 46)
+                    .offset(x: geo.size.width * 0.42, y: geo.size.height * 0.36)
+                    .allowsHitTesting(false)
+
+                Circle()
+                    .strokeBorder(
+                        YumakPalette.gold.opacity(0.11),
+                        style: StrokeStyle(lineWidth: 1.2, dash: [3, 7])
+                    )
+                    .frame(width: geo.size.height * 0.86, height: geo.size.height * 0.86)
+                    .offset(x: geo.size.width * 0.38, y: -geo.size.height * 0.30)
+                    .allowsHitTesting(false)
+
+                Circle()
+                    .strokeBorder(YumakPalette.mint.opacity(0.08), lineWidth: 1)
+                    .frame(width: geo.size.height * 0.62, height: geo.size.height * 0.62)
+                    .offset(x: geo.size.width * 0.42, y: -geo.size.height * 0.26)
+                    .allowsHitTesting(false)
 
                 Canvas { context, canvasSize in
                     var sweep = Path()
@@ -6747,18 +6839,21 @@ struct YumakRootView: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 5) {
-                        Circle()
-                            .fill(YumakPalette.gold)
-                            .frame(width: compact ? 4.5 : 5.5, height: compact ? 4.5 : 5.5)
-                            .shadow(color: YumakPalette.gold.opacity(0.7), radius: 3)
+                        Image(systemName: chapter.symbol)
+                            .font(.system(size: compact ? 8.2 : 9, weight: .bold))
+                            .foregroundColor(accent)
                         Text(eyebrow)
-                            .font(.system(size: compact ? 8.2 : (dense ? 8.8 : 9.4), weight: .heavy, design: .rounded))
-                            .tracking(compact ? 0.9 : 1.2)
-                            .foregroundColor(YumakPalette.gold.opacity(0.92))
+                            .font(.system(size: compact ? 8 : (dense ? 8.6 : 9.2), weight: .heavy, design: .rounded))
+                            .tracking(compact ? 0.9 : 1.15)
+                            .foregroundColor(YumakPalette.gold.opacity(0.96))
                             .lineLimit(1)
                             .minimumScaleFactor(0.72)
                     }
-                    .padding(.bottom, compact ? 4 : 6)
+                    .padding(.horizontal, compact ? 7 : 8)
+                    .padding(.vertical, compact ? 3 : 3.5)
+                    .background(Capsule().fill(Color.white.opacity(0.07)))
+                    .overlay(Capsule().strokeBorder(YumakPalette.gold.opacity(0.24), lineWidth: 0.8))
+                    .padding(.bottom, compact ? 5 : 7)
 
                     Text("Kendi yolunu ör.")
                         .font(.system(size: titleSize, weight: .bold, design: .serif))
@@ -7824,38 +7919,22 @@ struct YumakRootView: View {
 
     private func levelSelect(size: CGSize) -> some View {
         let compact = size.height < 360
-        let safe = windowSafeInsets
-        let horizontal = max(compact ? 18 : 24, min(size.width * 0.04, 40))
-        let vertical = compact ? 6 : max(8, size.height * 0.02)
-        let padH = horizontal + max(safe.left, safe.right)
-        let padTop = vertical + safe.top
-        let padBottom = vertical + safe.bottom
+        let horizontal = compact ? 20 : max(22, min(size.width * 0.045, 36))
+        let vertical = compact ? 8 : max(10, size.height * 0.024)
 
         return ZStack {
-            YumakModernBackdrop()
+            YumakPaperBackground()
+            levelAmbientBackdrop()
 
-            ScrollViewReader { proxy in
-                VStack(spacing: compact ? 6 : 8) {
-                    journeyLevelsHeader(compact: compact)
+            VStack(spacing: compact ? 6 : max(7, size.height * 0.018)) {
+                levelScreenHeader(compact: compact)
+                nextLevelCard(compact: compact)
+                weeklyGoalStrip(compact: compact)
 
-                    journeyContinueBanner(compact: compact)
-
-                    journeyChapterTabs(compact: compact) { chapter in
-                        levelChapter = chapter.rawValue
-                        scrollLevelBoard(proxy)
-                    }
-
+                ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
-                        VStack(spacing: compact ? 8 : 11) {
-                            ForEach(YumakChapter.allCases, id: \.rawValue) { chapter in
-                                journeyChapterCard(chapter, compact: compact)
-                                    .id(chapter.rawValue)
-                            }
-
-                            journeyWeeklyCard(compact: compact)
-                                .padding(.top, compact ? 1 : 2)
-                        }
-                        .padding(.bottom, compact ? 14 : 22)
+                        levelBoard(compact: compact)
+                            .padding(.bottom, 24)
                     }
                     .frame(maxHeight: .infinity, alignment: .top)
                     .onAppear {
@@ -7865,12 +7944,9 @@ struct YumakRootView: View {
                         scrollLevelBoard(proxy)
                     }
                 }
-                .frame(maxWidth: 940)
-                .padding(.leading, padH)
-                .padding(.trailing, padH)
-                .padding(.top, padTop)
-                .padding(.bottom, padBottom)
             }
+            .frame(maxWidth: 860)
+            .padding(screenPadding(horizontal: horizontal, vertical: vertical))
         }
         .overlay(alignment: .bottom) {
             if let notice = levelLockedNotice {
@@ -7888,715 +7964,35 @@ struct YumakRootView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: levelLockedNotice)
     }
 
-    private func journeyLevelsHeader(compact: Bool) -> some View {
-        HStack(alignment: .center, spacing: compact ? 9 : 11) {
-            Button {
-                page = .home
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: compact ? 13 : 14.5, weight: .bold))
-                    .foregroundColor(YumakPalette.paper)
-                    .frame(width: compact ? 38 : 42, height: compact ? 38 : 42)
-                    .background(Circle().fill(Color.white.opacity(0.08)))
-                    .overlay(
-                        Circle()
-                            .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
-                            .allowsHitTesting(false)
-                    )
-            }
-            .buttonStyle(YumakNavButtonStyle())
-            .accessibilityLabel("Atölyeye dön")
-
-            VStack(alignment: .leading, spacing: compact ? 0 : 1) {
-                Text("Bölümler")
-                    .font(.system(size: compact ? 24 : 29, weight: .bold, design: .serif))
-                    .tracking(-0.2)
-                    .foregroundColor(YumakPalette.paper)
-                    .lineLimit(1)
-                Text("Mırmır'ın atkısı • \(progress.rows)/\(progress.totalRows) bölüm")
-                    .font(.system(size: compact ? 9 : 10.2, weight: .semibold, design: .rounded))
-                    .foregroundColor(YumakPalette.paper.opacity(0.58))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .layoutPriority(1)
-
-            Spacer(minLength: 4)
-
-            HStack(spacing: compact ? 5 : 7) {
-                journeyStatChip(
-                    symbol: "star.fill",
-                    text: "\(progress.earnedStars)/\(progress.totalStars)",
-                    tint: YumakPalette.gold,
-                    compact: compact
-                )
-                journeyStatChip(
-                    symbol: "crown.fill",
-                    text: "\(progress.trialClearedCount)/\(progress.totalTrialLevels)",
-                    tint: YumakPalette.lavender,
-                    compact: compact
-                )
-                journeyStatChip(
-                    usesButtonGlyph: true,
-                    text: "\(progress.buttonCount)/\(progress.totalButtons)",
-                    tint: YumakPalette.mint,
-                    compact: compact
-                )
-            }
-        }
-    }
-
-    private func journeyStatChip(
-        symbol: String? = nil,
-        usesButtonGlyph: Bool = false,
-        text: String,
-        tint: Color,
-        compact: Bool
-    ) -> some View {
-        HStack(spacing: 4) {
-            if usesButtonGlyph {
-                YumakStoryButton(color: YumakPalette.gold, size: compact ? 10 : 11)
-                    .frame(width: compact ? 10 : 11, height: compact ? 10 : 11)
-            } else if let symbol = symbol {
-                Image(systemName: symbol)
-                    .font(.system(size: compact ? 9 : 10, weight: .heavy))
-                    .foregroundColor(tint)
-                    .frame(width: compact ? 10 : 11)
-            }
-            Text(text)
-                .font(.system(size: compact ? 9.6 : 10.8, weight: .heavy, design: .rounded))
-                .foregroundColor(YumakPalette.paper.opacity(0.92))
-                .lineLimit(1)
-        }
-        .padding(.horizontal, compact ? 7 : 9)
-        .frame(minHeight: compact ? 28 : 30)
-        .background(Capsule().fill(Color.white.opacity(0.07)))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.9))
-        .accessibilityHidden(true)
-    }
-
-    private func journeyContinueBanner(compact: Bool) -> some View {
-        let allDone = progress.rows >= progress.totalRows
-        let index = min(progress.unlockedIndex, max(0, YumakLevels.all.count - 1))
-        let spec = YumakLevels.all[index]
-        let chapterIndex = min(YumakChapter.allCases.count - 1, max(0, spec.chapter))
-        let chapter = YumakChapter(rawValue: chapterIndex) ?? .sewingRoom
-        let accent = Color(uiColor: chapter.accent)
-        let target = timeString(progress.speedTarget(for: index))
-        let stars = progress.stars(for: index)
-        let progressFraction: CGFloat = progress.totalRows > 0
-            ? min(1, max(0, CGFloat(progress.rows) / CGFloat(progress.totalRows)))
-            : 0
-        let bannerHeight: CGFloat = compact ? 62 : 72
-        let badge: CGFloat = compact ? 40 : 46
-        let playHeight: CGFloat = compact ? 34 : 38
-        let title = allDone ? "Atölyeye dön" : spec.name
-        let status = allDone ? "TAMAMLANDI" : (progress.rows == 0 ? "BAŞLA" : "KALDIĞIN YER")
-        let caption = allDone
-            ? "Tüm bölümler tamamlandı • \(progress.earnedStars)/\(progress.totalStars) yıldız"
-            : "Bölüm \(index + 1)/\(progress.totalRows) • \(chapter.displayName) • Hız hedefi \(target)"
-
-        return Button {
-            if allDone {
-                page = .home
-            } else {
-                beginGame(
-                    level: index,
-                    tutorial: !tutorialSeen && progress.rows == 0 && index == 0
-                )
-            }
-        } label: {
-            VStack(spacing: compact ? 5 : 6) {
-                HStack(spacing: compact ? 9 : 11) {
-                    ZStack {
-                        Circle()
-                            .fill(
-                                LinearGradient(
-                                    colors: [YumakPalette.gold, Color(red: 0.99, green: 0.86, blue: 0.55)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                        Circle()
-                            .strokeBorder(Color.white.opacity(0.40), lineWidth: 0.9)
-                        if allDone {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: compact ? 14 : 16, weight: .black))
-                                .foregroundColor(YumakPalette.ink)
-                        } else {
-                            Text(String(format: "%02d", index + 1))
-                                .font(.system(size: compact ? 14 : 16, weight: .heavy, design: .rounded))
-                                .foregroundColor(YumakPalette.ink)
-                        }
-                    }
-                    .frame(width: badge, height: badge)
-                    .shadow(color: YumakPalette.gold.opacity(0.32), radius: 7, y: 3)
-
-                    VStack(alignment: .leading, spacing: 0) {
-                        HStack(spacing: 5) {
-                            Text(status)
-                                .font(.system(size: compact ? 7.8 : 8.6, weight: .heavy, design: .rounded))
-                                .tracking(1.0)
-                                .foregroundColor(YumakPalette.gold)
-                            if !allDone {
-                                HStack(spacing: 2) {
-                                    ForEach(0..<3, id: \.self) { star in
-                                        Image(systemName: star < stars ? "star.fill" : "star")
-                                            .font(.system(size: compact ? 7.2 : 8, weight: .bold))
-                                            .foregroundColor(star < stars ? YumakPalette.gold : YumakPalette.paper.opacity(0.28))
-                                    }
-                                }
-                            }
-                        }
-                        Text(title)
-                            .font(.system(size: compact ? 15 : 18, weight: .bold, design: .serif))
-                            .foregroundColor(YumakPalette.paper)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                        Text(caption)
-                            .font(.system(size: compact ? 8.8 : 9.8, weight: .semibold, design: .rounded))
-                            .foregroundColor(YumakPalette.paper.opacity(0.62))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.72)
-                    }
-                    .layoutPriority(1)
-
-                    Spacer(minLength: 4)
-
-                    HStack(spacing: compact ? 5 : 6) {
-                        Image(systemName: allDone ? "house.fill" : "play.fill")
-                            .font(.system(size: compact ? 9.5 : 10.5, weight: .black))
-                        Text(allDone ? "Atölye" : "Oyna")
-                            .font(.system(size: compact ? 12.5 : 13.8, weight: .heavy, design: .rounded))
-                            .lineLimit(1)
-                    }
-                    .foregroundColor(YumakPalette.ink)
-                    .padding(.horizontal, compact ? 12 : 15)
-                    .frame(minHeight: playHeight)
-                    .background(
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [YumakPalette.gold, Color(red: 0.99, green: 0.86, blue: 0.55)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                    )
-                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.44), lineWidth: 0.9))
-                    .shadow(color: YumakPalette.gold.opacity(0.28), radius: 6, y: 2)
-                }
-
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.10))
-                        Capsule()
-                            .fill(
-                                LinearGradient(
-                                    colors: [accent, YumakPalette.gold],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .frame(width: max(4, geo.size.width * progressFraction))
-                    }
-                }
-                .frame(height: compact ? 2.6 : 3.2)
-                .accessibilityHidden(true)
-            }
-            .padding(.horizontal, compact ? 10 : 13)
-            .padding(.vertical, compact ? 6 : 8)
-            .frame(maxWidth: .infinity, minHeight: bannerHeight, maxHeight: bannerHeight)
-            .background(
-                ZStack {
-                    RoundedRectangle(cornerRadius: compact ? 18 : 21, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color(red: 0.055, green: 0.14, blue: 0.19),
-                                    Color(red: 0.09, green: 0.11, blue: 0.25),
-                                    Color(red: 0.14, green: 0.10, blue: 0.24)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    Circle()
-                        .fill(accent.opacity(0.22))
-                        .frame(width: bannerHeight * 1.15, height: bannerHeight * 1.15)
-                        .blur(radius: 24)
-                        .offset(x: -70, y: -bannerHeight * 0.35)
-                }
-            )
-            .clipShape(RoundedRectangle(cornerRadius: compact ? 18 : 21, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: compact ? 18 : 21, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                YumakPalette.gold.opacity(0.52),
-                                Color.white.opacity(0.10),
-                                accent.opacity(0.34)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.1
-                    )
-                    .allowsHitTesting(false)
-            )
-            .shadow(color: Color.black.opacity(0.26), radius: 12, y: 6)
-        }
-        .buttonStyle(YumakCardButtonStyle())
-        .accessibilityLabel(allDone ? "Tüm bölümler tamam; atölyeye dön" : "Kaldığın yer: Bölüm \(index + 1), \(spec.name)")
-        .accessibilityHint(allDone ? "Ana ekrana dön" : "Oynamaya başla")
-    }
-
-    private func journeyChapterTabs(compact: Bool, onSelect: @escaping (YumakChapter) -> Void) -> some View {
-        HStack(spacing: compact ? 5 : 6) {
-            ForEach(YumakChapter.allCases, id: \.rawValue) { chapter in
-                let selected = chapter.rawValue == levelChapter
-                let count = progress.completedCount(chapter: chapter.rawValue)
-                let accent = Color(uiColor: chapter.accent)
-                Button {
-                    onSelect(chapter)
-                } label: {
-                    HStack(spacing: compact ? 3 : 4) {
-                        Image(systemName: chapter.symbol)
-                            .font(.system(size: compact ? 9 : 10, weight: .bold))
-                            .foregroundColor(selected ? accent : YumakPalette.paper.opacity(0.58))
-                        Text(journeyShortName(chapter))
-                            .font(.system(size: compact ? 9.4 : 10.4, weight: .heavy, design: .rounded))
-                            .foregroundColor(selected ? YumakPalette.paper : YumakPalette.paper.opacity(0.70))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                        Text("\(count)/\(yumakLevelsPerChapter)")
-                            .font(.system(size: compact ? 8 : 8.8, weight: .bold, design: .rounded))
-                            .foregroundColor(selected ? YumakPalette.paper.opacity(0.76) : YumakPalette.paper.opacity(0.42))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: compact ? 30 : 34)
-                    .padding(.horizontal, 4)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(selected ? accent.opacity(0.22) : Color.white.opacity(0.06))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(
-                                selected ? accent.opacity(0.58) : Color.white.opacity(0.10),
-                                lineWidth: selected ? 1.1 : 0.8
-                            )
-                            .allowsHitTesting(false)
-                    )
-                    .shadow(color: selected ? accent.opacity(0.22) : .clear, radius: 6, y: 2)
-                }
-                .buttonStyle(YumakCardButtonStyle())
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel("\(chapter.displayName), \(count) / \(yumakLevelsPerChapter) bölüm tamam")
-                .accessibilityAddTraits(selected ? AccessibilityTraits.isSelected : AccessibilityTraits())
-            }
-        }
-    }
-
-    private func journeyShortName(_ chapter: YumakChapter) -> String {
-        switch chapter {
-        case .sewingRoom: return "Yün"
-        case .buttonKingdom: return "Düğme"
-        case .threadFactory: return "İplik"
-        case .giantMachine: return "Makine"
-        case .bigBasket: return "Sepet"
-        }
-    }
-
-    private func journeyChapterCard(_ chapter: YumakChapter, compact: Bool) -> some View {
-        let accent = Color(uiColor: chapter.accent)
-        let base = chapter.rawValue * yumakLevelsPerChapter
-        let count = progress.completedCount(chapter: chapter.rawValue)
-        let chapterStars = (0..<yumakLevelsPerChapter).reduce(0) { sum, offset in
-            sum + progress.stars(for: base + offset)
-        }
-        let selected = chapter.rawValue == levelChapter
-        let barWidth: CGFloat = compact ? 46 : 58
-        let barFraction = CGFloat(count) / CGFloat(yumakLevelsPerChapter)
-        let corner: CGFloat = compact ? 20 : 23
-
-        return VStack(spacing: compact ? 8 : 10) {
-            HStack(spacing: compact ? 8 : 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [accent.opacity(0.54), accent.opacity(0.20)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(accent.opacity(0.50), lineWidth: 0.9)
-                    Image(systemName: chapter.symbol)
-                        .font(.system(size: compact ? 14 : 15.5, weight: .bold))
-                        .foregroundColor(YumakPalette.paper)
-                }
-                .frame(width: compact ? 34 : 38, height: compact ? 34 : 38)
-                .shadow(color: accent.opacity(0.26), radius: 6, y: 3)
-
-                VStack(alignment: .leading, spacing: compact ? 1 : 2) {
-                    HStack(spacing: 5) {
-                        Text("DÜNYA \(chapter.rawValue + 1)")
-                            .font(.system(size: compact ? 7.8 : 8.4, weight: .heavy, design: .rounded))
-                            .tracking(1.0)
-                            .foregroundColor(accent.opacity(0.96))
-                        Text("• \(chapter.tagline)")
-                            .font(.system(size: compact ? 8.4 : 9.2, weight: .semibold, design: .rounded))
-                            .foregroundColor(YumakPalette.paper.opacity(0.52))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.78)
-                    }
-                    Text(chapter.displayName)
-                        .font(.system(size: compact ? 16.5 : 18.5, weight: .bold, design: .serif))
-                        .foregroundColor(YumakPalette.paper)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.78)
-                }
-                .layoutPriority(1)
-
-                Spacer(minLength: 4)
-
-                VStack(alignment: .trailing, spacing: compact ? 3 : 4) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "star.fill")
-                            .font(.system(size: compact ? 8.5 : 9.5, weight: .bold))
-                            .foregroundColor(YumakPalette.gold)
-                        Text("\(chapterStars)/\(yumakLevelsPerChapter * 3)")
-                            .font(.system(size: compact ? 10 : 11, weight: .heavy, design: .rounded))
-                            .foregroundColor(YumakPalette.paper.opacity(0.88))
-                    }
-                    HStack(spacing: 5) {
-                        Capsule()
-                            .fill(Color.white.opacity(0.10))
-                            .frame(width: barWidth, height: 3.5)
-                            .overlay(alignment: .leading) {
-                                Capsule()
-                                    .fill(
-                                        LinearGradient(
-                                            colors: [accent, YumakPalette.paper.opacity(0.90)],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        )
-                                    )
-                                    .frame(width: max(3, barWidth * barFraction), height: 3.5)
-                            }
-                        Text("\(count)/\(yumakLevelsPerChapter)")
-                            .font(.system(size: compact ? 9 : 9.6, weight: .heavy, design: .rounded))
-                            .foregroundColor(YumakPalette.paper.opacity(0.72))
-                    }
-                }
-                .accessibilityHidden(true)
-            }
-
-            VStack(spacing: compact ? 5 : 6) {
-                ForEach(0..<2, id: \.self) { row in
-                    HStack(spacing: compact ? 5 : 6) {
-                        ForEach(0..<5, id: \.self) { column in
-                            journeyLevelTile(
-                                index: base + row * 5 + column,
-                                compact: compact,
-                                accent: accent
-                            )
-                            .frame(maxWidth: .infinity)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(compact ? 10 : 13)
-        .background(
+    private func levelAmbientBackdrop() -> some View {
+        GeometryReader { geo in
             ZStack {
-                RoundedRectangle(cornerRadius: corner, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color(red: 0.085, green: 0.13, blue: 0.19).opacity(0.94),
-                                Color(red: 0.11, green: 0.10, blue: 0.21).opacity(0.92),
-                                accent.opacity(0.13)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
                 Circle()
-                    .fill(accent.opacity(selected ? 0.16 : 0.09))
-                    .frame(width: 210, height: 210)
-                    .blur(radius: 38)
-                    .offset(x: 230, y: -70)
-            }
-        )
-        .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .strokeBorder(
-                    selected ? accent.opacity(0.52) : Color.white.opacity(0.12),
-                    lineWidth: selected ? 1.3 : 1
-                )
-                .allowsHitTesting(false)
-        )
-        .shadow(color: selected ? accent.opacity(0.18) : Color.black.opacity(0.20), radius: selected ? 14 : 10, y: 6)
-        .accessibilityElement(children: .contain)
-    }
-
-    private func journeyLevelTile(index: Int, compact: Bool, accent: Color) -> some View {
-        let spec = YumakLevels.all[min(index, YumakLevels.all.count - 1)]
-        let done = progress.isCompleted(index)
-        let unlocked = index <= progress.unlockedIndex || done
-        let current = index == progress.unlockedIndex && !done
-        let starCount = progress.stars(for: index)
-        let hasButton = progress.hasButton(index)
-        let corner: CGFloat = compact ? 13 : 15
-        let numberSize: CGFloat = compact ? 15 : 17.5
-        let starSize: CGFloat = compact ? 8.4 : 9.6
-        let statusSide: CGFloat = compact ? 17 : 19
-        let tileHeight: CGFloat = compact ? 58 : 66
-        let tileFill = LinearGradient(
-            colors: current
-                ? [
-                    Color(red: 0.99, green: 0.86, blue: 0.55).opacity(0.28),
-                    Color.white.opacity(0.10)
-                ]
-                : (done
-                    ? [accent.opacity(0.32), accent.opacity(0.12)]
-                    : [Color.white.opacity(0.065), Color.white.opacity(0.035)]),
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        let tileBorder: Color = current
-            ? YumakPalette.gold.opacity(0.92)
-            : (done ? accent.opacity(0.46) : Color.white.opacity(0.10))
-
-        return Button {
-            guard unlocked else {
-                let notice = "Bölüm \(index + 1) kilitli. Önce \(index). bölümü tamamla."
-                levelLockedNotice = notice
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
-                    if levelLockedNotice == notice { levelLockedNotice = nil }
-                }
-                return
-            }
-            beginGame(
-                level: index,
-                tutorial: !tutorialSeen && progress.rows == 0 && index == 0
-            )
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .center, spacing: 2) {
-                    Text(String(format: "%02d", index + 1))
-                        .font(.system(size: numberSize, weight: .heavy, design: .rounded))
-                        .foregroundColor(
-                            current
-                                ? YumakPalette.paper
-                                : (unlocked ? YumakPalette.paper.opacity(0.94) : YumakPalette.paper.opacity(0.30))
-                        )
-                    Spacer(minLength: 0)
-                    if current {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: compact ? 7.2 : 8.2, weight: .black))
-                            .foregroundColor(YumakPalette.ink)
-                            .frame(width: statusSide, height: statusSide)
-                            .background(
-                                Circle().fill(
-                                    LinearGradient(
-                                        colors: [YumakPalette.gold, Color(red: 0.99, green: 0.86, blue: 0.55)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                            )
-                            .overlay(Circle().strokeBorder(Color.white.opacity(0.42), lineWidth: 0.7))
-                            .shadow(color: YumakPalette.gold.opacity(0.45), radius: 3, y: 1)
-                    } else if done {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: compact ? 8 : 9, weight: .black))
-                            .foregroundColor(accent)
-                            .frame(width: statusSide, height: statusSide)
-                            .background(Circle().fill(accent.opacity(0.18)))
-                            .overlay(Circle().strokeBorder(accent.opacity(0.46), lineWidth: 0.8))
-                    } else if !unlocked {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: compact ? 8.4 : 9.4, weight: .bold))
-                            .foregroundColor(YumakPalette.paper.opacity(0.30))
-                            .frame(width: statusSide, height: statusSide)
-                    }
-                }
-
-                Spacer(minLength: 2)
-
-                HStack(spacing: 2.5) {
-                    if unlocked {
-                        ForEach(0..<3, id: \.self) { star in
-                            Image(systemName: star < starCount ? "star.fill" : "star")
-                                .font(.system(size: starSize, weight: .bold))
-                                .foregroundColor(
-                                    star < starCount
-                                        ? YumakPalette.gold
-                                        : YumakPalette.paper.opacity(0.22)
-                                )
-                                .shadow(
-                                    color: star < starCount ? YumakPalette.gold.opacity(0.42) : .clear,
-                                    radius: 2,
-                                    y: 1
-                                )
-                        }
-                    } else {
-                        Text("Kilitli")
-                            .font(.system(size: compact ? 7.4 : 8, weight: .bold, design: .rounded))
-                            .foregroundColor(YumakPalette.paper.opacity(0.28))
-                    }
-                    Spacer(minLength: 0)
-                    if hasButton {
-                        YumakStoryButton(color: YumakPalette.gold, size: compact ? 10 : 11)
-                            .frame(width: compact ? 10 : 11, height: compact ? 10 : 11)
-                            .shadow(color: YumakPalette.gold.opacity(0.45), radius: 2, y: 1)
-                    }
-                }
-            }
-            .padding(.horizontal, compact ? 7 : 9)
-            .padding(.vertical, compact ? 6 : 7)
-            .frame(maxWidth: .infinity, minHeight: tileHeight, maxHeight: tileHeight, alignment: .topLeading)
-            .background(
-                RoundedRectangle(cornerRadius: corner, style: .continuous)
-                    .fill(tileFill)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: corner, style: .continuous)
-                    .strokeBorder(tileBorder, lineWidth: current ? 1.4 : 0.9)
-                    .allowsHitTesting(false)
-            )
-            .shadow(
-                color: current ? YumakPalette.gold.opacity(0.22) : Color.black.opacity(done ? 0.16 : 0.08),
-                radius: current ? 8 : 4,
-                y: 2
-            )
-            .opacity(unlocked ? 1 : 0.82)
-        }
-        .buttonStyle(YumakCardButtonStyle())
-        .accessibilityLabel("Bölüm \(index + 1): \(spec.name)")
-        .accessibilityHint(unlocked ? "Bölümü başlat" : "Önce önceki bölümü tamamla")
-        .accessibilityValue(
-            unlocked
-                ? "\(starCount) yıldız"
-                    + (progress.hasSpeedSeal(index) ? ", hız mührü" : "")
-                    + (progress.has(level: index, challenge: YumakChallenge.featured(forLevel: index)) ? ", görev tamam" : "")
-                    + (hasButton ? ", gizli düğme bulundu" : "")
-                : "Kilitli"
-        )
-    }
-
-    private func journeyWeeklyCard(compact: Bool) -> some View {
-        let runs = min(progress.weeklyRuns, YumakProgress.weeklyRunsTarget)
-        let yarn = min(progress.weeklyYarn, YumakProgress.weeklyYarnTarget)
-        let butterflies = min(progress.weeklyEnemies, YumakProgress.weeklyEnemiesTarget)
-        let done = progress.weeklyGoalsComplete
-        let doneCount = (progress.weeklyRuns >= YumakProgress.weeklyRunsTarget ? 1 : 0)
-            + (progress.weeklyYarn >= YumakProgress.weeklyYarnTarget ? 1 : 0)
-            + (progress.weeklyEnemies >= YumakProgress.weeklyEnemiesTarget ? 1 : 0)
-
-        return VStack(alignment: .leading, spacing: compact ? 7 : 9) {
-            HStack(spacing: 5) {
-                Image(systemName: "calendar")
-                    .font(.system(size: compact ? 8.5 : 9.5, weight: .bold))
-                    .foregroundColor(YumakPalette.gold)
-                Text("HAFTALIK HEDEFLER")
-                    .font(.system(size: compact ? 8.4 : 9.2, weight: .heavy, design: .rounded))
-                    .tracking(0.9)
-                    .foregroundColor(YumakPalette.paper.opacity(0.58))
-                Spacer(minLength: 4)
-                Text(done ? "TAMAM • 3/3" : "\(doneCount)/3")
-                    .font(.system(size: compact ? 8.6 : 9.4, weight: .heavy, design: .rounded))
-                    .foregroundColor(done ? YumakPalette.gold : YumakPalette.paper.opacity(0.78))
-            }
-
-            HStack(spacing: compact ? 8 : 12) {
-                journeyWeeklyGoal(
-                    symbol: "flag.fill",
-                    title: "Bölüm",
-                    value: "\(runs)/\(YumakProgress.weeklyRunsTarget)",
-                    fraction: CGFloat(runs) / CGFloat(max(1, YumakProgress.weeklyRunsTarget)),
-                    tint: YumakPalette.mint,
-                    compact: compact
-                )
-                journeyWeeklyGoal(
-                    symbol: "circle.hexagongrid.fill",
-                    title: "Yün",
-                    value: "\(yarn)/\(YumakProgress.weeklyYarnTarget)",
-                    fraction: CGFloat(yarn) / CGFloat(max(1, YumakProgress.weeklyYarnTarget)),
-                    tint: YumakPalette.gold,
-                    compact: compact
-                )
-                journeyWeeklyGoal(
-                    symbol: "sparkles",
-                    title: "Kelebek",
-                    value: "\(butterflies)/\(YumakProgress.weeklyEnemiesTarget)",
-                    fraction: CGFloat(butterflies) / CGFloat(max(1, YumakProgress.weeklyEnemiesTarget)),
-                    tint: YumakPalette.lavender,
-                    compact: compact
-                )
+                    .fill(YumakPalette.mint.opacity(0.16))
+                    .frame(width: geo.size.height * 0.95)
+                    .blur(radius: 62)
+                    .offset(x: -geo.size.width * 0.36, y: -geo.size.height * 0.30)
+                Circle()
+                    .fill(YumakPalette.lavender.opacity(0.15))
+                    .frame(width: geo.size.height * 0.90)
+                    .blur(radius: 60)
+                    .offset(x: geo.size.width * 0.40, y: geo.size.height * 0.22)
+                Circle()
+                    .fill(YumakPalette.gold.opacity(0.11))
+                    .frame(width: geo.size.height * 0.72)
+                    .blur(radius: 52)
+                    .offset(x: geo.size.width * 0.12, y: geo.size.height * 0.52)
+                Circle()
+                    .strokeBorder(
+                        YumakPalette.teal.opacity(0.08),
+                        style: StrokeStyle(lineWidth: 1.2, dash: [6, 8])
+                    )
+                    .frame(width: geo.size.height * 0.72, height: geo.size.height * 0.72)
+                    .offset(x: geo.size.width * 0.34, y: -geo.size.height * 0.20)
             }
         }
-        .padding(compact ? 10 : 13)
-        .background(
-            RoundedRectangle(cornerRadius: compact ? 18 : 21, style: .continuous)
-                .fill(Color.white.opacity(0.055))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: compact ? 18 : 21, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.11), lineWidth: 0.9)
-                .allowsHitTesting(false)
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            "Haftalık hedefler: \(runs) / \(YumakProgress.weeklyRunsTarget) bölüm, "
-                + "\(yarn) / \(YumakProgress.weeklyYarnTarget) yün, "
-                + "\(butterflies) / \(YumakProgress.weeklyEnemiesTarget) kelebek"
-                + (done ? ". Tamamlandı." : "")
-        )
-    }
-
-    private func journeyWeeklyGoal(
-        symbol: String,
-        title: String,
-        value: String,
-        fraction: CGFloat,
-        tint: Color,
-        compact: Bool
-    ) -> some View {
-        let clamped = max(0, min(1, fraction))
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                Image(systemName: symbol)
-                    .font(.system(size: compact ? 8 : 9, weight: .bold))
-                    .foregroundColor(tint)
-                Text(title)
-                    .font(.system(size: compact ? 8.4 : 9.2, weight: .bold, design: .rounded))
-                    .foregroundColor(YumakPalette.paper.opacity(0.66))
-                    .lineLimit(1)
-                Spacer(minLength: 2)
-                Text(value)
-                    .font(.system(size: compact ? 8.8 : 9.6, weight: .heavy, design: .rounded))
-                    .foregroundColor(YumakPalette.paper.opacity(0.88))
-                    .lineLimit(1)
-            }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.11))
-                    Capsule()
-                        .fill(tint)
-                        .frame(width: max(3, geo.size.width * clamped))
-                }
-            }
-            .frame(height: compact ? 3 : 3.6)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
     }
 
     private func weeklyGoalStrip(compact: Bool) -> some View {
@@ -8612,12 +8008,17 @@ struct YumakRootView: View {
                 Text("HAFTALIK")
                     .font(.system(size: compact ? 7.6 : 8.4, weight: .heavy, design: .rounded))
                     .tracking(0.7)
-                    .foregroundColor(YumakPalette.teal.opacity(0.72))
+                    .foregroundColor(YumakPalette.teal.opacity(0.82))
             }
+            .padding(.horizontal, compact ? 6 : 8)
+            .frame(minHeight: compact ? 23 : 26)
+            .background(Capsule().fill(YumakPalette.gold.opacity(0.13)))
+            .overlay(Capsule().strokeBorder(YumakPalette.gold.opacity(0.22), lineWidth: 0.8))
+
             weeklyGoalChip(
                 symbol: "flag.fill",
                 text: "Bölüm \(runs)/\(YumakProgress.weeklyRunsTarget)",
-                tint: YumakPalette.mint,
+                tint: YumakPalette.teal,
                 compact: compact
             )
             weeklyGoalChip(
@@ -8643,21 +8044,23 @@ struct YumakRootView: View {
                 .foregroundColor(YumakPalette.wood)
             }
         }
-        .padding(.horizontal, compact ? 9 : 11)
+        .padding(.leading, compact ? 6 : 8)
+        .padding(.trailing, compact ? 7 : 9)
         .padding(.vertical, compact ? 4 : 5)
         .frame(maxWidth: 860, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(done ? YumakPalette.gold.opacity(0.16) : Color.white.opacity(0.58))
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .fill(done ? YumakPalette.gold.opacity(0.15) : Color.white.opacity(0.62))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
                 .strokeBorder(
-                    done ? YumakPalette.gold.opacity(0.44) : YumakPalette.teal.opacity(0.12),
+                    done ? YumakPalette.gold.opacity(0.42) : YumakPalette.teal.opacity(0.11),
                     lineWidth: 1
                 )
                 .allowsHitTesting(false)
         )
+        .shadow(color: YumakPalette.ink.opacity(0.04), radius: 5, y: 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             "Haftalık hedefler: \(runs) / \(YumakProgress.weeklyRunsTarget) bölüm, "
@@ -8678,45 +8081,63 @@ struct YumakRootView: View {
                 .font(.system(size: compact ? 7.5 : 8.5, weight: .bold))
                 .foregroundColor(tint)
             Text(text)
-                .font(.system(size: compact ? 8 : 9, weight: .bold, design: .rounded))
+                .font(.system(size: compact ? 8 : 8.8, weight: .heavy, design: .rounded))
                 .foregroundColor(YumakPalette.ink.opacity(0.76))
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
+        .padding(.horizontal, compact ? 6 : 8)
+        .frame(minHeight: compact ? 23 : 26)
+        .background(Capsule().fill(tint.opacity(0.11)))
+        .overlay(Capsule().strokeBorder(tint.opacity(0.20), lineWidth: 0.8))
     }
 
     private func levelScreenHeader(compact: Bool) -> some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: compact ? 9 : 11) {
             Button {
                 page = .home
             } label: {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: compact ? 13 : 14.5, weight: .bold))
                     .foregroundColor(YumakPalette.teal)
-                    .frame(width: 44, height: 44)
-                    .background(Circle().fill(Color.white.opacity(0.64)))
+                    .frame(width: compact ? 38 : 42, height: compact ? 38 : 42)
+                    .background(Circle().fill(Color.white.opacity(0.72)))
                     .overlay(
                         Circle()
                             .strokeBorder(YumakPalette.teal.opacity(0.14), lineWidth: 1)
                             .allowsHitTesting(false)
                     )
+                    .shadow(color: YumakPalette.ink.opacity(0.08), radius: 6, y: 3)
             }
             .buttonStyle(YumakNavButtonStyle())
             .accessibilityLabel("Atölyeye dön")
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: compact ? 2 : 3) {
                 Text("Bölümler")
-                    .font(.system(size: compact ? 28 : 33, weight: .bold, design: .serif))
+                    .font(.system(size: compact ? 26 : 30, weight: .bold, design: .serif))
                     .foregroundColor(YumakPalette.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
 
-                HStack(spacing: 8) {
-                    levelMiniStat("square.grid.3x3.fill", "\(progress.rows)/\(progress.totalRows)", tint: YumakPalette.teal)
-                    levelStatDivider
-                    levelMiniStat("star.fill", "\(progress.earnedStars)/\(progress.totalStars)", tint: YumakPalette.gold)
-                    levelStatDivider
-                    levelMiniStat("crown.fill", "\(progress.trialClearedCount)/\(progress.totalTrialLevels)", tint: YumakPalette.lavender)
+                HStack(spacing: compact ? 5 : 6) {
+                    levelHeaderChip(
+                        symbol: "square.grid.3x3.fill",
+                        text: "\(progress.rows)/\(progress.totalRows)",
+                        tint: YumakPalette.teal,
+                        compact: compact
+                    )
+                    levelHeaderChip(
+                        symbol: "star.fill",
+                        text: "\(progress.earnedStars)/\(progress.totalStars)",
+                        tint: YumakPalette.gold,
+                        compact: compact
+                    )
+                    levelHeaderChip(
+                        symbol: "crown.fill",
+                        text: "\(progress.trialClearedCount)/\(progress.totalTrialLevels)",
+                        tint: YumakPalette.lavender,
+                        compact: compact
+                    )
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(
@@ -8730,15 +8151,36 @@ struct YumakRootView: View {
 
             ZStack {
                 Circle()
-                    .fill(Color.white.opacity(0.58))
+                    .fill(Color.white.opacity(0.66))
                 Circle()
                     .strokeBorder(YumakPalette.teal.opacity(0.12), lineWidth: 1)
-                YumakBallMark(size: compact ? 30 : 36, skin: selectedSkin)
+                YumakBallMark(size: compact ? 28 : 33, skin: selectedSkin)
             }
-            .frame(width: compact ? 46 : 52, height: compact ? 46 : 52)
+            .frame(width: compact ? 42 : 48, height: compact ? 42 : 48)
             .shadow(color: YumakPalette.ink.opacity(0.10), radius: 8, y: 4)
             .accessibilityHidden(true)
         }
+    }
+
+    private func levelHeaderChip(
+        symbol: String,
+        text: String,
+        tint: Color,
+        compact: Bool
+    ) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbol)
+                .font(.system(size: compact ? 7.8 : 8.6, weight: .bold))
+                .foregroundColor(tint)
+            Text(text)
+                .font(.system(size: compact ? 9 : 9.8, weight: .heavy, design: .rounded))
+                .foregroundColor(YumakPalette.ink.opacity(0.78))
+                .lineLimit(1)
+        }
+        .padding(.horizontal, compact ? 6 : 7)
+        .frame(minHeight: compact ? 21 : 23)
+        .background(Capsule().fill(tint.opacity(0.13)))
+        .overlay(Capsule().strokeBorder(tint.opacity(0.24), lineWidth: 0.8))
     }
 
     private func nextLevelCard(compact: Bool) -> some View {
@@ -8750,7 +8192,13 @@ struct YumakRootView: View {
         let stars = progress.stars(for: index)
         let allDone = progress.rows >= progress.totalRows
         let target = timeString(progress.speedTarget(for: index))
+        let challenge = YumakChallenge.featured(forLevel: index)
+        let missionDone = progress.has(level: index, challenge: challenge)
         let title = allDone ? "Atölyeye dön" : spec.name
+        let caption = allDone
+            ? "Tüm bölümler tamamlandı"
+            : "\(chapter.displayName) • Görev: \(challenge.title)"
+        let eyebrow = allDone ? "YOLCULUK TAMAM" : "KALDIĞIN YER"
 
         return Button {
             if allDone {
@@ -8762,24 +8210,42 @@ struct YumakRootView: View {
                 )
             }
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: compact ? 9 : 11) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(accent.opacity(0.18))
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(accent.opacity(0.28), lineWidth: 1)
-                    Text(String(format: "%02d", index + 1))
-                        .font(.system(size: compact ? 15 : 17, weight: .heavy, design: .rounded))
-                        .foregroundColor(YumakPalette.ink)
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [accent.opacity(0.34), accent.opacity(0.14)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .strokeBorder(accent.opacity(0.40), lineWidth: 1)
+                    if allDone {
+                        Image(systemName: "house.fill")
+                            .font(.system(size: compact ? 13 : 15, weight: .black))
+                            .foregroundColor(YumakPalette.ink)
+                    } else {
+                        Text(String(format: "%02d", index + 1))
+                            .font(.system(size: compact ? 14 : 16, weight: .heavy, design: .rounded))
+                            .foregroundColor(YumakPalette.ink)
+                    }
                 }
-                .frame(width: compact ? 38 : 42, height: compact ? 38 : 42)
+                .frame(width: compact ? 36 : 40, height: compact ? 36 : 40)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(allDone ? "Yolculuk tamam" : chapter.displayName)
-                            .font(.system(size: compact ? 9.4 : 10.4, weight: .bold, design: .rounded))
-                            .foregroundColor(YumakPalette.teal.opacity(0.86))
+                VStack(alignment: .leading, spacing: compact ? 1 : 2) {
+                    HStack(spacing: 5) {
+                        Text(eyebrow)
+                            .font(.system(size: compact ? 7.6 : 8.4, weight: .heavy, design: .rounded))
+                            .tracking(0.9)
+                            .foregroundColor(YumakPalette.gold.opacity(0.96))
                             .lineLimit(1)
+                        if !allDone, missionDone {
+                            Image(systemName: "checkmark.seal.fill")
+                                .font(.system(size: compact ? 8.5 : 9.5, weight: .bold))
+                                .foregroundColor(YumakPalette.gold)
+                        }
                         Spacer(minLength: 4)
                         HStack(spacing: 2.5) {
                             ForEach(0..<3, id: \.self) { star in
@@ -8792,7 +8258,7 @@ struct YumakRootView: View {
                     }
                     HStack(spacing: 6) {
                         Text(title)
-                            .font(.system(size: compact ? 15 : 16.5, weight: .bold, design: .serif))
+                            .font(.system(size: compact ? 15 : 17, weight: .bold, design: .serif))
                             .foregroundColor(YumakPalette.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.72)
@@ -8801,50 +8267,66 @@ struct YumakRootView: View {
                             Image(systemName: "stopwatch")
                                 .font(.system(size: compact ? 8 : 9, weight: .bold))
                             Text(target)
-                                .font(.system(size: compact ? 9.2 : 10, weight: .bold, design: .rounded))
+                                .font(.system(size: compact ? 9 : 9.8, weight: .heavy, design: .rounded))
                         }
                         .foregroundColor(YumakPalette.teal.opacity(0.78))
                     }
+                    Text(caption)
+                        .font(.system(size: compact ? 8.4 : 9.4, weight: .semibold, design: .rounded))
+                        .foregroundColor(YumakPalette.ink.opacity(0.58))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.68)
                 }
+                .layoutPriority(1)
 
-                Image(systemName: allDone ? "house.fill" : "play.fill")
-                    .font(.system(size: 11, weight: .black))
-                    .foregroundColor(.white)
-                    .frame(width: compact ? 32 : 36, height: compact ? 32 : 36)
-                    .background(
-                        Circle().fill(
-                            LinearGradient(
-                                colors: [YumakPalette.gold, Color(red: 0.91, green: 0.60, blue: 0.24)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
+                HStack(spacing: compact ? 4 : 5) {
+                    Image(systemName: allDone ? "house.fill" : "play.fill")
+                        .font(.system(size: compact ? 9 : 10, weight: .black))
+                    Text(allDone ? "Atölye" : "Oyna")
+                        .font(.system(size: compact ? 11.4 : 12.6, weight: .heavy, design: .rounded))
+                        .lineLimit(1)
+                }
+                .foregroundColor(YumakPalette.ink)
+                .padding(.horizontal, compact ? 10 : 12)
+                .frame(minHeight: compact ? 30 : 34)
+                .background(
+                    Capsule().fill(
+                        LinearGradient(
+                            colors: [YumakPalette.gold, Color(red: 0.99, green: 0.86, blue: 0.55)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         )
                     )
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.50), lineWidth: 1))
-                    .shadow(color: YumakPalette.gold.opacity(0.28), radius: 5, y: 2)
+                )
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.46), lineWidth: 0.9))
+                .shadow(color: YumakPalette.gold.opacity(0.28), radius: 5, y: 2)
             }
-            .padding(.horizontal, 11)
-            .padding(.vertical, compact ? 6 : 7)
+            .padding(.horizontal, compact ? 9 : 11)
+            .padding(.vertical, compact ? 6 : 8)
             .background(
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [Color.white.opacity(0.78), accent.opacity(0.09)],
+                            colors: [Color.white.opacity(0.86), accent.opacity(0.10)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
                     )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .strokeBorder(accent.opacity(0.20), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(accent.opacity(0.22), lineWidth: 1)
                     .allowsHitTesting(false)
             )
-            .shadow(color: YumakPalette.ink.opacity(0.07), radius: 8, y: 4)
+            .shadow(color: YumakPalette.ink.opacity(0.07), radius: 9, y: 4)
         }
         .buttonStyle(YumakCardButtonStyle())
         .accessibilityLabel(allDone ? "Atölyeye dön" : "Sıradaki bölüm: \(spec.name)")
-        .accessibilityValue(allDone ? "" : "\(stars) yıldız, hız hedefi \(target)")
+        .accessibilityValue(
+            allDone
+                ? ""
+                : "\(stars) yıldız, hız hedefi \(target), görev: \(challenge.title)\(missionDone ? ", tamamlandı" : "")"
+        )
         .accessibilityHint(allDone ? "" : "Bölümü başlat")
     }
 
@@ -8856,16 +8338,17 @@ struct YumakRootView: View {
         }
     }
 
-    private func levelBoard() -> some View {
-        VStack(spacing: 7) {
+    private func levelBoard(compact: Bool) -> some View {
+        VStack(spacing: compact ? 5 : 7) {
             ForEach(YumakChapter.allCases, id: \.rawValue) { chapter in
-                levelWorldStrip(chapter)
+                levelWorldStrip(chapter, compact: compact)
                     .id(chapter.rawValue)
             }
         }
     }
 
-    private func levelWorldStrip(_ chapter: YumakChapter) -> some View {
+    private func levelWorldStrip(_ chapter: YumakChapter, compact: Bool) -> some View {
+        let base = chapter.rawValue * yumakLevelsPerChapter
         let count = progress.completedCount(chapter: chapter.rawValue)
         let accent = Color(uiColor: chapter.accent)
         let selected = chapter.rawValue == levelChapter
@@ -8878,61 +8361,66 @@ struct YumakRootView: View {
         case .bigBasket: shortName = "Sepet"
         }
 
-        return HStack(spacing: 9) {
+        return HStack(spacing: compact ? 7 : 9) {
             VStack(spacing: 1) {
                 ZStack {
-                    Circle().fill(accent.opacity(selected ? 0.24 : 0.16))
+                    Circle().fill(accent.opacity(selected ? 0.26 : 0.16))
+                    Circle().strokeBorder(accent.opacity(selected ? 0.34 : 0.12), lineWidth: 0.8)
                     Image(systemName: chapter.symbol)
-                        .font(.system(size: 12.5, weight: .bold))
+                        .font(.system(size: compact ? 11.5 : 12.5, weight: .bold))
                         .foregroundColor(accent)
                 }
-                .frame(width: 27, height: 27)
+                .frame(width: compact ? 24 : 26, height: compact ? 24 : 26)
 
                 Text(shortName)
-                    .font(.system(size: 10, weight: .heavy, design: .rounded))
+                    .font(.system(size: compact ? 9.4 : 10, weight: .heavy, design: .rounded))
                     .foregroundColor(YumakPalette.teal)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
 
                 Text("\(count)/\(yumakLevelsPerChapter)")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .foregroundColor(YumakPalette.ink.opacity(0.68))
+                    .font(.system(size: compact ? 8.4 : 9, weight: .bold, design: .rounded))
+                    .foregroundColor(YumakPalette.ink.opacity(0.64))
             }
-            .frame(width: 52)
-            .padding(.vertical, 5)
+            .frame(width: compact ? 46 : 50)
+            .padding(.vertical, compact ? 4 : 5)
             .background(
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [accent.opacity(selected ? 0.18 : 0.10), accent.opacity(selected ? 0.06 : 0.03)],
+                            colors: [
+                                accent.opacity(selected ? 0.20 : 0.10),
+                                accent.opacity(selected ? 0.07 : 0.03)
+                            ],
                             startPoint: .top,
                             endPoint: .bottom
                         )
                     )
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .strokeBorder(selected ? accent.opacity(0.38) : accent.opacity(0.10), lineWidth: selected ? 1.2 : 0.8)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(
+                        selected ? accent.opacity(0.40) : accent.opacity(0.10),
+                        lineWidth: selected ? 1.1 : 0.8
+                    )
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(shortName) dünyası, \(count) / \(yumakLevelsPerChapter) bölüm tamam")
 
-            HStack(spacing: 4) {
+            HStack(spacing: compact ? 3 : 4) {
                 ForEach(0..<yumakLevelsPerChapter, id: \.self) { offset in
-                    levelSquare(
-                        index: chapter.rawValue * yumakLevelsPerChapter + offset
-                    )
+                    levelSquare(index: base + offset)
                 }
             }
         }
-        .padding(selected ? 7 : 6)
+        .padding(compact ? 5 : 6)
         .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 17, style: .continuous)
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(selected ? 0.80 : 0.58),
-                            accent.opacity(selected ? 0.12 : 0.05)
+                            Color.white.opacity(selected ? 0.86 : 0.64),
+                            accent.opacity(selected ? 0.13 : 0.05)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -8940,13 +8428,27 @@ struct YumakRootView: View {
                 )
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 17, style: .continuous)
                 .strokeBorder(
-                    selected ? accent.opacity(0.40) : YumakPalette.ink.opacity(0.07),
-                    lineWidth: selected ? 1.4 : 1
+                    selected ? accent.opacity(0.42) : YumakPalette.ink.opacity(0.07),
+                    lineWidth: selected ? 1.25 : 0.9
                 )
+                .allowsHitTesting(false)
         )
-        .shadow(color: selected ? accent.opacity(0.18) : YumakPalette.ink.opacity(0.07), radius: selected ? 10 : 6, y: 4)
+        .overlay(alignment: .leading) {
+            if selected {
+                Capsule()
+                    .fill(accent)
+                    .frame(width: 3, height: compact ? 20 : 24)
+                    .padding(.leading, 1)
+                    .allowsHitTesting(false)
+            }
+        }
+        .shadow(
+            color: selected ? accent.opacity(0.16) : YumakPalette.ink.opacity(0.06),
+            radius: selected ? 9 : 5,
+            y: 3
+        )
     }
 
     private func levelSquare(index: Int) -> some View {
@@ -8958,10 +8460,10 @@ struct YumakRootView: View {
         let starFills = (0..<3).map { $0 < starCount }
         let tileAccent = levelTileAccent(index: index)
         let tileColors: [Color] = current
-            ? [Color(red: 0.12, green: 0.46, blue: 0.49), YumakPalette.teal]
+            ? [Color(red: 0.14, green: 0.50, blue: 0.53), YumakPalette.teal]
             : (done
-                ? [tileAccent.opacity(0.36), tileAccent.opacity(0.13)]
-                : [Color.white.opacity(0.66), Color.white.opacity(0.34)])
+                ? [tileAccent.opacity(0.42), tileAccent.opacity(0.15)]
+                : [Color.white.opacity(0.62), Color.white.opacity(0.32)])
 
         return Button {
             guard unlocked else {
@@ -8980,9 +8482,10 @@ struct YumakRootView: View {
             GeometryReader { geo in
                 let side = max(1, min(geo.size.width, geo.size.height))
                 let numberSize = max(13, min(18, side * 0.27))
-                let starSize = max(9.5, min(13, side * 0.20))
+                let starSize = max(9.4, min(13, side * 0.20))
+                let corner = max(10, min(13, side * 0.24))
                 ZStack {
-                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    RoundedRectangle(cornerRadius: corner, style: .continuous)
                         .fill(
                             LinearGradient(
                                 colors: tileColors,
@@ -8990,34 +8493,36 @@ struct YumakRootView: View {
                                 endPoint: .bottomTrailing
                             )
                         )
-                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    RoundedRectangle(cornerRadius: corner, style: .continuous)
                         .strokeBorder(
                             current
                                 ? Color.white.opacity(0.42)
-                                : (done ? tileAccent.opacity(0.52) : YumakPalette.ink.opacity(0.08)),
+                                : (done ? tileAccent.opacity(0.56) : YumakPalette.ink.opacity(0.08)),
                             lineWidth: current ? 1.3 : 1
                         )
 
                     if current {
-                        RoundedRectangle(cornerRadius: 11, style: .continuous)
-                            .strokeBorder(YumakPalette.gold.opacity(0.90), lineWidth: 1.5)
-                            .padding(2)
+                        RoundedRectangle(cornerRadius: max(8, corner - 2), style: .continuous)
+                            .strokeBorder(YumakPalette.gold.opacity(0.92), lineWidth: 1.4)
+                            .padding(1.8)
                             .allowsHitTesting(false)
                     }
 
                     VStack(spacing: max(2, side * 0.045)) {
                         Text(String(format: "%02d", index + 1))
                             .font(.system(size: numberSize, weight: .heavy, design: .rounded))
-                            .foregroundColor(current ? .white : (done ? YumakPalette.ink : YumakPalette.ink.opacity(0.46)))
+                            .foregroundColor(current ? .white : (done ? YumakPalette.ink : YumakPalette.ink.opacity(0.44)))
 
                         if unlocked {
                             HStack(spacing: max(2, side * 0.03)) {
                                 ForEach(0..<3, id: \.self) { star in
                                     Image(systemName: starFills[star] ? "star.fill" : "star")
                                         .font(.system(size: starSize, weight: .bold))
-                                        .foregroundColor(starFills[star]
-                                                         ? YumakPalette.gold
-                                                         : (current ? Color.white.opacity(0.44) : YumakPalette.ink.opacity(0.24)))
+                                        .foregroundColor(
+                                            starFills[star]
+                                                ? YumakPalette.gold
+                                                : (current ? Color.white.opacity(0.44) : YumakPalette.ink.opacity(0.24))
+                                        )
                                         .shadow(
                                             color: starFills[star] ? YumakPalette.gold.opacity(0.46) : .clear,
                                             radius: 2,
@@ -9061,7 +8566,7 @@ struct YumakRootView: View {
             .aspectRatio(1, contentMode: .fit)
         }
         .buttonStyle(YumakCardButtonStyle())
-        .opacity(unlocked ? 1 : 0.60)
+        .opacity(unlocked ? 1 : 0.64)
         .accessibilityLabel("Bölüm \(index + 1): \(spec.name)")
         .accessibilityHint(unlocked ? "Bölümü başlat" : "Önce önceki bölümü tamamla")
         .accessibilityValue(
@@ -9324,7 +8829,7 @@ struct YumakRootView: View {
                             kind: .mission,
                             number: "10",
                             title: "Bölüm görevleri",
-                            text: "Her bölümün bir görevi var: Mıknatısla 3 yün topla, 5'li kombo yap, kelebekleri özgür bırak, gizli düğmeyi bul... İsteğe bağlıdır; rozet kazandırır, yıldız kuralını değiştirmez.",
+                            text: "Her bölümün bir görevi var: Mıknatısla 5 yün topla, 8'li kombo yap, havada 3 saniye kal, tüm yünü topla ve hiç düşme... İsteğe bağlıdır; rozet kazandırır, yıldız kuralını değiştirmez.",
                             height: cardHeight,
                             compact: compact
                         )
@@ -11887,6 +11392,7 @@ private struct YumakHomeHero: View {
             max(0, firstIncomplete ?? (YumakChapter.allCases.count - 1))
         )
         let activeChapterName = (YumakChapter(rawValue: activeChapter) ?? .sewingRoom).displayName
+        let activeAccent = Color(uiColor: (YumakChapter(rawValue: activeChapter) ?? .sewingRoom).accent)
 
         return ZStack {
             RoundedRectangle(cornerRadius: corner, style: .continuous)
@@ -11970,18 +11476,19 @@ private struct YumakHomeHero: View {
                             let done = count >= yumakLevelsPerChapter
                             let active = !allChaptersDone && index == activeChapter
                             Circle()
-                                .fill(done ? gold : (active ? gold.opacity(0.30) : paper.opacity(0.10)))
+                                .fill(done ? gold : (active ? activeAccent.opacity(0.62) : paper.opacity(0.10)))
                                 .frame(width: compact ? 7 : 8, height: compact ? 7 : 8)
                                 .overlay(
                                     Circle()
                                         .strokeBorder(
                                             done
                                                 ? Color.clear
-                                                : (active ? gold.opacity(0.88) : paper.opacity(0.22)),
-                                            lineWidth: 1
+                                                : (active ? activeAccent : paper.opacity(0.22)),
+                                            lineWidth: active ? 1.2 : 1
                                         )
                                 )
-                                .scaleEffect(active ? 1.14 : 1.0)
+                                .scaleEffect(active ? 1.16 : 1.0)
+                                .shadow(color: active ? activeAccent.opacity(0.45) : .clear, radius: 4)
                         }
                     }
                     .padding(.top, compact ? 1 : 3)
@@ -12695,7 +12202,7 @@ private struct YumakPauseOverlayLegacy: View {
                                 HStack(spacing: 6) {
                                     Image(systemName: "play.fill")
                                         .font(.system(size: tight ? 10 : 11.5, weight: .black))
-                                    Text("Sürdür")
+                                    Text("Devam Et")
                                 }
                                 .font(.system(size: tight ? 13.5 : 15, weight: .heavy, design: .rounded))
                                 .foregroundColor(.white)
@@ -12716,7 +12223,7 @@ private struct YumakPauseOverlayLegacy: View {
                                 .shadow(color: YumakPalette.teal.opacity(0.24), radius: 8, y: 4)
                             }
                             .buttonStyle(YumakCardButtonStyle())
-                            .accessibilityLabel("Sürdür")
+                            .accessibilityLabel("Devam Et")
                             .accessibilityHint("Oyunu kaldığın yerden devam ettir")
 
                             HStack(spacing: 6) {
@@ -12940,7 +12447,7 @@ private struct YumakPauseOverlay: View {
                         HStack(spacing: 8) {
                             Image(systemName: "play.fill")
                                 .font(.system(size: tight ? 10.5 : 12, weight: .black))
-                            Text("Sürdür")
+                            Text("Devam Et")
                                 .font(.system(size: tight ? 14 : (compact ? 15 : 16), weight: .heavy, design: .rounded))
                             Spacer(minLength: 0)
                             Image(systemName: "arrow.right")
@@ -12968,7 +12475,7 @@ private struct YumakPauseOverlay: View {
                         .shadow(color: gold.opacity(0.28), radius: 9, y: 4)
                     }
                     .buttonStyle(YumakCardButtonStyle())
-                    .accessibilityLabel("Sürdür")
+                    .accessibilityLabel("Devam Et")
                     .accessibilityHint("Oyunu kaldığın yerden devam ettir")
                     .padding(.top, buttonGap)
 
@@ -14316,6 +13823,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
     private var startedAt: TimeInterval = 0
     private var lastUpdate: TimeInterval = 0
     private var elapsed: TimeInterval = 0
+    private var airSeconds: Double = 0
     private var springCooldown: CGFloat = 0
     private var groundContacts = 0
     private var heldDirections: [ObjectIdentifier: CGFloat] = [:]
@@ -14540,6 +14048,7 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
         yarnIndex = 0
         collectedYarn = 0
         falls = 0
+        airSeconds = 0
         lives = 3
         didFail = false
         hasCheckpoint = false
@@ -20593,7 +20102,8 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
                     usedSwing: didSwing,
                     usedGlide: didGlide,
                     maxCombo: maxCombo,
-                    magnetYarns: magnetYarns
+                    magnetYarns: magnetYarns,
+                    airSeconds: airSeconds
                 )
                 onComplete?(result)
             }
@@ -20670,6 +20180,9 @@ private final class YumakGameScene: SKScene, SKPhysicsContactDelegate {
 
         let direction = min(1, max(-1, heldDirections.values.reduce(0, +)))
         let grounded = body.velocity.dy <= 30 && (probeGround() || groundContacts > 0)
+        if !grounded {
+            airSeconds += Double(dt)
+        }
         if grounded {
             airJumpUsed = false
             glideRequested = false
