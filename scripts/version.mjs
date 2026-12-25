@@ -22,8 +22,13 @@ function load() {
     fail(`could not read version.json: ${error.message}`);
   }
 
-  if (!/^\d+\.\d+\.\d+$/.test(String(data.marketingVersion ?? ""))) {
-    fail("marketingVersion must look like 1.2.3");
+  const version = String(data.marketingVersion ?? "");
+  if (!/^\d+\.\d+\.\d+$/.test(version)) {
+    fail("marketingVersion must look like 0.1.1");
+  }
+  const [major, minor] = version.split(".").map(Number);
+  if (major === 0 && minor === 0) {
+    fail("0.0.x is not used; pre-1.0 development starts at 0.1.x (baseline 0.1.1)");
   }
   if (!Number.isInteger(data.buildNumber) || data.buildNumber < 1) {
     fail("buildNumber must be a positive integer");
@@ -127,7 +132,7 @@ function bump(part) {
 function setVersion(value, build) {
   const data = load();
   if (!/^\d+\.\d+\.\d+$/.test(value ?? "")) {
-    fail("set expects a version such as 1.2.0");
+    fail("set expects a version such as 0.1.1 or 0.2.0");
   }
   const nextBuild = build === undefined ? data.buildNumber + 1 : Number(build);
   if (!Number.isInteger(nextBuild) || nextBuild < 1) {
@@ -165,5 +170,5 @@ switch (command) {
     setVersion(args[0], args[1]);
     break;
   default:
-    fail(`unknown command: ${command}\nusage: node scripts/version.mjs [show|json|check|sync|bump <part>|set <version> [build]]`);
+    fail(`unknown command: ${command}\nusage: node scripts/version.mjs [show|json|check|sync|bump <patch|minor|major|build>|set <version> [build]]`);
 }

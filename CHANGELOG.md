@@ -1,15 +1,46 @@
 # Değişiklik Günlüğü
 
-Yumak [Semantic Versioning](https://semver.org/lang/tr/) kullanır:
-`MAJOR.MINOR.PATCH`. Oyun içeriği büyük ölçüde büyüdüğünde `MINOR`, hata
-düzeltmelerinde `PATCH`, uyumluluğu bozan değişikliklerde `MAJOR` artar.
+Yumak [Semantic Versioning](https://semver.org/lang/tr/) kullanır. Geliştirme
+serisi `0.y.z` biçimindedir ve **0.1.1** ile başlar:
+
+- `0.y.0` (`MINOR`, örnek `0.2.0`): büyük değişiklik — yeni dünya/bölüm grubu,
+  yeni mekanik, ana ekran/mola gibi büyük arayüz yenilemesi, kayıt formatı veya
+  geniş görsel yenileme.
+- `0.y.z` (`PATCH`, örnek `0.1.2`): küçük düzeltme ve iyileştirme — hata, denge,
+  metin, küçük görsel/konum düzeltmesi.
+- `1.0.0` (`MAJOR`): yalnızca nihai sürüm onaylandığında kullanılır. `1.0.0`
+  sonrasında standart SemVer geçerlidir: kırılım `2.0.0`, yeni içerik `1.1.0`,
+  düzeltme `1.0.1`.
+- `0.0.x` kullanılmaz. Build numarası pazarlama sürümünden bağımsızdır ve her
+  değişiklikte tek yönlü artar (şu an build **104**).
 
 `version.json` tek kaynaktır. Xcode `MARKETING_VERSION` ve
 `CURRENT_PROJECT_VERSION` değerleri `node scripts/version.mjs sync` ile bu
 dosyadan güncellenir. App Store/TestFlight yüklemelerinde build numarası her
 zaman artmalıdır.
 
-## [1.18.0] - 2026-12-25
+> **Numaralandırma sıfırlaması (2026-12-25):** Proje `0.1.1` sürümüyle yeni
+> SemVer geliştirme serisine geçti. Aşağıdaki `1.18.0` ve daha eski `1.x`
+> kayıtları önceki numaralandırma dönemine ait arşivdir; `0.1.1` bu çalışma
+> ağacını başlangıç noktası olarak alır.
+
+## [0.1.1] - 2026-12-25
+
+### Yeni semantik sürümleme başlangıcı
+
+- **Sürümleme sıfırlandı:** Pazarlama sürümü `0.1.1` oldu; build numarası
+  teknik sayaç olarak `104`ten devam ediyor. Bundan sonra büyük değişiklikler
+  `0.2.0`, `0.3.0`…; küçük düzeltmeler `0.1.2`, `0.1.3`…; nihai beğenilen sürüm
+  `1.0.0` olacak.
+- **İçerik tabanı:** Bu sürüm, önceki `1.18.0` çalışma ağacını (gerçek oyun
+  açılış ekranı, sağ kenar cam mola paneli, statik sahne arka planları, zorlu
+  gizli düğme konumları, dünya bazlı bölüm akışları ve halkasız tehlikeler)
+  başlangıç noktası olarak korur.
+- **Araçlar ve dokümanlar:** `scripts/version.mjs` artık `0.0.x` sürümlerini
+  reddediyor; `VERSIONING.md`, `README.md` ve mağaza metni yeni `0.y.z`
+  akışına göre güncellendi.
+
+## [1.18.0] - 2026-12-25 (önceki numaralandırma arşivi)
 
 ### Gerçek oyun menüsü, sinematik mola paneli, sakin sahne arka planları ve zorlu gizli düğmeler
 
